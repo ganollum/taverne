@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v10 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v12 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Le classement des héros de la Taverne des Héros, les jeux du tchat de ganollum sur Twitch.">
@@ -207,11 +207,43 @@
   .t-chapeau svg { position: absolute; left: -0.18em; top: -0.55em; width: 0.95em; height: 0.75em; transform: rotate(-14deg); pointer-events: none; }
   /* 🛷 le traîneau qui traverse le haut de la page de temps en temps */
   .noel .traineau { position: fixed; top: 52px; left: 0; z-index: 4; pointer-events: none; font-size: 34px; white-space: nowrap;
-    animation: traineau 32s linear infinite; animation-delay: 4s; transform: translateX(-120vw); filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+    animation: traineau 32s linear infinite; animation-delay: 4s; transform: translateX(-60vw); filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
   .noel .traineau span { display: inline-block; transform: scaleX(-1); }
   .noel .traineau b { font-size: 15px; color: #fff; background: #c62a2a; border-radius: 999px; padding: 3px 10px; vertical-align: top; margin-left: 6px; }
-  @keyframes traineau { 0% { transform: translate(110vw, 10px); } 40% { transform: translate(-60vw, -14px); } 100% { transform: translate(-60vw, -14px); } }
+  @keyframes traineau { 0% { transform: translate(-60vw, -14px); } 40% { transform: translate(110vw, 10px); } 100% { transform: translate(110vw, 10px); } }
+  .pere-noel { position: absolute; top: 46px; left: calc(50% + 410px); width: 130px; z-index: 3; pointer-events: none;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .pere-noel .bras { transform-origin: 74px 118px; animation: trinquer 4s ease-in-out infinite; }
+  @keyframes trinquer { 0%, 55%, 100% { transform: rotate(0deg); } 65%, 85% { transform: rotate(-38deg); } }
+  @media (max-width: 1240px) { .pere-noel { left: auto; right: 14px; top: 70px; width: 92px; } }
+  @media (max-width: 700px) { .pere-noel { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .pere-noel .bras { animation: none; } }
   @media (prefers-reduced-motion: reduce) { .noel .ampoule { animation: none; } .noel .traineau { display: none; } }
+  /* 💬 tchat Twitch à droite, comme sur Twitch (repliable) */
+  :root { --tchat: 340px; }
+  body.avec-tchat { padding-right: var(--tchat); }
+  .tchat { position: fixed; top: 0; right: 0; bottom: 0; width: var(--tchat); z-index: 6; display: none; flex-direction: column;
+           background: #18181b; border-left: 1px solid #3a2416; box-shadow: -6px 0 18px rgba(0,0,0,0.45); }
+  body.avec-tchat .tchat { display: flex; }
+  .tchat-tete { height: 50px; flex: none; display: flex; align-items: center; justify-content: center; position: relative;
+                border-bottom: 1px solid #2f2f35; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: #efeff1; }
+  .tchat-tete button { position: absolute; left: 8px; top: 9px; width: 32px; height: 32px; border: 0; border-radius: 6px;
+                       background: transparent; color: #efeff1; font-size: 18px; cursor: pointer; }
+  .tchat-tete button:hover { background: #2f2f35; }
+  .tchat-tete a { position: absolute; right: 10px; top: 12px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: #bf94ff; text-decoration: none; }
+  .tchat iframe { flex: 1; width: 100%; border: 0; }
+  .tchat .tchat-info { padding: 24px 18px; color: #adadb8; font-size: 14px; text-align: center; }
+  .ouvrir-tchat { position: fixed; right: 0; top: 70px; z-index: 6; border: 1px solid #6b4424; border-right: 0; border-radius: 10px 0 0 10px;
+                  background: #18181b; color: #efeff1; padding: 10px 12px; font-size: 15px; font-weight: 700; cursor: pointer;
+                  box-shadow: -4px 4px 12px rgba(0,0,0,0.4); }
+  .ouvrir-tchat:hover { background: #26262c; }
+  body.avec-tchat .ouvrir-tchat { display: none; }
+  body.noel .tchat { border-left: 3px solid #c62a2a; }
+  @media (max-width: 1000px) {   /* petit écran : le tchat passe par-dessus la page au lieu de la pousser */
+    body.avec-tchat { padding-right: 0; }
+    .tchat { width: min(var(--tchat), 92vw); }
+    .ouvrir-tchat { top: auto; bottom: 90px; }
+  }
   footer { text-align: center; color: var(--doux); font-size: 13px; margin-top: 30px; }
 </style>
 </head>
@@ -219,8 +251,48 @@
 <canvas id="neige" hidden></canvas>
 <div class="guirlande" id="guirlande" hidden></div>
 <div class="congere" id="congere" hidden></div>
-<div class="traineau" id="traineau" hidden><b>Ho ho ho !</b> <span>🎅🛷🦌🦌🦌</span></div>
+<div class="traineau" id="traineau" hidden><b>Ho ho ho !</b> <span>🦌🦌🦌🛷🍺🎅</span></div>
+<aside class="tchat" id="tchat" aria-label="Tchat du stream">
+  <div class="tchat-tete"><button id="fermerTchat" title="Réduire le tchat" aria-label="Réduire le tchat">⇥</button>TCHAT DU STREAM<a id="lienChaine" target="_blank" rel="noopener">Twitch ↗</a></div>
+</aside>
+<button class="ouvrir-tchat" id="ouvrirTchat" title="Afficher le tchat">⇤ 💬 Tchat</button>
 <div class="page">
+  <div class="pere-noel" id="pereNoel" hidden aria-hidden="true">
+    <svg viewBox="0 0 130 170">
+      <!-- corps -->
+      <path d="M22 168 C 18 128, 30 104, 65 100 C 100 104, 112 128, 108 168 Z" fill="#c8202a"/>
+      <rect x="20" y="146" width="90" height="10" fill="#222"/><rect x="58" y="144" width="14" height="14" rx="2" fill="#f2c53d"/>
+      <rect x="61" y="100" width="8" height="46" fill="#fff"/>
+      <!-- bras gauche -->
+      <path d="M30 118 C 18 130, 20 146, 30 150" stroke="#c8202a" stroke-width="16" fill="none" stroke-linecap="round"/>
+      <circle cx="31" cy="152" r="8" fill="#fff"/>
+      <!-- tête -->
+      <circle cx="65" cy="62" r="24" fill="#f6c9a8"/>
+      <circle cx="52" cy="68" r="6" fill="#f29a9a" opacity=".8"/><circle cx="78" cy="68" r="6" fill="#f29a9a" opacity=".8"/>
+      <path d="M54 58 q4 -4 8 0" stroke="#3a2418" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M69 58 q4 -4 8 0" stroke="#3a2418" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="65" cy="66" r="4.5" fill="#e88b7b"/>
+      <!-- barbe -->
+      <path d="M38 66 C 36 96, 52 112, 65 112 C 78 112, 94 96, 92 66 C 86 76, 78 80, 65 80 C 52 80, 44 76, 38 66 Z" fill="#fff"/>
+      <path d="M52 78 q13 9 26 0 q-4 7 -13 7 q-9 0 -13 -7z" fill="#eee"/>
+      <path d="M58 82 q7 5 14 0" stroke="#a33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- bonnet -->
+      <path d="M40 46 C 44 18, 78 8, 104 30 C 96 30, 90 36, 90 46 Z" fill="#c8202a"/>
+      <circle cx="106" cy="32" r="8" fill="#fff"/>
+      <rect x="36" y="40" width="58" height="12" rx="6" fill="#fff"/>
+      <!-- bras droit qui lève la pinte (il trinque et boit) -->
+      <g class="bras">
+        <path d="M98 120 C 112 112, 112 96, 102 88" stroke="#c8202a" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <circle cx="101" cy="86" r="8" fill="#fff"/>
+        <g transform="translate(92 54)">
+          <rect x="0" y="6" width="24" height="30" rx="3" fill="#f2a92b" stroke="#fff" stroke-width="2.5"/>
+          <path d="M24 12 h6 a5 5 0 0 1 5 5 v8 a5 5 0 0 1 -5 5 h-6" stroke="#fff" stroke-width="3" fill="none"/>
+          <path d="M-2 8 q4 -9 10 -4 q4 -8 10 -2 q6 -5 8 4 z" fill="#fff"/>
+          <rect x="4" y="12" width="3" height="20" fill="rgba(255,255,255,.45)"/>
+        </g>
+      </g>
+    </svg>
+  </div>
   <header>
     <h1><span class="deco">🍺</span> Taverne des Héros <span class="deco">🍺</span></h1>
     <div class="sous">Les héros du tchat de <b id="chaine">ganollum</b> : Bataille, Arène et Donjon</div>
@@ -459,9 +531,7 @@ async function charger() {
   const actif = force !== null ? force === '1' : (m === 11 && j >= 20) || m === 12 || (m === 1 && j <= 6);
   if (!actif) return;
   document.body.classList.add('noel');
-  const deco = document.querySelectorAll('h1 .deco');
-  if (deco[0]) deco[0].textContent = '🎄';
-  if (deco[1]) deco[1].textContent = '🎅';
+  document.getElementById('pereNoel').hidden = false;
   // le bonnet sur le « T » de « Taverne »
   const h1 = document.querySelector('h1');
   h1.innerHTML = h1.innerHTML.replace(' Taverne', ' <span class="t-chapeau">T<svg viewBox="0 0 100 80"><path d="M8 70 C 25 35, 55 8, 92 18 C 80 30, 70 45, 66 70 Z" fill="#d42a2a"/>' +
@@ -497,6 +567,30 @@ async function charger() {
     }
     requestAnimationFrame(tomber);
   })(0);
+})();
+// 💬 tchat Twitch sur le côté droit (replié ou non, mémorisé)
+(function () {
+  const chaine = 'ganollum'.toLowerCase(), boite = document.getElementById('tchat');
+  document.getElementById('lienChaine').href = 'https://www.twitch.tv/' + chaine;
+  let pose = false;
+  function poser() {
+    if (pose) return; pose = true;
+    const hote = location.hostname;
+    if (!hote) { boite.insertAdjacentHTML('beforeend', '<div class="tchat-info">Le tchat s\'affiche une fois la page en ligne.</div>'); return; }
+    const f = document.createElement('iframe');
+    f.title = 'Tchat Twitch de ' + chaine;
+    f.src = 'https://www.twitch.tv/embed/' + chaine + '/chat?darkpopout&parent=' + encodeURIComponent(hote);
+    boite.appendChild(f);
+  }
+  function montrer(oui) {
+    document.body.classList.toggle('avec-tchat', oui);
+    if (oui) poser();
+    try { localStorage.setItem('taverneTchat', oui ? '1' : '0'); } catch (e) {}
+  }
+  let m = null; try { m = localStorage.getItem('taverneTchat'); } catch (e) {}
+  montrer(m ? m === '1' : innerWidth > 1000);   // ouvert par défaut sur ordinateur, replié sur téléphone
+  document.getElementById('fermerTchat').onclick = () => montrer(false);
+  document.getElementById('ouvrirTchat').onclick = () => montrer(true);
 })();
 charger();
 setInterval(charger, 120000);   // se met à jour toute seule toutes les 2 minutes
