@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v12 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v13 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Le classement des héros de la Taverne des Héros, les jeux du tchat de ganollum sur Twitch.">
@@ -322,8 +322,8 @@
 
 <script>
 const CLASSES = {
-  tank: ['🛡', 'Tank'], guerrier: ['⚔', 'Guerrier'], voleur: ['🗡', 'Voleur'], mage: ['🔥', 'Mage'],
-  soin: ['✨', 'Soigneur'], necro: ['💀', 'Nécromancien'], druide: ['🌿', 'Druide'], barde: ['🎵', 'Barde'], chasseur: ['🏹', 'Chasseur']
+  guerrier: ['⚔', 'Guerrier'], paladin: ['🛡', 'Paladin'], chasseur: ['🏹', 'Chasseur'], voleur: ['🗡', 'Voleur'], pretre: ['✨', 'Prêtre'],
+  dk: ['💀', 'Chevalier de la mort'], chaman: ['⚡', 'Chaman'], mage: ['🔥', 'Mage'], demoniste: ['😈', 'Démoniste'], druide: ['🌿', 'Druide']
 };
 const XP_NIVEAU = 30, NIV_MAX = 100;
 const niveau = xp => Math.min(NIV_MAX, 1 + Math.floor((xp || 0) / XP_NIVEAU));
@@ -332,7 +332,7 @@ const palier = n => PALIERS.find(p => n >= p[0]);
 const echap = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-let D = null, onglet = 'saison', classeChoisie = 'tank', saisonVue = 0;   // 0 = saison en cours, 1 = le mois d'avant…
+let D = null, onglet = 'saison', classeChoisie = 'guerrier', saisonVue = 0;   // 0 = saison en cours, 1 = le mois d'avant…
 // toutes les saisons, de la plus récente à la plus ancienne : [en cours, passées…]
 const toutesSaisons = () => D && D.saison ? [Object.assign({ enCours: true }, D.saison), ...(D.saisons || [])] : (D && D.saisons) || [];
 // « novembre 2026 », et « de novembre » / « d'octobre »
