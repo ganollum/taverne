@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v21 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v22 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -372,6 +372,7 @@
   .fermer { color: #6a4420; top: 6px; }
   .carte .equipement { --texte: #f3e6d2; --doux: #b9a58c; --or: #ffd23f; color: var(--texte); border: 3px solid var(--laiton2); box-shadow: 0 0 0 2px #24130a, inset 0 0 30px rgba(0,0,0,0.6); }
   footer { color: #c9a87a; }
+  .bonus-piece { color: #8fe0ff; }
   /* 💰 pièces d'or, d'argent, de cuivre */
   .bourse { white-space: nowrap; font-weight: 700; }
   .piece { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; margin-left: 2px; vertical-align: -0.05em; box-shadow: inset 0 -1px 2px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,0,0,0.35); }
@@ -689,10 +690,73 @@ function lignesSet(classe, set, n) {
     return '<div class="' + (n >= seuil ? 'actif' : 'inactif') + '">(' + seuil + ') Ensemble : +' + String(v).replace('.', ',') + ' % ' + NOMS_STATS[stat] + '</div>';
   }).join('');
 }
+// <<BONUS_PIECES (copié automatiquement depuis classes.js à chaque construction : ne pas modifier ici)
+  // ⚔ LES BONUS PROPRES À CHAQUE PIÈCE (comme dans WoW, chaque emplacement a son rôle). Valeur de base ×1 (Inhabituel),
+  // ×2 (Rare), ×3 (Épique), ×5 (Légendaire). Le Commun (tenue de départ) ne donne rien.
+  const FACTEUR_QUALITE = [0, 0, 1, 2, 3, 5];
+  const NOMS_BONUS = { degsoins: 'dégâts et soins', soins: 'soins', pv: 'PV', reduc: 'réduction des dégâts', crit: 'critique', esq: 'esquive', hate: 'hâte' };
+  const BONUS_EMP = {
+    arme: ['degsoins', 0.02], tete: ['pv', 0.01], torse: ['pv', 0.015], jambes: ['pv', 0.01], taille: ['pv', 0.006],
+    epaules: ['reduc', 0.005], dos: ['esq', 0.004], pieds: ['esq', 0.004], poignets: ['hate', 0.006],
+    mains: ['crit', 0.006], cou: ['crit', 0.006], bague1: ['crit', 0.005], bague2: ['hate', 0.005]
+  };
+  const MAIN_GAUCHE_CLASSE = { guerrier: 'bouclier', paladin: 'bouclier', chaman: 'bouclier', mage: 'orbe', pretre: 'orbe', demoniste: 'orbe',
+                               voleur: 'dague', chasseur: 'dague', dk: 'dague', druide: 'idole' };
+  const BONUS_MAIN_GAUCHE = { bouclier: ['reduc', 0.006, 'Bouclier'], orbe: ['soins', 0.015, 'Orbe'], dague: ['crit', 0.006, 'Dague'], idole: ['degsoins', 0.01, 'Idole'] };
+  // Talismans : des effets, pas des chiffres. Talisman 1 = Éclat (dégâts ou soin +60 %), talisman 2 = Protection (coup reçu divisé par 2).
+  const TALISMANS = { bijou1: { nom: 'Éclat', chance: 0.04, max: 0.25 }, bijou2: { nom: 'Protection', chance: 0.04, max: 0.25 } };
+  // Légendaire : un pouvoir unique en plus pour l'arme (Écho : dégâts ou soin doublés) et la main gauche (Parade : un coup annulé)
+  const POUVOIRS_LEGENDAIRES = { arme: { cle: 'echo', chance: 0.15, txt: 'Écho : 15 % de chances que tes dégâts ou tes soins soient doublés' },
+                                 mainGauche: { cle: 'parade', chance: 0.10, txt: 'Parade : 10 % de chances d\'annuler un coup reçu' } };
+  const pct = v => (Math.round(v * 1000) / 10).toString().replace('.', ',') + ' %';
+  // le bonus d'une pièce : { stat, val } ou { proc, chance } ; et son texte (« +1,2 % critique »)
+  function bonusPiece(classe, emp, q) {
+    const F = FACTEUR_QUALITE[q] || 0;
+    if (!F) return null;
+    if (TALISMANS[emp]) { const T = TALISMANS[emp]; return { proc: emp === 'bijou1' ? 'puissance' : 'protection', chance: Math.min(T.max, T.chance * F) }; }
+    const B = emp === 'mainGauche' ? BONUS_MAIN_GAUCHE[MAIN_GAUCHE_CLASSE[classe] || 'orbe'] : BONUS_EMP[emp];
+    return B ? { stat: B[0], val: B[1] * F } : null;
+  }
+  function decrirePiece(classe, emp, q) {
+    const b = bonusPiece(classe, emp, q);
+    if (!b) return 'Tenue de départ : aucun bonus';
+    let txt = b.proc === 'puissance' ? 'Éclat : ' + pct(b.chance) + ' de chances que tes dégâts ou tes soins fassent +60 %'
+            : b.proc === 'protection' ? 'Protection : ' + pct(b.chance) + ' de chances de réduire de moitié un coup reçu'
+            : '+' + pct(b.val) + ' ' + NOMS_BONUS[b.stat];
+    if (q >= 5 && POUVOIRS_LEGENDAIRES[emp]) txt += ' • ' + POUVOIRS_LEGENDAIRES[emp].txt;
+    return txt;
+  }
+  // total des bonus des pièces portées (sans les bonus de set)
+  function statsPieces(classe, eq) {
+    const T = { pv: 0, reduc: 0, crit: 0, esq: 0, hate: 0, degsoins: 0, soins: 0, puissance: 0, protection: 0, echo: 0, parade: 0 };
+    for (const [emp] of EMPLACEMENTS) {
+      const q = (eq || {})[emp] || 1, b = bonusPiece(classe, emp, q);
+      if (b && b.stat) T[b.stat] += b.val;
+      if (b && b.proc) T[b.proc] = Math.min(0.4, T[b.proc] + b.chance);
+      if (q >= 5 && POUVOIRS_LEGENDAIRES[emp]) T[POUVOIRS_LEGENDAIRES[emp].cle] = POUVOIRS_LEGENDAIRES[emp].chance;
+    }
+    return T;
+  }
+  // les effets qui se déclenchent en combat (appelés par les jeux) : { mult, txt } ou null
+  function procAttaque(p) {
+    const P = p && p.procs; if (!P) return null;
+    let mult = 1; const txt = [];
+    if (P.puissance && Math.random() < P.puissance) { mult *= 1.6; txt.push('✨ Éclat'); }
+    if (P.echo && Math.random() < P.echo) { mult *= 2; txt.push('🔥 Écho'); }
+    return mult > 1 ? { mult, txt: txt.join(' ') } : null;
+  }
+  function procDefense(c) {
+    const P = c && c.procs; if (!P) return null;
+    if (P.parade && Math.random() < P.parade) return { mult: 0, txt: '🛡 PARADE' };
+    if (P.protection && Math.random() < P.protection) return { mult: 0.5, txt: '🛡 Protection' };
+    return null;
+  }
+// BONUS_PIECES>>
+const EMPLACEMENTS = EMPL.map(e => [e[0], e[1]]);
 function caseEquip(classe, eq, [k, nom, icone]) {
   const s = eq[k] || 1;   // rien = la pièce commune de la tenue de départ
   const [rar, col] = RARETES[s], nset = SETS[classe][s - 1], n = Object.values(eq).filter(x => x === s).length;
-  const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' seulement</div>'
+  const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, s)) + '</div>'
     + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
   return '<div class="slot' + (s === 1 ? ' commun' : '') + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>' + echap(nset) + '</small></span>' + bulle + '</div>';
 }
@@ -722,7 +786,7 @@ function boutique(h, classe, eq) {
     const etat = deja ? '<span class="gris">déjà porté ou mieux</span>' : pauvre ? '<span class="gris">il ' + (moi || !S_ ? 'te ' : '') + 'manque ' + argentHtml(prix * 10000 - bourse) + '</span>'
       : moi ? '<button class="acheter" data-achat="' + q + '">Acheter</button>'
       : '<button class="copier" data-copie="' + echap(commandeAchat(classe, empChoisi, q)) + '" title="Copier la commande pour le tchat">📋</button>';
-    return '<div class="offre' + (deja ? ' grise' : '') + '" style="--c:' + col + '"><span class="ico">' + E[2] + '</span><span class="txt"><b style="color:' + col + '">' + E[1] + ' — ' + echap(SETS[classe][q - 1]) + '</b><small>' + rar + '</small></span>'
+    return '<div class="offre' + (deja ? ' grise' : '') + '" style="--c:' + col + '"><span class="ico">' + E[2] + '</span><span class="txt"><b style="color:' + col + '">' + E[1] + ' — ' + echap(SETS[classe][q - 1]) + '</b><small>' + rar + ' · <span class="bonus-piece">' + echap(decrirePiece(classe, empChoisi, q)) + '</span></small></span>'
       + '<span class="prix">' + argentHtml(prix * 10000) + '</span>' + etat + '</div>';
   }).join('');
   let pied = '';
@@ -794,6 +858,17 @@ async function envoyerAchat(q) {
   }
   ouvrirFiche(ficheOuverte, true);
 }
+// le total des bonus des pièces portées (sans les sets) : une ligne par bonus
+function totauxBonus(classe, eq) {
+  const T = statsPieces(classe, eq), L = [];
+  for (const k of ['degsoins', 'soins', 'pv', 'reduc', 'crit', 'esq', 'hate']) if (T[k] > 0) L.push(['+' + pct(T[k]), NOMS_BONUS[k]]);
+  if (T.puissance) L.push([pct(T.puissance), 'Éclat (+60 %)']);
+  if (T.protection) L.push([pct(T.protection), 'Protection (coup ÷2)']);
+  if (T.echo) L.push([pct(T.echo), 'Écho (×2)']);
+  if (T.parade) L.push([pct(T.parade), 'Parade']);
+  if (!L.length) return '<div class="gris petit">Aucun bonus : tenue de départ</div>';
+  return L.map(([v, n]) => '<div class="stat"><span>' + n + '</span><b class="bonus-piece">' + v + '</b></div>').join('');
+}
 function panneauEquip(h) {
   // toutes les classes jouées (ou équipées) : sans pièce gagnée, on voit la tenue commune grise de départ
   const tout = h.equip || {}, xpC = c => (h.classes || {})[c] || 0;
@@ -815,8 +890,7 @@ function panneauEquip(h) {
     + '<div class="centre"><div class="embleme">' + CLASSES[c][0] + '</div><div class="nomc" style="color:' + col + '">' + CLASSES[c][1] + '</div><div class="nivc">Niveau ' + niv + '</div>'
     + '<div class="stat"><span>Pièces gagnées</span><b>' + nbPieces(eq) + ' / 16</b></div>'
     + '<div class="stat"><span>💰 Bourse</span><b>' + argentHtml(bourseDe(h)) + '</b></div>'
-    + '<div class="stat"><span>Puissance</span><b>+' + String(Math.round(P * BONUS_PAR_POINT * 1000) / 10).replace('.', ',') + ' %</b></div>'
-    + '<div class="gris petit">dégâts (DPS), soins (soigneur) ou PV (tank)</div>'
+    + totauxBonus(c, eq)
     + (ens || '<div class="setbloc"><div style="color:#b4b4b4"><b>' + echap(SETS[c][0]) + '</b> <span class="gris">· Commun · tenue de départ</span></div><div class="gris">Les sets Inhabituel à Légendaire tombent dans le Donjon (!donjon).</div></div>') + '</div>'
     + '<div class="cold">' + col_('d') + '</div>'
     + '<div class="colb">' + col_('b') + '</div>'
