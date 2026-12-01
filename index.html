@@ -683,10 +683,26 @@ const EMPL = [['tete','Casque','🪖','g'],['cou','Collier','📿','g'],['epaule
               ['arme','Arme','⚔️','b'],['mainGauche','Main gauche','🛡️','b']];
 const puissance = eq => Object.values(eq || {}).reduce((s, x) => s + (PUISSANCE_SET[x] || 0), 0);
 const nbPieces = eq => Object.values(eq || {}).filter(x => x > 1).length;   // pièces gagnées (hors tenue commune)
-let classeEquip = null;
-function lignesSet(classe, set, n) {
+let classeEquip = null;   // l'onglet choisi : « classe/rôle » (ex. chaman/soin)
+// 🎭 un équipement par rôle (même règle que classes.js) : la spé de chaque classe donne son rôle
+const SPE_ROLE = {"guerrier":{"armes":"dps","fureur":"dps","protection":"tank"},"paladin":{"sacre":"soin","protection":"tank","vindicte":"dps"},"chasseur":{"betes":"dps","precision":"dps","survie":"dps"},"voleur":{"assassinat":"dps","combat":"dps","finesse":"dps"},"pretre":{"discipline":"soin","sacre":"soin","ombre":"dps"},"dk":{"sang":"tank","givre":"dps","impie":"dps"},"chaman":{"elementaire":"dps","amelioration":"dps","restauration":"soin"},"mage":{"arcanes":"dps","feu":"dps","givre":"dps"},"demoniste":{"affliction":"dps","demonologie":"dps","destruction":"dps"},"druide":{"gardien":"tank","farouche":"dps","equilibre":"dps","restauration":"soin"}};
+const NOMS_ROLES = { tank: 'Tank', soin: 'Soigneur', dps: 'DPS' }, ICONES_ROLES = { tank: '🛡', soin: '✚', dps: '⚔' };
+const BONUS_SETS_ROLE = { tank: [['reduc', 0.02], ['pv', 0.03]], soin: [['hate', 0.02], ['soins', 0.03]], dps: [['crit', 0.02], ['degats', 0.03]] };
+const rolesClasse = c => [...new Set(Object.values(SPE_ROLE[c] || { x: 'dps' }))].sort((a, b) => ['tank', 'soin', 'dps'].indexOf(a) - ['tank', 'soin', 'dps'].indexOf(b));
+const roleDefaut = (h, c) => (SPE_ROLE[c] || {})[(h.spe || {})[c]] || Object.values(SPE_ROLE[c] || { x: 'dps' })[0];
+// l'équipement du héros rangé par « classe/rôle » (un ancien profil : l'équipement de la classe passe au rôle de sa spé)
+function equipParRole(h) {
+  const res = {};
+  for (const [k, eq] of Object.entries(h.equip || {})) {
+    const cle = k.includes('/') ? k : k + '/' + roleDefaut(h, k);
+    res[cle] = Object.assign(res[cle] || {}, eq);
+  }
+  return res;
+}
+const avecRole = (eq, role) => { Object.defineProperty(eq, 'role', { value: role, enumerable: false, configurable: true }); return eq; };
+function lignesSet(classe, set, n, role) {
   return SEUILS_SET.map((seuil, i) => {
-    const [stat, base] = BONUS_SETS[classe][i], v = Math.round(base * FACTEUR_SET[set] * 1000) / 10;
+    const [stat, base] = (BONUS_SETS_ROLE[role] || BONUS_SETS[classe])[i], v = Math.round(base * FACTEUR_SET[set] * 1000) / 10;
     return '<div class="' + (n >= seuil ? 'actif' : 'inactif') + '">(' + seuil + ') Ensemble : +' + String(v).replace('.', ',') + ' % ' + NOMS_STATS[stat] + '</div>';
   }).join('');
 }
@@ -694,12 +710,22 @@ function lignesSet(classe, set, n) {
   // ⚔ LES BONUS PROPRES À CHAQUE PIÈCE (comme dans WoW, chaque emplacement a son rôle). Valeur de base ×1 (Inhabituel),
   // ×2 (Rare), ×3 (Épique), ×5 (Légendaire). Le Commun (tenue de départ) ne donne rien.
   const FACTEUR_QUALITE = [0, 0, 1, 2, 3, 5];
-  const NOMS_BONUS = { degsoins: 'dégâts et soins', soins: 'soins', pv: 'PV', reduc: 'réduction des dégâts', crit: 'critique', esq: 'esquive', hate: 'hâte' };
+  const NOMS_BONUS = { degsoins: 'dégâts et soins', degats: 'dégâts', soins: 'soins', pv: 'PV', reduc: 'réduction des dégâts', crit: 'critique', esq: 'esquive', hate: 'hâte' };
   const BONUS_EMP = {
     arme: ['degsoins', 0.02], tete: ['pv', 0.01], torse: ['pv', 0.015], jambes: ['pv', 0.01], taille: ['pv', 0.006],
     epaules: ['reduc', 0.005], dos: ['esq', 0.004], pieds: ['esq', 0.004], poignets: ['hate', 0.006],
     mains: ['crit', 0.006], cou: ['crit', 0.006], bague1: ['crit', 0.005], bague2: ['hate', 0.005]
   };
+  // les bonus des pièces selon le rôle de l'équipement (sans rôle : BONUS_EMP, l'ancien tableau commun)
+  const BONUS_EMP_ROLE = {
+    tank: { arme: ['degsoins', 0.015], tete: ['pv', 0.012], torse: ['pv', 0.018], jambes: ['pv', 0.012], taille: ['pv', 0.008], cou: ['pv', 0.008],
+            epaules: ['reduc', 0.006], poignets: ['reduc', 0.005], bague1: ['reduc', 0.004], dos: ['esq', 0.005], pieds: ['esq', 0.005], mains: ['esq', 0.004], bague2: ['esq', 0.004] },
+    soin: { arme: ['soins', 0.025], torse: ['soins', 0.015], cou: ['soins', 0.01], tete: ['pv', 0.012], jambes: ['pv', 0.01], taille: ['pv', 0.008],
+            epaules: ['hate', 0.005], poignets: ['hate', 0.006], pieds: ['hate', 0.004], bague2: ['hate', 0.005], mains: ['crit', 0.006], bague1: ['crit', 0.005], dos: ['esq', 0.004] },
+    dps:  { arme: ['degats', 0.025], torse: ['degats', 0.012], tete: ['pv', 0.012], jambes: ['pv', 0.01], taille: ['pv', 0.008],
+            epaules: ['crit', 0.005], mains: ['crit', 0.006], cou: ['crit', 0.006], bague1: ['crit', 0.005], poignets: ['hate', 0.006], bague2: ['hate', 0.005], pieds: ['hate', 0.004], dos: ['esq', 0.004] }
+  };
+  const MAIN_GAUCHE_ROLE = { tank: ['reduc', 0.008, 'Bouclier'], soin: ['soins', 0.015, 'Orbe'], dps: null };
   const MAIN_GAUCHE_CLASSE = { guerrier: 'bouclier', paladin: 'bouclier', chaman: 'bouclier', mage: 'orbe', pretre: 'orbe', demoniste: 'orbe',
                                voleur: 'dague', chasseur: 'dague', dk: 'dague', druide: 'idole' };
   const BONUS_MAIN_GAUCHE = { bouclier: ['reduc', 0.006, 'Bouclier'], orbe: ['soins', 0.015, 'Orbe'], dague: ['crit', 0.006, 'Dague'], idole: ['degsoins', 0.01, 'Idole'] };
@@ -710,15 +736,16 @@ function lignesSet(classe, set, n) {
                                  mainGauche: { cle: 'parade', chance: 0.10, txt: 'Parade : 10 % de chances d\'annuler un coup reçu' } };
   const pct = v => (Math.round(v * 1000) / 10).toString().replace('.', ',') + ' %';
   // le bonus d'une pièce : { stat, val } ou { proc, chance } ; et son texte (« +1,2 % critique »)
-  function bonusPiece(classe, emp, q) {
+  function bonusPiece(classe, emp, q, role) {
     const F = FACTEUR_QUALITE[q] || 0;
     if (!F) return null;
     if (TALISMANS[emp]) { const T = TALISMANS[emp]; return { proc: emp === 'bijou1' ? 'puissance' : 'protection', chance: Math.min(T.max, T.chance * F) }; }
-    const B = emp === 'mainGauche' ? BONUS_MAIN_GAUCHE[MAIN_GAUCHE_CLASSE[classe] || 'orbe'] : BONUS_EMP[emp];
+    const R = role && BONUS_EMP_ROLE[role];
+    const B = emp === 'mainGauche' ? ((R && MAIN_GAUCHE_ROLE[role]) || BONUS_MAIN_GAUCHE[MAIN_GAUCHE_CLASSE[classe] || 'orbe']) : R ? R[emp] : BONUS_EMP[emp];
     return B ? { stat: B[0], val: B[1] * F } : null;
   }
-  function decrirePiece(classe, emp, q) {
-    const b = bonusPiece(classe, emp, q);
+  function decrirePiece(classe, emp, q, role) {
+    const b = bonusPiece(classe, emp, q, role);
     if (!b) return 'Tenue de départ : aucun bonus';
     let txt = b.proc === 'puissance' ? 'Éclat : ' + pct(b.chance) + ' de chances que tes dégâts ou tes soins fassent +60 %'
             : b.proc === 'protection' ? 'Protection : ' + pct(b.chance) + ' de chances de réduire de moitié un coup reçu'
@@ -727,10 +754,11 @@ function lignesSet(classe, set, n) {
     return txt;
   }
   // total des bonus des pièces portées (sans les bonus de set)
-  function statsPieces(classe, eq) {
-    const T = { pv: 0, reduc: 0, crit: 0, esq: 0, hate: 0, degsoins: 0, soins: 0, puissance: 0, protection: 0, echo: 0, parade: 0 };
+  function statsPieces(classe, eq, role) {
+    const T = { pv: 0, reduc: 0, crit: 0, esq: 0, hate: 0, degsoins: 0, degats: 0, soins: 0, puissance: 0, protection: 0, echo: 0, parade: 0 };
+    role = role || (eq && eq.role);
     for (const [emp] of EMPLACEMENTS) {
-      const q = (eq || {})[emp] || 1, b = bonusPiece(classe, emp, q);
+      const q = (eq || {})[emp] || 1, b = bonusPiece(classe, emp, q, role);
       if (b && b.stat) T[b.stat] += b.val;
       if (b && b.proc) T[b.proc] = Math.min(0.4, T[b.proc] + b.chance);
       if (q >= 5 && POUVOIRS_LEGENDAIRES[emp]) T[POUVOIRS_LEGENDAIRES[emp].cle] = POUVOIRS_LEGENDAIRES[emp].chance;
@@ -754,10 +782,10 @@ function lignesSet(classe, set, n) {
 // BONUS_PIECES>>
 const EMPLACEMENTS = EMPL.map(e => [e[0], e[1]]);
 function caseEquip(classe, eq, [k, nom, icone]) {
-  const s = eq[k] || 1;   // rien = la pièce commune de la tenue de départ
+  const s = eq[k] || 1, role = eq.role;   // rien = la pièce commune de la tenue de départ
   const [rar, col] = RARETES[s], nset = SETS[classe][s - 1], n = Object.values(eq).filter(x => x === s).length;
-  const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, s)) + '</div>'
-    + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
+  const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' ' + (NOMS_ROLES[role] || '') + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, s, role)) + '</div>'
+    + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n, role) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
   return '<div class="slot' + (s === 1 ? ' commun' : '') + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>' + echap(nset) + '</small></span>' + bulle + '</div>';
 }
 // ===== 🛒 LE MARCHAND : on clique sur une pièce, on choisit la qualité, l'achat part dans le tchat (le jeu le traite) =====
@@ -766,7 +794,7 @@ const MOTS_EMP = { tete: 'casque', cou: 'collier', epaules: 'epaulieres', dos: '
                    jambes: 'jambieres', pieds: 'bottes', bague1: 'anneau1', bague2: 'anneau2', bijou1: 'talisman1', bijou2: 'talisman2', arme: 'arme', mainGauche: 'maingauche' };
 const MOTS_QUALITE = [null, null, 'inhabituel', 'rare', 'epique'];
 const prixMarchand = q => ((D && D.marchand && D.marchand.prix) || [0, 0, 25, 75, 200, 0])[q];
-const commandeAchat = (classe, emp, q) => '!acheter ' + classe + ' ' + MOTS_EMP[emp] + ' ' + MOTS_QUALITE[q];
+const commandeAchat = (cle, emp, q) => { const [classe, role] = String(cle).split('/'); return '!acheter ' + classe + (role ? ' ' + role : '') + ' ' + MOTS_EMP[emp] + ' ' + MOTS_QUALITE[q]; };
 // 💰 la bourse comme dans WoW : pièces d'or, d'argent, de cuivre (100 cuivre = 1 argent, 100 argent = 1 or)
 const bourseDe = h => (h.or || 0) * 10000 + (h.cuivre || 0);
 function argentHtml(cuivre) {
@@ -777,26 +805,44 @@ function argentHtml(cuivre) {
   if (cu || !l.length) l.push(cu + '<i class="piece pc" title="pièces de cuivre"></i>');
   return '<span class="bourse">' + l.join(' ') + '</span>';
 }
+// après un achat : la boutique reste grisée au moins 1 minute ET jusqu'à ce que le site ait reçu les nouvelles données
+// (5 minutes au plus), pour ne pas payer deux fois la même pièce
+function verrouAchat(login) {
+  let v = null; try { v = JSON.parse(localStorage.getItem('taverneAchat') || 'null'); } catch (e) {}
+  if (!v || v.login !== login) return null;
+  const ecoule = Date.now() - v.t;
+  if (ecoule > 300000 || (ecoule > 60000 && D && D.maj !== v.maj)) { localStorage.removeItem('taverneAchat'); return null; }
+  return { reste: Math.max(0, Math.ceil((60000 - ecoule) / 1000)), attendMaj: D && D.maj === v.maj };
+}
+setInterval(() => {   // rafraîchit la boutique (compte à rebours, puis déblocage)
+  const S_ = sessionTwitch(); if (!S_ || ficheOuverte !== S_.login || !empChoisi) return;
+  const v = verrouAchat(S_.login), cle = v ? v.reste + '|' + v.attendMaj : 'libre';
+  if (cle !== window.__cleVerrou) { window.__cleVerrou = cle; ouvrirFiche(ficheOuverte, true); }
+}, 1000);
 function boutique(h, classe, eq) {
+  const role = eq.role, cle = classe + '/' + role;
   if (!empChoisi) return '<div class="boutique invite">🛒 <b>Marchand</b> : clique sur une pièce pour voir ce qu\'il vend.</div>';
   const E = EMPL.find(e => e[0] === empChoisi), avant = eq[empChoisi] || 1, bourse = bourseDe(h);
   const S_ = sessionTwitch(), moi = S_ && S_.login === h.login, connexion = !!(D && D.twitchClientId);
+  const verrou = moi ? verrouAchat(h.login) : null;
   const offres = [2, 3, 4].map(q => {
     const [rar, col] = RARETES[q], prix = prixMarchand(q), deja = avant >= q, pauvre = bourse < prix * 10000;
     const etat = deja ? '<span class="gris">déjà porté ou mieux</span>' : pauvre ? '<span class="gris">il ' + (moi || !S_ ? 'te ' : '') + 'manque ' + argentHtml(prix * 10000 - bourse) + '</span>'
+      : moi && verrou ? '<span class="gris">⏳ patiente…</span>'
       : moi ? '<button class="acheter" data-achat="' + q + '">Acheter</button>'
-      : '<button class="copier" data-copie="' + echap(commandeAchat(classe, empChoisi, q)) + '" title="Copier la commande pour le tchat">📋</button>';
-    return '<div class="offre' + (deja ? ' grise' : '') + '" style="--c:' + col + '"><span class="ico">' + E[2] + '</span><span class="txt"><b style="color:' + col + '">' + E[1] + ' — ' + echap(SETS[classe][q - 1]) + '</b><small>' + rar + ' · <span class="bonus-piece">' + echap(decrirePiece(classe, empChoisi, q)) + '</span></small></span>'
+      : '<button class="copier" data-copie="' + echap(commandeAchat(cle, empChoisi, q)) + '" title="Copier la commande pour le tchat">📋</button>';
+    return '<div class="offre' + (deja ? ' grise' : '') + '" style="--c:' + col + '"><span class="ico">' + E[2] + '</span><span class="txt"><b style="color:' + col + '">' + E[1] + ' — ' + echap(SETS[classe][q - 1]) + '</b><small>' + rar + ' · ' + (NOMS_ROLES[role] || '') + ' · <span class="bonus-piece">' + echap(decrirePiece(classe, empChoisi, q, role)) + '</span></small></span>'
       + '<span class="prix">' + argentHtml(prix * 10000) + '</span>' + etat + '</div>';
   }).join('');
   let pied = '';
   if (etatAchat) pied = '<div class="etat-achat ' + etatAchat.type + '">' + etatAchat.txt + '</div>';
+  if (verrou) pied += '<div class="etat-achat attente">⏳ Achat en cours de traitement : la boutique se débloque ' + (verrou.reste ? 'dans ' + verrou.reste + ' s' : '') + (verrou.attendMaj ? (verrou.reste ? ', puis ' : '') + 'dès que le site est mis à jour (1 à 2 min)' : '') + '. Un achat par minute au plus.</div>';
   else if (!S_) pied = connexion ? '<div class="gris petit">Pour acheter : <button class="twitch" data-twitch="in">Se connecter avec Twitch</button></div>'
                                  : '<div class="gris petit">Pour acheter, tape la commande dans le tchat du live (bouton 📋 pour la copier).</div>';
   else if (!moi) pied = '<div class="gris petit">Tu es connecté en tant que <b>' + echap(S_.login) + '</b> : seul ' + echap(h.nom) + ' peut acheter pour ce héros. <a href="#" data-mafiche="1">Voir ma fiche</a></div>';
   else pied = '<div class="gris petit">L\'achat est envoyé dans le tchat à ton nom ; le jeu le traite pendant le live et ta fiche se met à jour peu après.</div>';
-  return '<div class="boutique"><div class="titre-boutique">🛒 Marchand · ' + E[1] + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + argentHtml(bourse) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
-    + offres + '<div class="gris petit">Le Légendaire ne s\'achète pas : il tombe sur Nécrovax et Ignar. Les monstres du Donjon donnent du cuivre, de l\'argent et un peu d\'or.</div>' + pied + '</div>';
+  return '<div class="boutique"><div class="titre-boutique">🛒 Marchand · ' + E[1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + argentHtml(bourse) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
+    + offres + '<div class="gris petit">Le Légendaire ne s\'achète pas : il ne tombe qu\'à la Forge des Braises (Ignar). Les monstres du Donjon donnent du cuivre, de l\'argent et un peu d\'or.</div>' + pied + '</div>';
 }
 // ---- connexion Twitch (sans serveur : « implicit grant ») ; seule la permission d'écrire dans le tchat est demandée ----
 function sessionTwitch() { try { const s = JSON.parse(localStorage.getItem('taverneTwitch') || 'null'); if (s && s.exp > Date.now()) return s; } catch (e) {} return null; }
@@ -850,6 +896,7 @@ async function envoyerAchat(q) {
     if (r.status === 401) throw new Error('session');
     const d = await r.json(), res = (d.data || [])[0];
     if (!r.ok || !res || !res.is_sent) throw new Error((res && res.drop_reason && res.drop_reason.message) || d.message || ('erreur ' + r.status));
+    try { localStorage.setItem('taverneAchat', JSON.stringify({ login: s.login, t: Date.now(), maj: D.maj })); } catch (e) {}   // boutique verrouillée le temps que le site se mette à jour
     etatAchat = { type: 'ok', txt: '✅ Commande envoyée dans le tchat : <code>' + echap(msg) + '</code><br>Le jeu la traite pendant le live (OBS lancé) et te répond dans le tchat ; ta fiche se met à jour dans quelques instants.' };
     setTimeout(() => { charger().then(() => { if (ficheOuverte) ouvrirFiche(ficheOuverte, true); }); }, 25000);
   } catch (e) {
@@ -861,7 +908,7 @@ async function envoyerAchat(q) {
 // le total des bonus des pièces portées (sans les sets) : une ligne par bonus
 function totauxBonus(classe, eq) {
   const T = statsPieces(classe, eq), L = [];
-  for (const k of ['degsoins', 'soins', 'pv', 'reduc', 'crit', 'esq', 'hate']) if (T[k] > 0) L.push(['+' + pct(T[k]), NOMS_BONUS[k]]);
+  for (const k of ['degsoins', 'degats', 'soins', 'pv', 'reduc', 'crit', 'esq', 'hate']) if (T[k] > 0) L.push(['+' + pct(T[k]), NOMS_BONUS[k]]);
   if (T.puissance) L.push([pct(T.puissance), 'Éclat (+60 %)']);
   if (T.protection) L.push([pct(T.protection), 'Protection (coup ÷2)']);
   if (T.echo) L.push([pct(T.echo), 'Écho (×2)']);
@@ -870,24 +917,27 @@ function totauxBonus(classe, eq) {
   return L.map(([v, n]) => '<div class="stat"><span>' + n + '</span><b class="bonus-piece">' + v + '</b></div>').join('');
 }
 function panneauEquip(h) {
-  // toutes les classes jouées (ou équipées) : sans pièce gagnée, on voit la tenue commune grise de départ
-  const tout = h.equip || {}, xpC = c => (h.classes || {})[c] || 0;
-  const classes = Object.keys(CLASSES).filter(c => xpC(c) > 0 || nbPieces(tout[c]));
+  // un onglet par classe jouée ET par rôle (Tank / Soigneur / DPS) : chaque rôle a son propre équipement
+  const tout = equipParRole(h), xpC = c => (h.classes || {})[c] || 0;
+  const classes = Object.keys(CLASSES).filter(c => xpC(c) > 0 || rolesClasse(c).some(r => nbPieces(tout[c + '/' + r])));
   if (!classes.length) return '';
-  if (!classes.includes(classeEquip)) classeEquip = classes.reduce((a, c) => puissance(tout[c]) > puissance(tout[a]) || (puissance(tout[c]) === puissance(tout[a]) && xpC(c) > xpC(a)) ? c : a);
-  const c = classeEquip, eq = tout[c] || {}, col = COULEURS_CLASSES[c], P = puissance(eq);
+  const onglets = [];
+  for (const c of classes) for (const r of rolesClasse(c)) onglets.push(c + '/' + r);
+  if (classeEquip && !classeEquip.includes('/')) classeEquip = classeEquip + '/' + roleDefaut(h, classeEquip);
+  if (!onglets.includes(classeEquip)) classeEquip = onglets.reduce((a, k) => puissance(tout[k]) > puissance(tout[a]) || (puissance(tout[k]) === puissance(tout[a]) && xpC(k.split('/')[0]) > xpC(a.split('/')[0])) ? k : a);
+  const [c, role] = classeEquip.split('/'), eq = avecRole(Object.assign({}, tout[classeEquip] || {}), role), col = COULEURS_CLASSES[c], P = puissance(eq);
   const niv = niveau((h.classes || {})[c] || 0);
   // sets portés (du meilleur au moins bon) avec leurs bonus 4 et 8 pièces
   const ens = [5, 4, 3, 2].filter(s => Object.values(eq).some(x => x === s)).map(s => {
     const n = Object.values(eq).filter(x => x === s).length, [rar, cr] = RARETES[s];
-    return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(SETS[c][s - 1]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n) + '</div>';
+    return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(SETS[c][s - 1]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n, role) + '</div>';
   }).join('');
   const col_ = side => EMPL.filter(e => e[3] === side).map(e => caseEquip(c, eq, e)).join('');
   return '<div class="equipement"><h3>🎒 Équipement</h3>'
-    + '<div class="onglets-eq">' + classes.map(k => '<button data-eq="' + k + '" class="' + (k === c ? 'actif' : '') + '" style="--c:' + COULEURS_CLASSES[k] + '">' + CLASSES[k][0] + ' ' + CLASSES[k][1] + '</button>').join('') + '</div>'
+    + '<div class="onglets-eq">' + onglets.map(k => { const [kc, kr] = k.split('/'); return '<button data-eq="' + k + '" class="' + (k === classeEquip ? 'actif' : '') + '" style="--c:' + COULEURS_CLASSES[kc] + '">' + CLASSES[kc][0] + ' ' + CLASSES[kc][1] + ' · ' + ICONES_ROLES[kr] + ' ' + NOMS_ROLES[kr] + (nbPieces(tout[k]) ? ' <small>' + nbPieces(tout[k]) + '/16</small>' : '') + '</button>'; }).join('') + '</div>'
     + '<div class="perso" style="--cl:' + col + '">'
     + '<div class="colg">' + col_('g') + '</div>'
-    + '<div class="centre"><div class="embleme">' + CLASSES[c][0] + '</div><div class="nomc" style="color:' + col + '">' + CLASSES[c][1] + '</div><div class="nivc">Niveau ' + niv + '</div>'
+    + '<div class="centre"><div class="embleme">' + CLASSES[c][0] + '</div><div class="nomc" style="color:' + col + '">' + CLASSES[c][1] + '</div><div class="nivc">' + ICONES_ROLES[role] + ' Équipement ' + NOMS_ROLES[role] + '</div><div class="nivc">Niveau ' + niv + '</div>'
     + '<div class="stat"><span>Pièces gagnées</span><b>' + nbPieces(eq) + ' / 16</b></div>'
     + '<div class="stat"><span>💰 Bourse</span><b>' + argentHtml(bourseDe(h)) + '</b></div>'
     + totauxBonus(c, eq)
@@ -895,7 +945,7 @@ function panneauEquip(h) {
     + '<div class="cold">' + col_('d') + '</div>'
     + '<div class="colb">' + col_('b') + '</div>'
     + '</div>' + boutique(h, c, eq)
-    + '<div class="gris petit">Survole une pièce pour son détail, clique dessus pour l\'acheter chez le marchand. Bonus valables dans le Donjon et l\'Arène.</div></div>';
+    + '<div class="gris petit">Survole une pièce pour son détail, clique dessus pour l\'acheter chez le marchand. Chaque rôle a son propre équipement : il sert quand tu joues une spé de ce rôle (Donjon et Arène).</div></div>';
 }
 function ouvrirFiche(login, garderClasse) {
   const h = D.heros.find(x => x.login === login);
@@ -981,6 +1031,7 @@ async function charger() {
     afficher();
     afficherExploits();
     afficherCompte();
+    if (!premier && ficheOuverte) ouvrirFiche(ficheOuverte, true);   // la fiche ouverte (et la boutique) se met à jour aussi
     if (window.__retourTwitch) { window.__retourTwitch = false; const s = sessionTwitch(); if (s && D.heros.some(x => x.login === s.login)) ouvrirFiche(s.login); }
   } catch (e) {
     document.getElementById('maj').textContent = 'Le classement arrive bientôt : il se remplit pendant les lives !';
