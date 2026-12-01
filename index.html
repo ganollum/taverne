@@ -947,18 +947,37 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('fondFiche').classList.remove('ouvert'); });
 document.getElementById('recherche').addEventListener('input', afficher);
 
+// « mis à jour il y a 40 s » : l'heure de la dernière mise à jour, qui avance toute seule
+function majRelative() {
+  if (!D || !D.maj) return;
+  const d = new Date(D.maj), s = Math.max(0, Math.round((Date.now() - d) / 1000));
+  const il = s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : null;
+  document.getElementById('maj').textContent = D.heros.length + ' héros · ' + (s < 600 ? '🟢 en direct · ' : '') + 'mis à jour ' +
+    (il ? 'il y a ' + il : 'le ' + d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+}
+setInterval(majRelative, 1000);
+// petit bandeau quand de nouvelles données arrivent pendant qu'on regarde la page
+function annoncerMaj() {
+  let b = document.getElementById('bandeauMaj');
+  if (!b) { b = document.createElement('div'); b.id = 'bandeauMaj';
+    b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99;padding:10px 18px;border-radius:10px;background:rgba(30,20,10,0.92);border:2px solid #c9a23a;color:#ffe9a8;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.5);transition:opacity .5s';
+    document.body.appendChild(b); }
+  b.textContent = '🔄 Nouvelle partie terminée : le classement vient d\'être mis à jour';
+  b.style.opacity = '1'; clearTimeout(b.__t); b.__t = setTimeout(() => { b.style.opacity = '0'; }, 5000);
+}
 async function charger() {
   try {
     const r = await fetch('classement.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
-    D = await r.json();
+    const nouveau = await r.json();
+    if (D && nouveau.maj === D.maj) { majRelative(); return; }   // rien de neuf : on ne redessine pas la page
+    const premier = !D; D = nouveau;
+    if (!premier) annoncerMaj();
     if (D.chaine) {
       document.getElementById('chaine').textContent = D.chaine;
       document.getElementById('lienLive').href = 'https://www.twitch.tv/' + encodeURIComponent(D.chaine);
     }
-    const d = new Date(D.maj);
-    document.getElementById('maj').textContent = D.heros.length + ' héros · mis à jour le ' +
-      d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    majRelative();
     afficher();
     afficherExploits();
     afficherCompte();
@@ -1038,7 +1057,7 @@ async function charger() {
   document.getElementById('ouvrirTchat').onclick = () => montrer(true);
 })();
 retourTwitch().then(ok => { window.__retourTwitch = ok; charger(); });   // revient-on de la connexion Twitch ?
-setInterval(charger, 120000);   // se met à jour toute seule toutes les 2 minutes
+setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secondes (le jeu l'envoie à chaque fin de partie)
 </script>
 </body>
 </html>
