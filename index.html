@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v15 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v16 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Le classement des héros de la Taverne des Héros, les jeux du tchat de ganollum sur Twitch.">
@@ -73,10 +73,10 @@
   .cold .slot { flex-direction: row-reverse; text-align: right; }
   .slot .ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; font-size: 22px; border-radius: 6px; background: #12131c;
                border: 2px solid var(--c, #444); box-shadow: 0 0 10px color-mix(in srgb, var(--c, #000) 55%, transparent), inset 0 0 8px rgba(0,0,0,0.8); }
-  .slot.libre .ico { opacity: 0.35; filter: grayscale(1); border-style: dashed; box-shadow: none; }
+  .slot.commun .ico { filter: grayscale(1); box-shadow: none; opacity: 0.75; }
   .slot .txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
   .slot .txt b { font-size: 14px; } .slot .txt small { color: var(--doux); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .slot.libre .txt { opacity: 0.45; }
+  .slot.commun .txt { opacity: 0.8; }
   .bulle { display: none; position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: 260px; text-align: left;
            background: rgba(8,10,28,0.97); border: 1px solid #8a8fb5; border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,0.7); }
   .slot:hover .bulle, .slot:focus .bulle { display: block; }
@@ -354,7 +354,7 @@
   <main class="carte" id="contenu"><div class="vide">Chargement du classement…</div></main>
 
   <footer>
-    Niveaux 1 à 100 par classe · Sets d'armure Bronze, Argent, Or et Légendaire à gagner au Donjon<br>
+    Niveaux 1 à 100 par classe · Tenue Commune de départ, puis sets Inhabituel, Rare, Épique et Légendaire à gagner au Donjon<br>
     Tape <b>!classement</b> dans le tchat pendant le live pour connaître ton rang du mois (et voir ta fiche à l'écran, à la Taverne).
   </footer>
 </div>
@@ -519,16 +519,16 @@ function historiqueSaisons(login) {
 
 // ===== ÉQUIPEMENT (fiche façon WoW) — données copiées de classes.js (REGLES.EQUIP), à garder en phase =====
 const SETS = {
-    guerrier:  ['Harnois du Mercenaire', 'Armure du Champion', 'Plates du Seigneur de guerre', 'Égide du Conquérant'],
-    paladin:   ['Tenue de l\'Écuyer', 'Armure du Croisé', 'Plates de l\'Aube dorée', 'Égide de la Lumière éternelle'],
-    chasseur:  ['Équipement du Pisteur', 'Mailles du Traqueur', 'Parure du Grand Veneur', 'Héritage de l\'Œil-de-Faucon'],
-    voleur:    ['Cuir du Coupe-bourse', 'Tenue du Spadassin', 'Atours de la Lame d\'ombre', 'Voile du Maître assassin'],
-    pretre:    ['Robe de l\'Acolyte', 'Vêtements du Prélat', 'Habits de l\'Oracle', 'Parure du Saint Avatar'],
-    dk:        ['Fer de la Garde funèbre', 'Acier du Revenant', 'Plates du Givre éternel', 'Linceul du Roi déchu'],
-    chaman:    ['Mailles du Sage des vents', 'Tenue du Parle-Tonnerre', 'Parure du Seigneur des éléments', 'Héritage du Grand Totem'],
-    mage:      ['Robe de l\'Apprenti', 'Tenue de l\'Arcaniste', 'Atours de l\'Archimage', 'Parure du Gardien des arcanes'],
-    demoniste: ['Robe de l\'Invocateur', 'Tenue du Pacte sombre', 'Atours du Seigneur gangrené', 'Parure de l\'Abîme'],
-    druide:    ['Tenue du Gardien des bosquets', 'Cuir du Cercle des Anciens', 'Parure de l\'Archidruide', 'Héritage de l\'Arbre-Monde']
+    guerrier:  ['Cotte de la Recrue', 'Harnois du Mercenaire', 'Armure du Champion', 'Plates du Seigneur de guerre', 'Égide du Conquérant'],
+    paladin:   ['Habit du Novice', 'Tenue de l\'Écuyer', 'Armure du Croisé', 'Plates de l\'Aube dorée', 'Égide de la Lumière éternelle'],
+    chasseur:  ['Peaux du Trappeur', 'Équipement du Pisteur', 'Mailles du Traqueur', 'Parure du Grand Veneur', 'Héritage de l\'Œil-de-Faucon'],
+    voleur:    ['Haillons du Tire-laine', 'Cuir du Coupe-bourse', 'Tenue du Spadassin', 'Atours de la Lame d\'ombre', 'Voile du Maître assassin'],
+    pretre:    ['Robe du Novice', 'Robe de l\'Acolyte', 'Vêtements du Prélat', 'Habits de l\'Oracle', 'Parure du Saint Avatar'],
+    dk:        ['Ferraille du Défunt', 'Fer de la Garde funèbre', 'Acier du Revenant', 'Plates du Givre éternel', 'Linceul du Roi déchu'],
+    chaman:    ['Tenue de l\'Initié', 'Mailles du Sage des vents', 'Tenue du Parle-Tonnerre', 'Parure du Seigneur des éléments', 'Héritage du Grand Totem'],
+    mage:      ['Robe de l\'Étudiant', 'Robe de l\'Apprenti', 'Tenue de l\'Arcaniste', 'Atours de l\'Archimage', 'Parure du Gardien des arcanes'],
+    demoniste: ['Robe du Disciple', 'Robe de l\'Invocateur', 'Tenue du Pacte sombre', 'Atours du Seigneur gangrené', 'Parure de l\'Abîme'],
+    druide:    ['Tenue de la Jeune Pousse', 'Tenue du Gardien des bosquets', 'Cuir du Cercle des Anciens', 'Parure de l\'Archidruide', 'Héritage de l\'Arbre-Monde']
   };
 const BONUS_SETS = {
     guerrier:  [['crit', 0.02], ['degats', 0.03]],
@@ -542,8 +542,8 @@ const BONUS_SETS = {
     demoniste: [['pv', 0.03], ['degats', 0.03]],
     druide:    [['esq', 0.02], ['degsoins', 0.03]]
   };
-const RARETES = [null, ['Bronze', '#e09a5a'], ['Argent', '#dfe6ee'], ['Or', '#ffd23f'], ['Légendaire', '#ff8a1a']];
-const FACTEUR_SET = [0, 1, 1.5, 2, 3], SEUILS_SET = [4, 8], PUISSANCE_SET = [0, 1, 2, 3, 5], BONUS_PAR_POINT = 0.0025;
+const RARETES = [null, ['Commun', '#b4b4b4'], ['Inhabituel', '#1eff00'], ['Rare', '#3d8eff'], ['Épique', '#b354ff'], ['Légendaire', '#ff8000']];   // comme WoW
+const FACTEUR_SET = [0, 0, 1, 1.5, 2, 3], SEUILS_SET = [4, 8], PUISSANCE_SET = [0, 0, 1, 2, 3, 5], BONUS_PAR_POINT = 0.0025;
 const NOMS_STATS = { crit: 'critique', esq: 'esquive', reduc: 'réduction des dégâts', hate: 'hâte', pv: 'PV', degats: 'dégâts', soins: 'soins', degsoins: 'dégâts et soins' };
 const COULEURS_CLASSES = { guerrier: '#c79c6e', paladin: '#f58cba', chasseur: '#abd473', voleur: '#fff569', pretre: '#ffffff', dk: '#4fa3ff', chaman: '#0070de', mage: '#69ccf0', demoniste: '#9482c9', druide: '#ff7d0a' };
 // emplacements : [clé, nom, icône, colonne] — gauche et droite comme la fiche de personnage de WoW, armes en bas
@@ -551,7 +551,7 @@ const EMPL = [['tete','Casque','🪖','g'],['cou','Collier','📿','g'],['epaule
               ['mains','Gants','🧤','d'],['taille','Ceinture','🎗️','d'],['jambes','Jambières','👖','d'],['pieds','Bottes','👢','d'],['bague1','Anneau','💍','d'],['bague2','Anneau','💍','d'],['bijou1','Talisman','🔮','d'],['bijou2','Talisman','🔮','d'],
               ['arme','Arme','⚔️','b'],['mainGauche','Main gauche','🛡️','b']];
 const puissance = eq => Object.values(eq || {}).reduce((s, x) => s + (PUISSANCE_SET[x] || 0), 0);
-const nbPieces = eq => Object.values(eq || {}).filter(Boolean).length;
+const nbPieces = eq => Object.values(eq || {}).filter(x => x > 1).length;   // pièces gagnées (hors tenue commune)
 let classeEquip = null;
 function lignesSet(classe, set, n) {
   return SEUILS_SET.map((seuil, i) => {
@@ -560,12 +560,11 @@ function lignesSet(classe, set, n) {
   }).join('');
 }
 function caseEquip(classe, eq, [k, nom, icone]) {
-  const s = eq[k] || 0;
-  if (!s) return '<div class="slot libre"><span class="ico">' + icone + '</span><span class="txt"><b>' + nom + '</b><small>vide</small></span></div>';
+  const s = eq[k] || 1;   // rien = la pièce commune de la tenue de départ
   const [rar, col] = RARETES[s], nset = SETS[classe][s - 1], n = Object.values(eq).filter(x => x === s).length;
   const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' seulement</div>'
-    + '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n) + '</div>';
-  return '<div class="slot" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>' + echap(nset) + '</small></span>' + bulle + '</div>';
+    + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
+  return '<div class="slot' + (s === 1 ? ' commun' : '') + '" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>' + echap(nset) + '</small></span>' + bulle + '</div>';
 }
 function panneauEquip(h) {
   const tout = h.equip || {}, classes = Object.keys(CLASSES).filter(c => nbPieces(tout[c]));
@@ -574,7 +573,7 @@ function panneauEquip(h) {
   const c = classeEquip, eq = tout[c], col = COULEURS_CLASSES[c], P = puissance(eq);
   const niv = niveau((h.classes || {})[c] || 0);
   // sets portés (du meilleur au moins bon) avec leurs bonus 4 et 8 pièces
-  const ens = [4, 3, 2, 1].filter(s => Object.values(eq).some(x => x === s)).map(s => {
+  const ens = [5, 4, 3, 2].filter(s => Object.values(eq).some(x => x === s)).map(s => {
     const n = Object.values(eq).filter(x => x === s).length, [rar, cr] = RARETES[s];
     return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(SETS[c][s - 1]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n) + '</div>';
   }).join('');
