@@ -58,6 +58,8 @@
   .rang { width: 46px; font-weight: 800; color: var(--doux); text-align: center; }
   .rang.r1 { font-size: 22px; } .rang.r2 { font-size: 20px; } .rang.r3 { font-size: 19px; }
   .nom { font-weight: 700; font-size: 17px; }
+  .equip { display: grid; grid-template-columns: repeat(8, 10px); gap: 3px; margin: 6px 0 4px; }
+  .equip i { width: 10px; height: 10px; border-radius: 2px; display: block; }
   .classes-mini { color: var(--doux); font-size: 14px; }
   .pastille { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
   .t0 { background: #5a4a3a; color: #e8d8c4; }
@@ -478,6 +480,14 @@ function historiqueSaisons(login) {
   return lignes.length ? '<div class="histo"><h3>📅 Historique des saisons</h3>' + lignes.join('') + '</div>' : '';
 }
 
+// équipement gagné au Donjon : 16 emplacements, couleur du set (bronze, argent, or, légendaire)
+const SETS_COULEURS = [null, '#e09a5a', '#dfe6ee', '#ffd23f', '#ff8a1a'], SETS_NOMS = [null, 'Bronze', 'Argent', 'Or', 'Légendaire'];
+const EMPL = ['tete','cou','epaules','dos','torse','poignets','mains','taille','jambes','pieds','bague1','bague2','bijou1','bijou2','arme','mainGauche'];
+const EMPL_NOMS = ['Casque','Collier','Épaulières','Cape','Plastron','Brassards','Gants','Ceinture','Jambières','Bottes','Anneau','Anneau','Talisman','Talisman','Arme','Main gauche'];
+function equipHtml(eq) {
+  if (!eq || !Object.values(eq).some(Boolean)) return '';
+  return '<div class="equip">' + EMPL.map((k, i) => '<i title="' + EMPL_NOMS[i] + (eq[k] ? ' — ' + SETS_NOMS[eq[k]] : ' — vide') + '" style="background:' + (SETS_COULEURS[eq[k]] || 'rgba(255,255,255,0.12)') + '"></i>').join('') + '</div>';
+}
 function ouvrirFiche(login) {
   const h = D.heros.find(x => x.login === login);
   if (!h) return;
@@ -487,12 +497,12 @@ function ouvrirFiche(login) {
   F.innerHTML = '<button class="fermer" aria-label="Fermer">×</button>' +
     '<h2>' + echap(h.nom) + badgeTitre(I) + '</h2>' +
     '<div class="resume">' + (I.meilleur ? 'Meilleure classe : ' + (CLASSES[I.meilleur[0]] || [I.meilleur[0]]).join(' ') + ' · ' + I.total + ' niveaux cumulés' : 'Pas encore de classe jouée') + '</div>' +
-    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)</span></div>' +
+    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)</span><span>🪙 <b>' + (h.or || 0) + '</b> pièces d\'or</span></div>' +
     '<div class="grille">' + Object.entries(CLASSES).map(([k, v]) => {
       const xp = (h.classes || {})[k] || 0, n = niveau(xp), dans = xp - xpPourNiveau(n), besoin = xpPourNiveau(n + 1) - xpPourNiveau(n), reste = besoin - dans;
       return '<div class="classe ' + (xp ? '' : 'jamais') + '"><div class="tete"><span>' + v[0] + ' ' + v[1] + '</span><span class="niv">' + n + '</span></div>' +
         '<div class="barre"><i style="width:' + (n >= NIV_MAX ? 100 : Math.round(dans / besoin * 100)) + '%"></i></div>' +
-        (xp ? lignePalier(n) + ' <small>' + (n >= NIV_MAX ? 'niveau max !' : reste + ' XP avant le niveau ' + (n + 1)) + '</small>' : '<small>Jamais jouée</small>') + '</div>';
+        equipHtml((h.equip || {})[k]) + (xp ? lignePalier(n) + ' <small>' + (n >= NIV_MAX ? 'niveau max !' : reste + ' XP avant le niveau ' + (n + 1)) + '</small>' : '<small>Jamais jouée</small>') + '</div>';
     }).join('') + '</div>' +
     (badges ? '<div class="badges">Médailles niveau 100 : ' + badges + '</div>' : '') + historiqueSaisons(h.login);
   document.getElementById('fondFiche').classList.add('ouvert');
