@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v20 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v21 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,10 +101,10 @@
   .classes-mini { color: var(--doux); font-size: 14px; }
   .pastille { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
   .t0 { background: #5a4a3a; color: #e8d8c4; }
-  .t1 { background: #8a5528; color: #ffe2c4; }
-  .t2 { background: #9aa3ad; color: #1d2228; }
-  .t3 { background: #e6b422; color: #2a1a00; }
-  .t4 { background: linear-gradient(90deg, #ff7a00, #ffcf3f, #ff7a00); color: #2a1000; box-shadow: 0 0 12px rgba(255,160,40,0.7); }
+  .t1 { background: #1f7a1a; color: #e8ffe4; }
+  .t2 { background: #2a5aa8; color: #eaf2ff; }
+  .t3 { background: #6a2aa8; color: #f6ecff; }
+  .t4 { background: linear-gradient(90deg, #c0600a, #ff9a2a, #c0600a); color: #2a1000; box-shadow: 0 0 12px rgba(255,128,0,0.7); }
   .select-classe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
   .select-classe button { padding: 7px 12px; border-radius: 12px; border: 2px solid var(--bord); background: var(--bois2);
                           color: var(--texte); cursor: pointer; font-size: 14px; }
@@ -502,7 +502,7 @@ const niveau = xp => { let n = 1; while (n < NIV_MAX && xpPourNiveau(n + 1) <= (
 // titres : Vétéran (3 classes au niveau 100), Maître de la Taverne (les 10)
 const titreDe = I => { const k = I.niveaux.filter(x => x[1] >= NIV_MAX).length; return k >= 10 ? ['👑', 'Maître de la Taverne', 'maitre'] : k >= 3 ? ['🎖', 'Vétéran', 'veteran'] : null; };
 const badgeTitre = I => { const t = titreDe(I); return t ? ' <span class="titre ' + t[2] + '">' + t[0] + ' ' + t[1] + '</span>' : ''; };
-const PALIERS = [[100, 'Légendaire', 't4'], [75, 'Or', 't3'], [50, 'Argent', 't2'], [25, 'Bronze', 't1'], [1, 'Débutant', 't0']];
+const PALIERS = [[100, '', 't4'], [75, '', 't3'], [50, '', 't2'], [25, '', 't1'], [1, '', 't0']];   // couleur du niveau : vert 25, bleu 50, violet 75, orange 100
 const palier = n => PALIERS.find(p => n >= p[0]);
 const echap = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -523,7 +523,7 @@ function infos(h) {
   return { niveaux, meilleur, total };
 }
 
-function lignePalier(n) { const p = palier(n); return '<span class="pastille ' + p[2] + '">Niv ' + n + ' · ' + p[1] + '</span>'; }
+function lignePalier(n) { const p = palier(n); return '<span class="pastille ' + p[2] + '">Niv ' + n + '</span>'; }
 // rang : pièce d'or, d'argent, de bronze pour le podium, petit médaillon de bois ensuite (façon Hearthstone)
 const medaille = i => '<span class="medaillon m' + (i < 3 ? i + 1 : 0) + '">' + (i + 1) + '</span>';
 
