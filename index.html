@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v19 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v20 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -372,6 +372,12 @@
   .fermer { color: #6a4420; top: 6px; }
   .carte .equipement { --texte: #f3e6d2; --doux: #b9a58c; --or: #ffd23f; color: var(--texte); border: 3px solid var(--laiton2); box-shadow: 0 0 0 2px #24130a, inset 0 0 30px rgba(0,0,0,0.6); }
   footer { color: #c9a87a; }
+  /* 💰 pièces d'or, d'argent, de cuivre */
+  .bourse { white-space: nowrap; font-weight: 700; }
+  .piece { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; margin-left: 2px; vertical-align: -0.05em; box-shadow: inset 0 -1px 2px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,0,0,0.35); }
+  .piece.po { background: radial-gradient(circle at 35% 30%, #fff6b0, #ffd23f 45%, #b8860b); }
+  .piece.pa { background: radial-gradient(circle at 35% 30%, #ffffff, #c9d1da 45%, #7d8794); }
+  .piece.pc { background: radial-gradient(circle at 35% 30%, #ffd0a0, #c87533 45%, #7a3e14); }
   /* 🛒 le marchand */
   .slot[data-emp] { cursor: pointer; }
   .slot[data-emp]:hover { background: rgba(255,255,255,0.08); }
@@ -697,17 +703,27 @@ const MOTS_EMP = { tete: 'casque', cou: 'collier', epaules: 'epaulieres', dos: '
 const MOTS_QUALITE = [null, null, 'inhabituel', 'rare', 'epique'];
 const prixMarchand = q => ((D && D.marchand && D.marchand.prix) || [0, 0, 25, 75, 200, 0])[q];
 const commandeAchat = (classe, emp, q) => '!acheter ' + classe + ' ' + MOTS_EMP[emp] + ' ' + MOTS_QUALITE[q];
+// 💰 la bourse comme dans WoW : pièces d'or, d'argent, de cuivre (100 cuivre = 1 argent, 100 argent = 1 or)
+const bourseDe = h => (h.or || 0) * 10000 + (h.cuivre || 0);
+function argentHtml(cuivre) {
+  cuivre = Math.max(0, Math.round(cuivre || 0));
+  const o = Math.floor(cuivre / 10000), a = Math.floor(cuivre / 100) % 100, cu = cuivre % 100, l = [];
+  if (o) l.push(o.toLocaleString('fr-FR') + '<i class="piece po" title="pièces d\'or"></i>');
+  if (a) l.push(a + '<i class="piece pa" title="pièces d\'argent"></i>');
+  if (cu || !l.length) l.push(cu + '<i class="piece pc" title="pièces de cuivre"></i>');
+  return '<span class="bourse">' + l.join(' ') + '</span>';
+}
 function boutique(h, classe, eq) {
   if (!empChoisi) return '<div class="boutique invite">🛒 <b>Marchand</b> : clique sur une pièce pour voir ce qu\'il vend.</div>';
-  const E = EMPL.find(e => e[0] === empChoisi), avant = eq[empChoisi] || 1, or = h.or || 0;
+  const E = EMPL.find(e => e[0] === empChoisi), avant = eq[empChoisi] || 1, bourse = bourseDe(h);
   const S_ = sessionTwitch(), moi = S_ && S_.login === h.login, connexion = !!(D && D.twitchClientId);
   const offres = [2, 3, 4].map(q => {
-    const [rar, col] = RARETES[q], prix = prixMarchand(q), deja = avant >= q, pauvre = or < prix;
-    const etat = deja ? '<span class="gris">déjà porté ou mieux</span>' : pauvre ? '<span class="gris">il ' + (moi || !S_ ? 'te ' : '') + 'manque ' + (prix - or) + ' 🪙</span>'
+    const [rar, col] = RARETES[q], prix = prixMarchand(q), deja = avant >= q, pauvre = bourse < prix * 10000;
+    const etat = deja ? '<span class="gris">déjà porté ou mieux</span>' : pauvre ? '<span class="gris">il ' + (moi || !S_ ? 'te ' : '') + 'manque ' + argentHtml(prix * 10000 - bourse) + '</span>'
       : moi ? '<button class="acheter" data-achat="' + q + '">Acheter</button>'
       : '<button class="copier" data-copie="' + echap(commandeAchat(classe, empChoisi, q)) + '" title="Copier la commande pour le tchat">📋</button>';
     return '<div class="offre' + (deja ? ' grise' : '') + '" style="--c:' + col + '"><span class="ico">' + E[2] + '</span><span class="txt"><b style="color:' + col + '">' + E[1] + ' — ' + echap(SETS[classe][q - 1]) + '</b><small>' + rar + '</small></span>'
-      + '<span class="prix">' + prix + ' 🪙</span>' + etat + '</div>';
+      + '<span class="prix">' + argentHtml(prix * 10000) + '</span>' + etat + '</div>';
   }).join('');
   let pied = '';
   if (etatAchat) pied = '<div class="etat-achat ' + etatAchat.type + '">' + etatAchat.txt + '</div>';
@@ -715,8 +731,8 @@ function boutique(h, classe, eq) {
                                  : '<div class="gris petit">Pour acheter, tape la commande dans le tchat du live (bouton 📋 pour la copier).</div>';
   else if (!moi) pied = '<div class="gris petit">Tu es connecté en tant que <b>' + echap(S_.login) + '</b> : seul ' + echap(h.nom) + ' peut acheter pour ce héros. <a href="#" data-mafiche="1">Voir ma fiche</a></div>';
   else pied = '<div class="gris petit">L\'achat est envoyé dans le tchat à ton nom ; le jeu le traite pendant le live et ta fiche se met à jour peu après.</div>';
-  return '<div class="boutique"><div class="titre-boutique">🛒 Marchand · ' + E[1] + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + or + ' 🪙)</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
-    + offres + '<div class="gris petit">Le Légendaire ne s\'achète pas : il tombe sur Nécrovax et Ignar.</div>' + pied + '</div>';
+  return '<div class="boutique"><div class="titre-boutique">🛒 Marchand · ' + E[1] + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + argentHtml(bourse) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
+    + offres + '<div class="gris petit">Le Légendaire ne s\'achète pas : il tombe sur Nécrovax et Ignar. Les monstres du Donjon donnent du cuivre, de l\'argent et un peu d\'or.</div>' + pied + '</div>';
 }
 // ---- connexion Twitch (sans serveur : « implicit grant ») ; seule la permission d'écrire dans le tchat est demandée ----
 function sessionTwitch() { try { const s = JSON.parse(localStorage.getItem('taverneTwitch') || 'null'); if (s && s.exp > Date.now()) return s; } catch (e) {} return null; }
@@ -798,7 +814,7 @@ function panneauEquip(h) {
     + '<div class="colg">' + col_('g') + '</div>'
     + '<div class="centre"><div class="embleme">' + CLASSES[c][0] + '</div><div class="nomc" style="color:' + col + '">' + CLASSES[c][1] + '</div><div class="nivc">Niveau ' + niv + '</div>'
     + '<div class="stat"><span>Pièces gagnées</span><b>' + nbPieces(eq) + ' / 16</b></div>'
-    + '<div class="stat"><span>🪙 Pièces d\'or</span><b>' + (h.or || 0) + '</b></div>'
+    + '<div class="stat"><span>💰 Bourse</span><b>' + argentHtml(bourseDe(h)) + '</b></div>'
     + '<div class="stat"><span>Puissance</span><b>+' + String(Math.round(P * BONUS_PAR_POINT * 1000) / 10).replace('.', ',') + ' %</b></div>'
     + '<div class="gris petit">dégâts (DPS), soins (soigneur) ou PV (tank)</div>'
     + (ens || '<div class="setbloc"><div style="color:#b4b4b4"><b>' + echap(SETS[c][0]) + '</b> <span class="gris">· Commun · tenue de départ</span></div><div class="gris">Les sets Inhabituel à Légendaire tombent dans le Donjon (!donjon).</div></div>') + '</div>'
@@ -818,7 +834,7 @@ function ouvrirFiche(login, garderClasse) {
   F.innerHTML = '<button class="fermer" aria-label="Fermer">×</button>' +
     '<h2>' + echap(h.nom) + badgeTitre(I) + '</h2>' +
     '<div class="resume">' + (I.meilleur ? 'Meilleure classe : ' + (CLASSES[I.meilleur[0]] || [I.meilleur[0]]).join(' ') + ' · ' + I.total + ' niveaux cumulés' : 'Pas encore de classe jouée') + '</div>' +
-    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)</span><span>🪙 <b>' + (h.or || 0) + '</b> pièces d\'or</span></div>' +
+    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span></div>' +
     panneauEquip(h) +
     '<div class="grille">' + Object.entries(CLASSES).map(([k, v]) => {
       const xp = (h.classes || {})[k] || 0, n = niveau(xp), dans = xp - xpPourNiveau(n), besoin = xpPourNiveau(n + 1) - xpPourNiveau(n), reste = besoin - dans;
