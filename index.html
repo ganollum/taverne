@@ -766,6 +766,8 @@ function lignesSet(classe, set, n, role) {
   const MAIN_GAUCHE_CLASSE = { guerrier: 'bouclier', paladin: 'bouclier', chaman: 'bouclier', mage: 'orbe', pretre: 'orbe', demoniste: 'orbe',
                                voleur: 'dague', chasseur: 'dague', dk: 'dague', druide: 'idole' };
   const BONUS_MAIN_GAUCHE = { bouclier: ['reduc', 0.006, 'Bouclier'], orbe: ['soins', 0.015, 'Orbe'], dague: ['crit', 0.006, 'Dague'], idole: ['degsoins', 0.01, 'Idole'] };
+  // DPS lanceurs de sorts (Prêtre Ombre, Mage, Démoniste) : l'orbe donne des dégâts, pas des soins (qui ne leur servaient à rien)
+  const MAIN_GAUCHE_DPS = { orbe: ['degats', 0.01, 'Orbe'] };
   // Talismans : des effets, pas des chiffres. Talisman 1 = Éclat (dégâts ou soin +60 %), talisman 2 = Protection (coup reçu divisé par 2).
   const TALISMANS = { bijou1: { nom: 'Éclat', chance: 0.04, max: 0.25 }, bijou2: { nom: 'Protection', chance: 0.04, max: 0.25 } };
   // Légendaire : un pouvoir unique en plus pour l'arme (Écho : dégâts ou soin doublés) et la main gauche (Parade : un coup annulé)
@@ -778,7 +780,8 @@ function lignesSet(classe, set, n, role) {
     if (!F) return null;
     if (TALISMANS[emp]) { const T = TALISMANS[emp]; return { proc: emp === 'bijou1' ? 'puissance' : 'protection', chance: Math.min(T.max, T.chance * F) }; }
     const R = role && BONUS_EMP_ROLE[role];
-    const B = emp === 'mainGauche' ? ((R && MAIN_GAUCHE_ROLE[role]) || BONUS_MAIN_GAUCHE[MAIN_GAUCHE_CLASSE[classe] || 'orbe']) : R ? R[emp] : BONUS_EMP[emp];
+    const typeMG = MAIN_GAUCHE_CLASSE[classe] || 'orbe';
+    const B = emp === 'mainGauche' ? ((R && MAIN_GAUCHE_ROLE[role]) || (role === 'dps' && MAIN_GAUCHE_DPS[typeMG]) || BONUS_MAIN_GAUCHE[typeMG]) : R ? R[emp] : BONUS_EMP[emp];
     return B ? { stat: B[0], val: B[1] * F } : null;
   }
   function decrirePiece(classe, emp, q, role) {
