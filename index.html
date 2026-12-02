@@ -64,6 +64,16 @@
   .equipement { background: linear-gradient(180deg, rgba(10,14,30,0.85), rgba(0,0,0,0.5)); border: 2px solid #3a3f5c; border-radius: 16px; padding: 14px; margin-bottom: 16px; }
   .equipement h3 { margin: 0 0 10px; color: var(--or); }
   .onglets-eq { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  /* 🏅 l'équipement du Donjon ou celui de l'Arène (set d'arène, points d'honneur) */
+  .vues-eq { display: flex; gap: 8px; margin-bottom: 10px; }
+  .vues-eq button { flex: 1; font: 700 15px "Cinzel", Georgia, serif; cursor: pointer; border-radius: 10px; padding: 8px 10px; color: var(--doux); background: rgba(0,0,0,0.3); border: 2px solid rgba(255,255,255,0.12); }
+  .vues-eq button.actif { color: #ffe08a; border-color: var(--laiton); background: linear-gradient(180deg, rgba(120,70,20,0.55), rgba(40,22,8,0.75)); }
+  .vues-eq button[data-vue="arene"].actif { color: #ffd0a0; border-color: #d8482a; background: linear-gradient(180deg, rgba(150,40,20,0.6), rgba(50,12,6,0.8)); }
+  .pts-honneur { white-space: nowrap; font-weight: 700; color: #ffb08a; }
+  .slot.arene .ico { background: linear-gradient(180deg, #5a2a12, #2a1006); }
+  .slot.arene .txt small { color: #ffb08a; }
+  .boutique.arene { border-color: #d8482a; background: linear-gradient(180deg, rgba(90,24,10,0.85), rgba(36,10,4,0.9)); }
+  .boutique.arene .titre-boutique { color: #ffc8a0; }
   .onglets-eq button { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); color: var(--texte); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 14px; }
   .onglets-eq button.actif { border-color: var(--c); color: var(--c); background: rgba(255,255,255,0.1); font-weight: 700; }
   .perso { display: grid; grid-template-columns: 1fr minmax(170px, 0.9fr) 1fr; grid-template-areas: "g c d" "b b b"; gap: 10px;
@@ -779,6 +789,18 @@ function lignesSet(classe, set, n, role) {
     if (P.protection && Math.random() < P.protection) return { mult: 0.5, txt: '🛡 Protection' };
     return null;
   }
+  // 🏅 L'ARÈNE A SA MONNAIE : les POINTS D'HONNEUR, gagnés à chaque combat d'Arène (un peu plus pour les gagnants).
+  // Ils achètent le SET D'ARÈNE (marchand de l'Arène, sur le site) : 3 qualités, une pièce par emplacement, rangé à part
+  // (pr.equipArene['classe/rôle']). Les deux équipements sont SÉPARÉS : en Arène on ne porte que le set d'arène, au Donjon que
+  // l'équipement du Donjon. Chaque pièce donne le bonus d'une pièce du Donjon de même qualité + la RÉSILIENCE (moins de dégâts
+  // reçus des autres joueurs) ; les bonus de set (4 et 8 pièces de même qualité) ne comptent donc que les pièces d'arène.
+  const HONNEUR = { COMBAT: 10, VICTOIRE: 20 };                  // par combat d'Arène joué, + en cas de victoire
+  const PRIX_HONNEUR = [0, 0, 40, 90, 160, 0];                   // Inhabituel 40, Rare 90, Épique 160 points d'honneur (pas de Légendaire)
+  const SETS_ARENE = ['', '', 'Tenue de la Recrue d\'arène', 'Armure du Gladiateur', 'Panoplie du Champion d\'arène'];
+  const RESILIENCE_PIECE = [0, 0, 0.0025, 0.005, 0.0075, 0];    // par pièce : 16 pièces Épiques = -12 % de dégâts reçus en Arène
+  const nomSetArene = q => SETS_ARENE[q] || '';
+  const pctFin = v => (Math.round(v * 10000) / 100).toString().replace('.', ',') + ' %';   // 0,75 %
+  const decrirePieceArene = (classe, emp, q, role) => decrirePiece(classe, emp, q, role) + ' • Résilience : -' + pctFin(RESILIENCE_PIECE[q] || 0) + ' de dégâts reçus en Arène';
 // BONUS_PIECES>>
 const EMPLACEMENTS = EMPL.map(e => [e[0], e[1]]);
 function caseEquip(classe, eq, [k, nom, icone]) {
@@ -788,6 +810,23 @@ function caseEquip(classe, eq, [k, nom, icone]) {
     + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n, role) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
   return '<div class="slot' + (s === 1 ? ' commun' : '') + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>' + echap(nset) + '</small></span>' + bulle + '</div>';
 }
+// ===== 🏅 L'ARÈNE : points d'honneur et set d'arène (porté seulement en Arène, à la place de la pièce du Donjon) =====
+let vueEquip = 'donjon';   // la fiche montre l'équipement du Donjon ('donjon') ou celui de l'Arène ('arene')
+const honneurDe = h => Math.max(0, Math.round((h && h.honneur) || 0));
+const honneurHtml = n => '<span class="pts-honneur">' + Math.max(0, Math.round(n || 0)).toLocaleString('fr-FR') + ' 🏅</span>';
+const equipAreneDe = (h, cle) => Object.assign({}, ((h && h.equipArene) || {})[cle] || {});
+function caseEquipArene(classe, eqA, eqD, [k, nom, icone]) {
+  const qa = eqA[k] || 0, qd = eqD[k] || 1, role = eqD.role;
+  if (qa >= 2) {
+    const [rar, col] = RARETES[qa], nset = SETS_ARENE[qa];
+    const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + ' · set d\'arène</div><div class="gris">Porté seulement en Arène · ' + CLASSES[classe][1] + ' ' + (NOMS_ROLES[role] || '') + '</div><div class="bonus-piece">' + echap(decrirePieceArene(classe, k, qa, role)) + '</div></div>';
+    return '<div class="slot arene' + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>🏅 ' + echap(nset) + '</small></span>' + bulle + '</div>';
+  }
+  const bulle = '<div class="bulle"><div class="nomp">' + nom + ' — pas de pièce d\'arène</div><div class="gris">En Arène, seul le set d\'arène est porté : ici, la tenue de départ. Clique pour voir ce que vend le marchand de l\'Arène.</div></div>';
+  return '<div class="slot commun' + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:#6a5a50"><span class="ico">' + icone + '</span><span class="txt"><b>' + nom + '</b><small>Tenue de départ</small></span>' + bulle + '</div>';
+}
+const MOTS_ROLE_ARENE = { tank: 'tank', soin: 'soin', dps: 'dps' };
+const commandeAchatArene = (cle, emp, q) => { const [classe, role] = String(cle).split('/'); return '!acheter arene ' + classe + (role ? ' ' + MOTS_ROLE_ARENE[role] : '') + ' ' + MOTS_EMP[emp] + ' ' + MOTS_QUALITE[q]; };
 // ===== 🛒 LE MARCHAND : on clique sur une pièce, on choisit la qualité, l'achat part dans le tchat (le jeu le traite) =====
 let empChoisi = null, etatAchat = null;   // emplacement choisi ; message après un achat
 const MOTS_EMP = { tete: 'casque', cou: 'collier', epaules: 'epaulieres', dos: 'cape', torse: 'plastron', poignets: 'brassards', mains: 'gants', taille: 'ceinture',
@@ -844,6 +883,32 @@ function boutique(h, classe, eq) {
   return '<div class="boutique"><div class="titre-boutique">🛒 Marchand · ' + E[1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + argentHtml(bourse) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
     + offres + '<div class="gris petit">Le Légendaire ne s\'achète pas : il ne tombe qu\'à la Forge des Braises (Ignar). Les monstres du Donjon donnent du cuivre, de l\'argent et un peu d\'or.</div>' + pied + '</div>';
 }
+// 🏅 LE MARCHAND DE L'ARÈNE : le set d'arène, payé en points d'honneur (gagnés à chaque combat d'Arène)
+function boutiqueArene(h, classe, eqA, role) {
+  const cle = classe + '/' + role;
+  if (!empChoisi) return '<div class="boutique arene invite">🏅 <b>Marchand de l\'Arène</b> : clique sur une pièce pour voir ce qu\'il vend (payé en points d\'honneur).</div>';
+  const E = EMPL.find(e => e[0] === empChoisi), avant = eqA[empChoisi] || 1, honneur = honneurDe(h);
+  const S_ = sessionTwitch(), moi = S_ && S_.login === h.login, connexion = !!(D && D.twitchClientId);
+  const verrou = moi ? verrouAchat(h.login) : null;
+  const offres = [2, 3, 4].map(q => {
+    const [rar, col] = RARETES[q], prix = PRIX_HONNEUR[q], deja = avant >= q, pauvre = honneur < prix;
+    const etat = deja ? '<span class="gris">déjà porté ou mieux</span>' : pauvre ? '<span class="gris">il ' + (moi || !S_ ? 'te ' : '') + 'manque ' + honneurHtml(prix - honneur) + '</span>'
+      : moi && verrou ? '<span class="gris">⏳ patiente…</span>'
+      : moi ? '<button class="acheter" data-achat="' + q + '">Acheter</button>'
+      : '<button class="copier" data-copie="' + echap(commandeAchatArene(cle, empChoisi, q)) + '" title="Copier la commande pour le tchat">📋</button>';
+    return '<div class="offre' + (deja ? ' grise' : '') + '" style="--c:' + col + '"><span class="ico">' + E[2] + '</span><span class="txt"><b style="color:' + col + '">' + E[1] + ' — ' + echap(SETS_ARENE[q]) + '</b><small>' + rar + ' · ' + (NOMS_ROLES[role] || '') + ' · <span class="bonus-piece">' + echap(decrirePieceArene(classe, empChoisi, q, role)) + '</span></small></span>'
+      + '<span class="prix">' + honneurHtml(prix) + '</span>' + etat + '</div>';
+  }).join('');
+  let pied = '';
+  if (etatAchat) pied = '<div class="etat-achat ' + etatAchat.type + '">' + etatAchat.txt + '</div>';
+  if (verrou) pied += '<div class="etat-achat attente">⏳ Achat en cours de traitement : la boutique se débloque ' + (verrou.reste ? 'dans ' + verrou.reste + ' s' : '') + (verrou.attendMaj ? (verrou.reste ? ', puis ' : '') + 'dès que le site est mis à jour (1 à 2 min)' : '') + '. Un achat par minute au plus.</div>';
+  else if (!S_) pied = connexion ? '<div class="gris petit">Pour acheter : <button class="twitch" data-twitch="in">Se connecter avec Twitch</button></div>'
+                                 : '<div class="gris petit">Pour acheter, tape la commande dans le tchat du live (bouton 📋 pour la copier).</div>';
+  else if (!moi) pied = '<div class="gris petit">Tu es connecté en tant que <b>' + echap(S_.login) + '</b> : seul ' + echap(h.nom) + ' peut acheter pour ce héros. <a href="#" data-mafiche="1">Voir ma fiche</a></div>';
+  else pied = '<div class="gris petit">L\'achat est envoyé dans le tchat à ton nom ; le jeu le traite pendant le live et ta fiche se met à jour peu après.</div>';
+  return '<div class="boutique arene"><div class="titre-boutique">🏅 Marchand de l\'Arène · ' + E[1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + honneurHtml(honneur) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
+    + offres + '<div class="gris petit">Points d\'honneur : +' + HONNEUR.COMBAT + ' par combat d\'Arène, +' + HONNEUR.VICTOIRE + ' de plus en cas de victoire (abonnés +25 %, non-followers -25 %, comme l\'XP). Le set d\'arène est le seul équipement porté en Arène (l\'équipement du Donjon ne sert qu\'au Donjon) et donne la Résilience : moins de dégâts reçus des autres joueurs.</div>' + pied + '</div>';
+}
 // ---- connexion Twitch (sans serveur : « implicit grant ») ; seule la permission d'écrire dans le tchat est demandée ----
 function sessionTwitch() { try { const s = JSON.parse(localStorage.getItem('taverneTwitch') || 'null'); if (s && s.exp > Date.now()) return s; } catch (e) {} return null; }
 function seConnecterTwitch() {
@@ -882,7 +947,7 @@ function afficherCompte() {
 async function envoyerAchat(q) {
   const s = sessionTwitch(), h = D.heros.find(x => x.login === ficheOuverte);
   if (!s || !h || s.login !== h.login || !empChoisi) return;
-  const msg = commandeAchat(classeEquip, empChoisi, q);
+  const msg = vueEquip === 'arene' ? commandeAchatArene(classeEquip, empChoisi, q) : commandeAchat(classeEquip, empChoisi, q);
   const H = { 'Client-Id': D.twitchClientId, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
   etatAchat = { type: 'attente', txt: '⏳ Envoi au marchand…' }; ouvrirFiche(ficheOuverte, true);
   try {
@@ -919,7 +984,7 @@ function totauxBonus(classe, eq) {
 function panneauEquip(h) {
   // un onglet par classe jouée ET par rôle (Tank / Soigneur / DPS) : chaque rôle a son propre équipement
   const tout = equipParRole(h), xpC = c => (h.classes || {})[c] || 0;
-  const classes = Object.keys(CLASSES).filter(c => xpC(c) > 0 || rolesClasse(c).some(r => nbPieces(tout[c + '/' + r])));
+  const classes = Object.keys(CLASSES).filter(c => xpC(c) > 0 || rolesClasse(c).some(r => nbPieces(tout[c + '/' + r]) || nbPieces(equipAreneDe(h, c + '/' + r))));
   if (!classes.length) return '';
   const onglets = [];
   for (const c of classes) for (const r of rolesClasse(c)) onglets.push(c + '/' + r);
@@ -932,20 +997,35 @@ function panneauEquip(h) {
     const n = Object.values(eq).filter(x => x === s).length, [rar, cr] = RARETES[s];
     return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(SETS[c][s - 1]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n, role) + '</div>';
   }).join('');
-  const col_ = side => EMPL.filter(e => e[3] === side).map(e => caseEquip(c, eq, e)).join('');
-  return '<div class="equipement"><h3>🎒 Équipement</h3>'
+  const arene = vueEquip === 'arene', eqA = equipAreneDe(h, classeEquip), nA = nbPieces(eqA);
+  const col_ = side => EMPL.filter(e => e[3] === side).map(e => arene ? caseEquipArene(c, eqA, eq, e) : caseEquip(c, eq, e)).join('');
+  const vues = '<div class="vues-eq"><button data-vue="donjon" class="' + (arene ? '' : 'actif') + '">🐉 Équipement du Donjon</button><button data-vue="arene" class="' + (arene ? 'actif' : '') + '">🏟 Set d\'arène ' + honneurHtml(honneurDe(h)) + '</button></div>';
+  // en Arène : seulement le set d'arène (l'équipement du Donjon reste au Donjon)
+  const eqPorte = arene ? avecRole(Object.fromEntries(Object.entries(eqA).filter(([, q]) => q >= 2)), role) : eq;
+  const ensA = arene ? [4, 3, 2].filter(s => Object.values(eqPorte).some(x => x === s)).map(s => {   // bonus de set du set d'arène (4 et 8 pièces de même qualité)
+    const n = Object.values(eqPorte).filter(x => x === s).length, [rar, cr] = RARETES[s];
+    return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(SETS_ARENE[s]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n, role) + '</div>';
+  }).join('') : '';
+  const resil = Math.min(0.2, Object.values(eqA).reduce((s, q) => s + (RESILIENCE_PIECE[q] || 0), 0));
+  const centreArene = '<div class="stat"><span>Pièces d\'arène</span><b>' + nA + ' / 16</b></div>'
+    + '<div class="stat"><span>Honneur</span><b class="pts-honneur">' + honneurDe(h).toLocaleString('fr-FR') + '</b></div>'
+    + '<div class="stat" title="Moins de dégâts reçus des autres joueurs, en Arène"><span>Résilience</span><b class="bonus-piece">-' + (Math.round(resil * 10000) / 100).toString().replace('.', ',') + ' %</b></div>'
+    + totauxBonus(c, eqPorte)
+    + (nA ? ensA : '<div class="setbloc"><div class="gris">Pas encore de pièce d\'arène : en Arène, on ne porte que le set d\'arène (l\'équipement du Donjon reste au Donjon). Les points d\'honneur se gagnent en Arène (!arene).</div></div>');
+  return '<div class="equipement"><h3>🎒 Équipement</h3>' + vues
     + '<div class="onglets-eq">' + onglets.map(k => { const [kc, kr] = k.split('/'); return '<button data-eq="' + k + '" class="' + (k === classeEquip ? 'actif' : '') + '" style="--c:' + COULEURS_CLASSES[kc] + '">' + CLASSES[kc][0] + ' ' + CLASSES[kc][1] + ' · ' + ICONES_ROLES[kr] + ' ' + NOMS_ROLES[kr] + (nbPieces(tout[k]) ? ' <small>' + nbPieces(tout[k]) + '/16</small>' : '') + '</button>'; }).join('') + '</div>'
     + '<div class="perso" style="--cl:' + col + '">'
     + '<div class="colg">' + col_('g') + '</div>'
     + '<div class="centre"><div class="embleme">' + CLASSES[c][0] + '</div><div class="nomc" style="color:' + col + '">' + CLASSES[c][1] + '</div><div class="nivc">' + ICONES_ROLES[role] + ' Équipement ' + NOMS_ROLES[role] + '</div><div class="nivc">Niveau ' + niv + '</div>'
-    + '<div class="stat"><span>Pièces gagnées</span><b>' + nbPieces(eq) + ' / 16</b></div>'
+    + (arene ? centreArene : '<div class="stat"><span>Pièces gagnées</span><b>' + nbPieces(eq) + ' / 16</b></div>'
     + '<div class="stat"><span>💰 Bourse</span><b>' + argentHtml(bourseDe(h)) + '</b></div>'
     + totauxBonus(c, eq)
-    + (ens || '<div class="setbloc"><div style="color:#b4b4b4"><b>' + echap(SETS[c][0]) + '</b> <span class="gris">· Commun · tenue de départ</span></div><div class="gris">Les sets Inhabituel à Légendaire tombent dans le Donjon (!donjon).</div></div>') + '</div>'
+    + (ens || '<div class="setbloc"><div style="color:#b4b4b4"><b>' + echap(SETS[c][0]) + '</b> <span class="gris">· Commun · tenue de départ</span></div><div class="gris">Les sets Inhabituel à Légendaire tombent dans le Donjon (!donjon).</div></div>')) + '</div>'
     + '<div class="cold">' + col_('d') + '</div>'
     + '<div class="colb">' + col_('b') + '</div>'
-    + '</div>' + boutique(h, c, eq)
-    + '<div class="gris petit">Survole une pièce pour son détail, clique dessus pour l\'acheter chez le marchand. Chaque rôle a son propre équipement : il sert quand tu joues une spé de ce rôle (Donjon et Arène).</div></div>';
+    + '</div>' + (arene ? boutiqueArene(h, c, eqA, role) : boutique(h, c, eq))
+    + '<div class="gris petit">' + (arene ? 'Le set d\'arène s\'achète avec les points d\'honneur : c\'est le seul équipement porté en Arène, et il ne sert pas au Donjon. Survole une pièce pour son détail, clique dessus pour le marchand de l\'Arène.'
+      : 'Survole une pièce pour son détail, clique dessus pour l\'acheter chez le marchand. Chaque rôle a son propre équipement : il sert quand tu joues une spé de ce rôle, au Donjon (en Arène, c\'est le set d\'arène).') + '</div></div>';
 }
 function ouvrirFiche(login, garderClasse) {
   const h = D.heros.find(x => x.login === login);
@@ -958,7 +1038,7 @@ function ouvrirFiche(login, garderClasse) {
   F.innerHTML = '<button class="fermer" aria-label="Fermer">×</button>' +
     '<h2>' + echap(h.nom) + badgeTitre(I) + '</h2>' +
     '<div class="resume">' + (I.meilleur ? 'Meilleure classe : ' + (CLASSES[I.meilleur[0]] || [I.meilleur[0]]).join(' ') + ' · ' + I.total + ' niveaux cumulés' : 'Pas encore de classe jouée') + '</div>' +
-    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span></div>' +
+    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span><span>' + honneurHtml(honneurDe(h)) + ' honneur</span></div>' +
     panneauEquip(h) +
     '<div class="grille">' + Object.entries(CLASSES).map(([k, v]) => {
       const xp = (h.classes || {})[k] || 0, n = niveau(xp), dans = xp - xpPourNiveau(n), besoin = xpPourNiveau(n + 1) - xpPourNiveau(n), reste = besoin - dans;
@@ -977,6 +1057,8 @@ document.addEventListener('click', e => {
   if (sv && !sv.disabled) { saisonVue = +sv.dataset.saison; afficher(); if (sv.classList.contains('mois')) window.scrollTo({ top: document.querySelector('nav').offsetTop - 10, behavior: 'smooth' }); return; }
   const c = e.target.closest('[data-classe]');
   if (c) { classeChoisie = c.dataset.classe; return afficher(); }
+  const bv = e.target.closest('[data-vue]');
+  if (bv) { vueEquip = bv.dataset.vue; empChoisi = null; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
   const be = e.target.closest('[data-eq]');
   if (be) { classeEquip = be.dataset.eq; empChoisi = null; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
   const tw = e.target.closest('[data-twitch]');
