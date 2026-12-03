@@ -544,7 +544,8 @@
   .lien-heros:hover { border-color: var(--laiton); }
   /* 4. téléphone : plus rien ne déborde à droite (tableaux resserrés, guirlande de Noël coupée au bord) */
   html { overflow-x: hidden; }
-  .page { overflow-x: clip; }   /* la guirlande du cadre dépasse de 14 px de chaque côté : coupée au bord de l'écran */
+  @media (max-width: 1560px) { .page { overflow-x: clip; } }   /* la guirlande du cadre dépasse de 14 px de chaque côté : coupée au bord de l'écran.
+     (v10.81 : seulement sous 1560 px, là où les fenêtres et les bougeoirs de Noël n'ont pas la place ; au-dessus, la coupe les cachait) */
   @media (max-width: 640px) {
     th { padding: 4px 6px; } td { padding: 8px 6px; }
     .rang { width: 36px; }
@@ -1396,6 +1397,13 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   #noelNeige { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
   #noelSapin { position: fixed; left: 2px; bottom: 0; width: 207px; height: 238px; pointer-events: none; z-index: 0; }
   body.noel .poutre .lanterne { z-index: 3; }
+  /* v10.81 : neige sur les boutons, chaussettes sous le panneau du bas, bonnet du n°1 */
+  body.noel .btn-jouer, body.noel .annonce-saison { position: relative; }
+  body.noel footer { margin-bottom: 56px; }
+  body.noel .medaillon.m1 { position: relative; }
+  body.noel .medaillon.m1::after { content: ''; position: absolute; left: 3px; top: -19px; width: 36px; height: 29px; pointer-events: none; transform: rotate(-14deg);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f0404a'/%3E%3Cstop offset='1' stop-color='%23840c16'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5 24 C7 13 14 5 24 4 C31 3.5 35.5 8 36.5 15 C33.5 11.5 30 10.5 27.5 12.5 C26.5 16.5 28 20.5 30 24 Z' fill='url(%23r)' stroke='%234a0a10' stroke-width='0.8'/%3E%3Crect x='2' y='20.5' width='30.5' height='9' rx='4.5' fill='%23f6f1e8' stroke='%23a8b4c0' stroke-width='0.8'/%3E%3Ccircle cx='36' cy='17' r='4.2' fill='%23fbf8f2' stroke='%23a8b4c0' stroke-width='0.8'/%3E%3C/svg%3E") no-repeat center / contain;
+    filter: drop-shadow(0 2px 1px rgba(0,0,0,0.45)); }
 </style>
 <script>
 (() => {
@@ -1556,6 +1564,106 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     graine = 71; flocons = Array.from({ length: n }, () => ({ x: alea() * innerWidth, y: alea() * innerHeight, r: entre(0.8, 3.2), v: entre(14, 42), o: entre(0.3, 0.85), ph: alea() * 6.3 }));
     flocons.forEach(f => { f.v *= 0.5 + f.r / 3.2; });
   }
+  // ---- 6. (v10.81) la neige posée sur les boutons du haut, les onglets, la barre de recherche et l'annonce de la saison ----
+  const NEIGES = [];
+  document.querySelectorAll('.actions-tete .live, .btn-jouer, nav button, .recherche-boite, .annonce-saison').forEach((el, i) => {
+    const L = calque(el); L.c.style.left = '-5px'; L.c.style.top = '-11px'; L.c.style.zIndex = 3;
+    NEIGES.push({ el, L, w: -1, seed: 101 + i * 7 });
+  });
+  function peindreNeige(N) {
+    if (N.L.c.parentNode !== N.el) N.el.appendChild(N.L.c);   // le bouton a été réécrit : on repose la neige
+    const w = N.el.offsetWidth; if (w === N.w) return; N.w = w; if (!w) return;
+    const W = w + 10, H = 28, g = N.L.g, y = 11, x0 = 8, x1 = W - 8; N.L.taille(W, H); graine = N.seed;
+    g.clearRect(0, 0, W, H);
+    g.beginPath(); g.moveTo(x0, y + 3);   // la couche de neige, bosselée, qui épouse le haut du bouton
+    for (let x = x0; x < x1; x += 13) g.quadraticCurveTo(x + 6.5, y - entre(4.5, 8.5), Math.min(x + 13, x1), y - entre(1, 3.5));
+    g.lineTo(x1, y + 3); g.quadraticCurveTo((x0 + x1) / 2, y + 6.5, x0, y + 3); g.closePath();
+    const gn = g.createLinearGradient(0, y - 9, 0, y + 6); gn.addColorStop(0, '#ffffff'); gn.addColorStop(0.65, '#e2eaf5'); gn.addColorStop(1, '#8aa4cc');
+    g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 3; g.shadowOffsetY = 1; g.fillStyle = gn; g.fill(); g.shadowColor = 'transparent';
+    for (let x = x0 + entre(10, 20); x < x1 - 10; x += entre(22, 42)) {   // quelques petits glaçons
+      const l = entre(3, 7), gl = g.createLinearGradient(0, y + 3, 0, y + 3 + l); gl.addColorStop(0, 'rgba(235,248,255,0.95)'); gl.addColorStop(1, 'rgba(170,220,255,0.3)');
+      g.fillStyle = gl; g.beginPath(); g.moveTo(x - 2, y + 4); g.lineTo(x + 2, y + 4); g.lineTo(x + 0.2, y + 4 + l); g.closePath(); g.fill();
+    }
+  }
+  // ---- 7. (v10.81) le panneau du bas comme le manteau de la cheminée du menu : du houx aux coins, des chaussettes accrochées dessous ----
+  function chaussette(g, x, y, s, rouge, miroir) {   // la chaussette de la cheminée du menu (mêmes formes, mêmes couleurs)
+    const poly = P => { g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); };
+    g.save(); g.translate(x, y); g.scale(miroir ? -s : s, s);
+    g.fillStyle = '#2a2a30'; g.beginPath(); g.ellipse(0, -2, 3, 3, 0, 0, Math.PI * 2); g.fill();   // le clou
+    g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 8); g.stroke();
+    poly([[-9, 12], [9, 12], [10, 38], [6, 48], [-14, 50], [-24, 44], [-22, 36], [-10, 34]]);
+    const gr = g.createLinearGradient(-20, 10, 12, 50); gr.addColorStop(0, rouge ? '#e0303a' : '#2e8a4a'); gr.addColorStop(1, rouge ? '#7a0c14' : '#123e22'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.2)'; for (let k = 0; k < 3; k++) g.fillRect(-8, 20 + k * 6, 16, 2);
+    g.fillStyle = '#f4efe6'; poly([[-24, 44], [-14, 50], [-10, 50], [-16, 42], [-17, 36], [-22, 36]]); g.fill();
+    const gb = g.createLinearGradient(0, 4, 0, 16); gb.addColorStop(0, '#ffffff'); gb.addColorStop(1, '#cfd8e0'); g.fillStyle = gb;
+    g.beginPath(); g.roundRect ? g.roundRect(-12, 4, 24, 11, 5) : g.rect(-12, 4, 24, 11); g.fill();
+    for (const [bx, by] of [[6, 7], [9, 9], [7.5, 11]]) { g.fillStyle = '#d0141e'; g.beginPath(); g.ellipse(bx, by, 2.2, 2.2, 0, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+  function feuilleHoux(g, x, y, a, s) {   // une feuille de houx à piquants
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s);
+    g.beginPath(); g.moveTo(0, 0);
+    const P = [[5, -4], [8, -2.5], [11, -6], [14, -3.5], [18, -6.5], [20, -2.5], [24, 0], [20, 2.5], [18, 6.5], [14, 3.5], [11, 6], [8, 2.5], [5, 4]];
+    for (const [px, py] of P) g.lineTo(px, py);
+    g.closePath();
+    const gr = g.createLinearGradient(0, -6, 0, 6); gr.addColorStop(0, '#3a7a44'); gr.addColorStop(1, '#14361e'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 0.8; g.stroke();
+    g.strokeStyle = 'rgba(190,230,170,0.45)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(1, 0); g.lineTo(21, 0); g.stroke();
+    g.restore();
+  }
+  function houx(g, x, y, s, sens) {   // trois feuilles et trois baies
+    feuilleHoux(g, x, y, sens > 0 ? -0.35 : Math.PI + 0.35, s); feuilleHoux(g, x, y, sens > 0 ? 0.55 : Math.PI - 0.55, s * 0.9); feuilleHoux(g, x, y, sens > 0 ? -1.3 : Math.PI + 1.3, s * 0.8);
+    for (const [dx, dy] of [[-3, -2], [3, -3], [0, 3]]) {
+      const bx = x + dx * s, by = y + dy * s, r = 3.4 * s, gb = g.createRadialGradient(bx - r * 0.35, by - r * 0.4, 0.5, bx, by, r);
+      gb.addColorStop(0, '#ff8a8a'); gb.addColorStop(0.45, '#d0141e'); gb.addColorStop(1, '#6a060c');
+      g.fillStyle = gb; g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+    }
+  }
+  const pied = document.querySelector('footer');
+  const LF = pied ? calque(pied) : null;
+  let tailleF = '';
+  function peindrePied() {
+    if (!LF) return;
+    const fw = pied.offsetWidth, fh = pied.offsetHeight, cle = fw + 'x' + fh; if (cle === tailleF || !fw) return; tailleF = cle;
+    const W = fw + 40, H = fh + 20 + 86, g = LF.g; LF.c.style.left = '-20px'; LF.c.style.top = '-20px'; LF.c.style.zIndex = 2; LF.taille(W, H);
+    g.clearRect(0, 0, W, H); graine = 53;
+    const n = Math.max(2, Math.min(6, Math.round(fw / 190))), yb = 20 + fh + 5, k = fw < 500 ? 1.05 : 1.3;
+    for (let i = 0; i < n; i++) {
+      const x = 20 + fw * (i + 0.5) / n + entre(-10, 10);
+      g.save(); g.translate(x, yb); g.rotate(entre(-0.07, 0.07)); chaussette(g, 0, 0, k * entre(0.92, 1.04), i % 2 === 0, i >= n / 2); g.restore();
+    }
+    const s = fw < 500 ? 1 : 1.3;
+    houx(g, 20 + 30 * s, 20 + 2, s, 1); houx(g, 20 + fw - 30 * s, 20 + 2, s, -1);
+  }
+  // ---- 8. (v10.81) le traîneau du Père Noël passe de temps en temps devant la lune, dans les fenêtres ----
+  function traineau(g, x, y, t) {
+    g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = 'rgba(14,20,42,0.92)'; g.lineCap = 'round';
+    const galop = Math.sin(t / 90);
+    for (const [rx, ry, ph] of [[24, -3, 0], [38, -6, 1.6]]) {   // deux rennes au galop, bois sur la tête
+      const k = Math.sin(t / 90 + ph);
+      g.beginPath(); g.ellipse(rx, ry, 6, 2.6, -0.1, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(rx + 4, ry - 1); g.lineTo(rx + 7, ry - 5); g.stroke();
+      g.beginPath(); g.ellipse(rx + 8.5, ry - 5.5, 2.4, 1.5, 0.3, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 0.9; g.beginPath(); g.moveTo(rx + 7, ry - 7); g.lineTo(rx + 5.5, ry - 10.5); g.moveTo(rx + 6.2, ry - 9); g.lineTo(rx + 4.2, ry - 9.6); g.moveTo(rx + 8.3, ry - 7); g.lineTo(rx + 8.8, ry - 10.8); g.stroke();
+      g.lineWidth = 1.1; g.beginPath();
+      g.moveTo(rx - 4, ry + 1.5); g.lineTo(rx - 6 - k * 2.5, ry + 6); g.moveTo(rx - 2, ry + 1.5); g.lineTo(rx - 1 + k * 2.5, ry + 6);
+      g.moveTo(rx + 3, ry + 1.5); g.lineTo(rx + 2 - k * 2.5, ry + 6); g.moveTo(rx + 5, ry + 1); g.lineTo(rx + 7 + k * 2.5, ry + 5); g.stroke();
+    }
+    g.lineWidth = 0.6; g.beginPath(); g.moveTo(10, -2); g.quadraticCurveTo(20, 0 + galop, 30, -3); g.moveTo(10, -2); g.quadraticCurveTo(26, -2, 44, -6); g.stroke();   // les rênes
+    g.lineWidth = 1.2; g.beginPath(); g.moveTo(-10, 4); g.lineTo(9, 4); g.quadraticCurveTo(13, 4, 13, 0); g.stroke();   // le patin
+    g.beginPath(); g.moveTo(-9, 3); g.lineTo(-10, -4); g.quadraticCurveTo(-11, -7, -7, -6); g.lineTo(-4, -2); g.lineTo(7, -2); g.lineTo(9, 3); g.closePath(); g.fill();   // le traîneau
+    g.beginPath(); g.arc(-1, -5, 3.6, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(0.5, -10, 2.2, 0, Math.PI * 2); g.fill();   // le Père Noël
+    g.beginPath(); g.moveTo(-1.5, -11.5); g.lineTo(-4.5, -13); g.lineTo(1.5, -12.2); g.fill();   // son bonnet
+    g.beginPath(); g.ellipse(-6, -6.5, 3.2, 2.6, 0, 0, Math.PI * 2); g.fill();   // la hotte
+    g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter';   // une traînée d'étincelles dorées
+    for (let i = 0; i < 7; i++) {
+      const d = 6 + i * 5, a = 0.55 * (1 - i / 7) * (0.6 + 0.4 * Math.sin(t / 70 + i * 2));
+      g.fillStyle = 'rgba(255,215,120,' + a.toFixed(3) + ')'; g.beginPath(); g.arc(x - 10 - d, y + 3 + Math.sin(i * 1.7 + t / 200) * 1.5, 1.1, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
   // ---- l'animation (environ 30 images par seconde ; rien quand l'onglet est caché) ----
   function dessinerAmpoules(L, t) {   // comme au menu : chaque ampoule scintille à son rythme
     if (!L || !L.cache) return;
@@ -1582,13 +1690,17 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   function rendu(t, force) {
     if (!force && (document.hidden || t - dernier < 33)) return;
     const dt = Math.min(0.1, (t - avant) / 1000); avant = t; dernier = t;
-    placerTableau();
+    placerTableau(); NEIGES.forEach(peindreNeige); peindrePied();
     dessinerAmpoules(LP, t); dessinerAmpoules(LE, t); dessinerAmpoules(LC, t);
     cote.forEach((C, k) => {
       if (C.bougie) { const g = C.fl.g; g.clearRect(0, 0, 180, 90); flammeBougie(g, 90, 88, t, k * 2.3); }
       if (C.visible) {   // la neige derrière la vitre de la fenêtre
         const g = C.n.g; g.clearRect(0, 0, 188, 186);
         g.save(); g.beginPath(); g.moveTo(42, 150); g.lineTo(42, 78); g.arc(94, 78, 52, Math.PI, 0); g.lineTo(146, 150); g.closePath(); g.clip();
+        if (!calme) {   // le traîneau : toutes les 26 s, pas en même temps dans les deux fenêtres
+          const u = ((t / 1000 + k * 13) % 26) / 4.5;
+          if (u < 1) traineau(g, 24 + u * 150, 74 - Math.sin(u * Math.PI) * 18 + u * 6, t);
+        }
         for (let i = 0; i < 18; i++) {
           const h1 = Math.abs(Math.sin(i * 12.9898 + k) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 78.233 + k) * 12543.31) % 1, v = 18 + h1 * 22;
           const y = 26 + ((h1 * 124 + (calme ? 0 : t / 1000 * v)) % 134) - 5, x = 42 + (h2 * 104 + (calme ? 0 : Math.sin(t / 1300 + i) * 6 + t / 1000 * 4)) % 104;
@@ -1604,6 +1716,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     }
   }
   function tout() {
+    NEIGES.forEach(N => N.w = -1); tailleF = '';
     preparerPoutre(); preparerEnseigne(); preparerTableau(); placerTableau(); preparerCotes(); preparerNeige();
     rendu(performance.now(), true);
     if (!calme && !boucle) { boucle = true; requestAnimationFrame(boucler); }
