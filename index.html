@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v27 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v28 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -493,7 +493,7 @@
   .paliers-cote { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 16px; }
   .palier-cote { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1px solid currentColor; background: rgba(0,0,0,0.35); white-space: nowrap; }
   .val-cote { font-family: "Cinzel", Georgia, serif; font-weight: 900; font-size: 20px; color: #fff1d6; }
-  .val-cote .prov { color: var(--doux); font-size: 15px; margin-left: 1px; }
+  .val-cote .prov { display: block; color: var(--doux); font-size: 12px; font-weight: normal; line-height: 1.1; }
   .cote-passee { margin-top: 18px; text-align: center; color: var(--doux); font-size: 14px; }
   .cote-passee b { color: var(--texte); }
   @media (prefers-reduced-motion: reduce) { .enseigne, .lanterne i { animation: none; } }
@@ -660,7 +660,7 @@ function afficher() {
       .map((h, i) => [h, i]).filter(([h]) => garde(h));
     const intro = '<div class="cote-intro">Comme aux échecs : tout le monde commence à <b>1500</b>. Chaque combat d\'Arène fait monter ou baisser ta cote ' +
       'selon le résultat <b>et la cote de l\'équipe adverse</b> : battre plus fort que toi rapporte beaucoup, perdre contre moins fort coûte cher. ' +
-      'Les ' + COTE_PROVISOIRE + ' premiers combats du mois la font bouger plus vite (cote provisoire, notée «\u00a0?\u00a0»). Remise à 1500 le 1er de chaque mois.</div>' +
+      'Les ' + COTE_PROVISOIRE + ' premiers combats du mois la font bouger plus vite (cote marquée «\u00a0provisoire\u00a0»). Remise à 1500 le 1er de chaque mois.</div>' +
       '<div class="paliers-cote">' + PALIERS_COTE.slice().reverse().map(([s, n, c]) => '<span class="palier-cote" style="color:' + c + '">' + n + (s ? ' · ' + s + '+' : '') + '</span>').join('') + '</div>';
     const S0 = (D.saisons || [])[0], passee = S0 && S0.cote && S0.cote.length ? '<div class="cote-passee">♟ Meilleures cotes ' + deMois(S0.mois) + ' : ' +
       S0.cote.slice(0, 3).map(([n, c], k) => ['🥇', '🥈', '🥉'][k] + ' <b>' + echap(n) + '</b> ' + c).join(' · ') + '</div>' : '';
@@ -669,7 +669,7 @@ function afficher() {
       liste.slice(0, 100).map(([h, i]) => {
         const c = h.cote || 1500, [, n, col] = palierCote(c), prov = h.coteMatchs < COTE_PROVISOIRE;
         return '<tr class="cliquable" data-login="' + echap(h.login) + '"><td class="rang r' + (i + 1) + '">' + medaille(i) + '</td><td class="nom">' + echap(h.nom) + '</td>' +
-          '<td style="text-align:center"><span class="val-cote">' + c + (prov ? '<span class="prov" title="Cote provisoire : moins de ' + COTE_PROVISOIRE + ' combats">?</span>' : '') + '</span></td>' +
+          '<td style="text-align:center"><span class="val-cote">' + c + (prov ? '<span class="prov" title="Moins de ' + COTE_PROVISOIRE + ' combats ce mois : la cote bouge encore vite">provisoire</span>' : '') + '</span></td>' +
           '<td style="text-align:center"><span class="palier-cote" style="color:' + col + '">' + n + '</span></td>' +
           '<td class="cache-mobile" style="text-align:center">' + h.coteMatchs + '</td><td class="cache-mobile" style="text-align:center">' + (h.coteV || 0) + ' – ' + (h.coteD || 0) + '</td>' +
           '<td class="cache-mobile" style="text-align:center">' + (h.cotePic || c) + '</td></tr>';
@@ -1082,7 +1082,8 @@ function panneauEquip(h) {
   const resil = Math.min(0.2, Object.values(eqA).reduce((s, q) => s + (RESILIENCE_PIECE[q] || 0), 0));
   const centreArene = '<div class="stat"><span>Pièces d\'arène</span><b>' + nA + ' / 16</b></div>'
     + '<div class="stat"><span>Honneur</span><b class="pts-honneur">' + honneurDe(h).toLocaleString('fr-FR') + '</b></div>'
-    + (h.coteMatchs > 0 ? '<div class="stat" title="Cote d\'Arène (comme aux échecs), remise à 1500 le 1er de chaque mois"><span>♟ Cote</span><b>' + h.cote + (h.coteMatchs < COTE_PROVISOIRE ? '\u00a0?' : '') + ' <span style="color:' + palierCote(h.cote)[2] + '">' + palierCote(h.cote)[1] + '</span></b></div>' : '')
+    + (h.coteMatchs > 0 ? '<div class="stat" title="Cote d\'Arène (comme aux échecs), remise à 1500 le 1er de chaque mois"><span>♟ Cote</span><b>' + h.cote + ' <span style="color:' + palierCote(h.cote)[2] + '">' + palierCote(h.cote)[1] + '</span></b></div>'
+      + (h.coteMatchs < COTE_PROVISOIRE ? '<div style="width:100%;max-width:190px;text-align:right;font-size:12px;color:var(--doux);margin-top:-1px">provisoire : ' + h.coteMatchs + ' combat' + (h.coteMatchs > 1 ? 's' : '') + ' sur ' + COTE_PROVISOIRE + '</div>' : '') : '')
     + '<div class="stat" title="Moins de dégâts reçus des autres joueurs, en Arène"><span>Résilience</span><b class="bonus-piece">-' + (Math.round(resil * 10000) / 100).toString().replace('.', ',') + ' %</b></div>'
     + totauxBonus(c, eqPorte)
     + (nA ? ensA : '<div class="setbloc"><div class="gris">Pas encore de pièce d\'arène : en Arène, on ne porte que le set d\'arène (l\'équipement du Donjon reste au Donjon). Les points d\'honneur se gagnent en Arène (!arene).</div></div>');
