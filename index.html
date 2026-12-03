@@ -642,7 +642,7 @@ const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLow
 let ficheOuverte = null;
 let D = null, onglet = 'saison', classeChoisie = 'guerrier', saisonVue = 0, coteJeu = 'arene';   // coteJeu : onglet Cote, « arene » ou « bataille »
 // les parties du mois d'un héros (pour ranger le tableau de la saison)
-const partiesDe = g => (g.coteBatMatchs || 0) + (g.coteMatchs || 0) + (g.donjon || 0);   // 0 = saison en cours, 1 = le mois d'avant…
+const partiesDe = g => (g.coteBatMatchs || 0) + (g.coteMatchs || 0);   // (v10.82) le Donjon n'a pas de saison : ses boss ne comptent pas ici   // 0 = saison en cours, 1 = le mois d'avant…
 // toutes les saisons, de la plus récente à la plus ancienne : [en cours, passées…]
 const toutesSaisons = () => D && D.saison ? [Object.assign({ enCours: true }, D.saison), ...(D.saisons || [])] : (D && D.saisons) || [];
 // « novembre 2026 », et « de novembre » / « d'octobre »
@@ -693,40 +693,41 @@ function afficher() {
     const [a, m] = S.mois.split('-').map(Number);
     const fin = new Date(a, m, 1), jours = Math.max(0, Math.ceil((fin - Date.now()) / 86400000));
     const debutTard = new Date(S.debut).getDate() > 1 && new Date(S.debut).getMonth() === m - 1;
-    // (v10.46) plus de classement sur l'XP gagnée : un champion par jeu. v2 = saisons avec cotes (Bataille et Arène) ; les plus anciennes comptaient les victoires
+    // (v10.46) plus de classement sur l'XP gagnée. v2 = saisons avec cotes (Bataille et Arène) ; les plus anciennes comptaient les victoires.
+    // (v10.82, demande de ganollum) plus de « Tueur de boss du mois » : le Donjon n'a pas de saison, son classement n'est jamais remis à zéro
     const G = S.heros || [], v2 = S.enCours || S.v === 2 || G.some(g => g.coteBatMatchs !== undefined);
     const meneur = (titre, x, val, unite) => '<div class="leader"><small>' + titre + '</small>' + (x ? '<b data-login="' + echap(x.login) + '">' + echap(x.nom) + '</b><span>' + val(x).toLocaleString('fr-FR') + ' ' + unite + '</span>' : '<b>—</b><span>' + (S.enCours ? 'personne encore' : 'personne') + '</span>') + '</div>';
     const premier = (filtre, val) => G.filter(filtre).sort((p, q) => val(q) - val(p) || partiesDe(q) - partiesDe(p))[0];
     const leaders = v2
       ? meneur('⚔ Roi de la Bataille', premier(g => g.coteBatMatchs > 0, g => g.coteBat), g => g.coteBat, '♟') + meneur('🏟 Champion de l\'Arène', premier(g => g.coteMatchs > 0, g => g.cote), g => g.cote, '♟')
       : meneur('⚔ Roi de la Bataille', premier(g => g.bataille > 0, g => g.bataille), g => g.bataille, 'vict.') + meneur('🏟 Champion de l\'Arène', premier(g => g.arene > 0, g => g.arene), g => g.arene, 'vict.');
-    const tri = G.filter(g => v2 ? partiesDe(g) > 0 : (g.bataille || g.donjon || g.arene)).sort((p, q) => v2 ? partiesDe(q) - partiesDe(p) : (q.bataille + q.donjon + q.arene) - (p.bataille + p.donjon + p.arene)).map((g, i) => [g, i]).filter(([g]) => garde(g));
+    const tri = G.filter(g => v2 ? partiesDe(g) > 0 : (g.bataille || g.arene)).sort((p, q) => v2 ? partiesDe(q) - partiesDe(p) : (q.bataille + q.arene) - (p.bataille + p.arene)).map((g, i) => [g, i]).filter(([g]) => garde(g));
     const coteCase = (c, n) => n ? '<span style="color:' + palierCote(c)[2] + '">' + c + '</span>' : '<span class="gris">—</span>';
     let html = '<div class="saison-tete"><div class="selecteur">' +
         '<button data-saison="' + (saisonVue + 1) + '" ' + (saisonVue >= T.length - 1 ? 'disabled' : '') + ' aria-label="Saison précédente">◀</button>' +
         '<h2>🗓 Saison ' + numSaison(S.mois) + ' <small class="mois-saison">' + nomMois(S.mois) + '</small>' + (S.enCours ? '' : '<span class="terminee">terminée</span>') + '</h2>' +
         '<button data-saison="' + (saisonVue - 1) + '" ' + (saisonVue <= 0 ? 'disabled' : '') + ' aria-label="Saison suivante">▶</button></div><div>' +
       (S.enCours ? (jours > 1 ? 'Se termine dans ' + jours + ' jours' : jours === 1 ? 'Dernier jour de la saison !' : 'Saison terminée') +
-        (debutTard ? ' · comptée depuis le ' + new Date(S.debut).toLocaleDateString('fr-FR') : '') + ' · un champion par jeu. Le 1er du mois : les cotes Bataille et Arène repartent à 1500 (et l\'Arène remet l\'honneur et le set à zéro).'
+        (debutTard ? ' · comptée depuis le ' + new Date(S.debut).toLocaleDateString('fr-FR') : '') + ' · un champion pour la Bataille et un pour l\'Arène. Le 1er du mois : les cotes Bataille et Arène repartent à 1500 (et l\'Arène remet l\'honneur et le set à zéro). Le Donjon, lui, n\'est jamais remis à zéro.'
         : 'Classement final' + (debutTard ? ' (compté depuis le ' + new Date(S.debut).toLocaleDateString('fr-FR') + ')' : '') + ' · ◀ ▶ pour voir les autres mois') +
       '</div></div>' +
-      '<div class="leaders">' + leaders + meneur('💀 Tueur de boss', premier(g => g.donjon > 0, g => g.donjon), g => g.donjon, 'boss') + meneur('🎁 Plus généreux', premier(g => g.points > 0, g => g.points), g => g.points, 'pts') + '</div>';
+      '<div class="leaders">' + leaders + meneur('🎁 Plus généreux', premier(g => g.points > 0, g => g.points), g => g.points, 'pts') + '</div>';
     html += tri.length ? (v2
-      ? '<table><tr><th></th><th>Héros</th><th style="text-align:center">⚔ Cote Bataille</th><th style="text-align:center">🏟 Cote Arène</th><th class="cache-mobile" style="text-align:center">💀 Boss</th><th class="cache-mobile" style="text-align:center">Parties</th></tr>' +
+      ? '<table><tr><th></th><th>Héros</th><th style="text-align:center">⚔ Cote Bataille</th><th style="text-align:center">🏟 Cote Arène</th><th class="cache-mobile" style="text-align:center">Parties</th></tr>' +
         tri.slice(0, 100).map(([g, i]) => '<tr class="cliquable" data-login="' + echap(g.login) + '"><td class="rang r' + (i + 1) + '">' + medaille(i) + '</td><td class="nom">' + echap(g.nom) + '</td>' +
-          '<td class="chiffre fort">' + coteCase(g.coteBat, g.coteBatMatchs) + '</td><td class="chiffre fort">' + coteCase(g.cote, g.coteMatchs) + '</td><td class="chiffre cache-mobile">' + (g.donjon || '—') + '</td><td class="chiffre cache-mobile">' + partiesDe(g) + '</td></tr>').join('') + '</table>' +
-        '<div class="gris petit" style="text-align:center;margin-top:6px">Rangés par nombre de parties du mois (Bataille, Arène et boss du Donjon).</div>'
-      : '<table><tr><th></th><th>Héros</th><th style="text-align:center">⚔ Victoires</th><th style="text-align:center">🏟 Victoires</th><th style="text-align:center">💀 Boss</th></tr>' +
+          '<td class="chiffre fort">' + coteCase(g.coteBat, g.coteBatMatchs) + '</td><td class="chiffre fort">' + coteCase(g.cote, g.coteMatchs) + '</td><td class="chiffre cache-mobile">' + partiesDe(g) + '</td></tr>').join('') + '</table>' +
+        '<div class="gris petit" style="text-align:center;margin-top:6px">Rangés par nombre de parties du mois (Bataille et Arène).</div>'
+      : '<table><tr><th></th><th>Héros</th><th style="text-align:center">⚔ Victoires</th><th style="text-align:center">🏟 Victoires</th></tr>' +
         tri.slice(0, 100).map(([g, i]) => '<tr class="cliquable" data-login="' + echap(g.login) + '"><td class="rang r' + (i + 1) + '">' + medaille(i) + '</td><td class="nom">' + echap(g.nom) + '</td>' +
-          '<td class="chiffre">' + (g.bataille || '—') + '</td><td class="chiffre">' + (g.arene || '—') + '</td><td class="chiffre">' + (g.donjon || '—') + '</td></tr>').join('') + '</table>')
+          '<td class="chiffre">' + (g.bataille || '—') + '</td><td class="chiffre">' + (g.arene || '—') + '</td></tr>').join('') + '</table>')
       : '<div class="vide">' + (filtre ? aucunHeros() : S.enCours ? 'Personne n\'a encore joué ce mois-ci… à toi d\'ouvrir la saison !' : 'Personne n\'a joué ce mois-là.') + '</div>';
     const P = D.saisons || [];
     if (P.length) html += '<div class="palmares"><h3>📜 Palmarès des saisons</h3>' + P.map((p, k) => {
       const n = 'Saison ' + numSaison(p.mois) + ' <small>(' + nomMois(p.mois) + ')</small>';
       const c = (l, ico) => l && l[0] ? '<span>' + ico + ' <b>' + echap(l[0][0]) + '</b></span>' : '';
       const ch = p.champions, v = (x, ico, u) => x ? '<span>' + ico + ' <b>' + echap(x[0]) + '</b> (' + x[1].toLocaleString('fr-FR') + (u ? ' ' + u : '') + ')</span>' : '';
-      const corps = ch ? v(ch.bataille, '⚔', '♟') + v(ch.arene, '🏟', '♟') + v(ch.donjon, '💀', 'boss') + v(ch.points, '🎁', 'pts')
-                       : c(p.bataille, '⚔') + c(p.arene, '🏟') + c(p.donjon, '💀') + c(p.points, '🎁');
+      const corps = ch ? v(ch.bataille, '⚔', '♟') + v(ch.arene, '🏟', '♟') + v(ch.points, '🎁', 'pts')   // (v10.82) plus de tueur de boss du mois, même dans les anciennes saisons
+                       : c(p.bataille, '⚔') + c(p.arene, '🏟') + c(p.points, '🎁');
       return '<div class="mois" data-saison="' + (k + 1) + '" title="Voir le classement complet"><strong>' + n + '</strong>' + (corps || '<span>pas de champion</span>') + '</div>';
     }).join('') + '</div>';
     C.innerHTML = html;
@@ -818,13 +819,13 @@ setInterval(() => {   // un exploit toutes les 6 s, avec un petit fondu
 }, 6000);
 
 // 📅 la place du héros dans chaque saison (en cours + passées)
-function historiqueSaisons(login) {   // (v10.46) les cotes du mois et les boss ; les anciennes saisons : les victoires
+function historiqueSaisons(login) {   // (v10.46) les cotes du mois ; les anciennes saisons : les victoires (v10.82 : plus les boss, le Donjon n'a pas de saison)
   const lignes = toutesSaisons().map(S => {
     const g = (S.heros || []).find(x => x.login === login);
     if (!g) return '';
     const l = g.coteBatMatchs !== undefined
-      ? [g.coteBatMatchs ? '⚔ ' + g.coteBat : '', g.coteMatchs ? '🏟 ' + g.cote : '', g.donjon ? '💀 ' + g.donjon + ' boss' : ''].filter(Boolean)
-      : [g.bataille ? '⚔ ' + g.bataille + ' vict.' : '', g.arene ? '🏟 ' + g.arene + ' vict.' : '', g.donjon ? '💀 ' + g.donjon + ' boss' : ''].filter(Boolean);
+      ? [g.coteBatMatchs ? '⚔ ' + g.coteBat : '', g.coteMatchs ? '🏟 ' + g.cote : ''].filter(Boolean)
+      : [g.bataille ? '⚔ ' + g.bataille + ' vict.' : '', g.arene ? '🏟 ' + g.arene + ' vict.' : ''].filter(Boolean);
     if (!l.length) return '';
     return '<div><b>Saison ' + numSaison(S.mois) + ' <small>(' + nomMois(S.mois) + ')</small>' + (S.enCours ? ' <span>(en cours)</span>' : '') + '</b><span>' + l.join(' · ') + '</span></div>';
   }).filter(Boolean);
@@ -1373,14 +1374,14 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 })();
 </script>
 <script>
-// 🗓 l'annonce de la saison du mois : chaque 1er du mois, l'Arène repart à zéro (honneur et set d'arène) et le classement du mois aussi ; au Donjon on garde tout
+// 🗓 l'annonce de la saison du mois : chaque 1er du mois, l'Arène repart à zéro (honneur et set d'arène) et les cotes Bataille et Arène aussi ; le Donjon n'a pas de saison (v10.82)
 (() => {
   const b = document.getElementById('annonceSaison'); if (!b) return;
   const d = new Date(), mois = d.toLocaleDateString('fr-FR', { month: 'long' }), de = (/^[aeiouyéè]/i.test(mois) ? 'd\'' : 'de ') + mois;
   const reste = Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000));
   // une seule ligne (ergonomie, v10.49) : le détail des règles est dans l'onglet Saison, juste en dessous
   b.innerHTML = '<span class="titre">🗓 Saison ' + numSaison() + ' (' + mois + ')</span> ' +
-    (d.getDate() <= 7 ? 'a commencé\u00a0! Cotes remises à 1500, un champion par jeu.' : ': un champion par jeu, plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + '\u00a0!') +
+    (d.getDate() <= 7 ? 'a commencé\u00a0! Cotes Bataille et Arène remises à 1500.' : ': un champion pour la Bataille et l\'Arène, plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + '\u00a0!') +
     ' <span class="voir">Voir ›</span>';
   b.hidden = false;
   b.addEventListener('click', () => { const o = document.querySelector('nav button[data-onglet="saison"]'); if (o) o.click(); const c = document.getElementById('contenu'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
