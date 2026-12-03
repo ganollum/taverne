@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v29 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v30 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -497,6 +497,73 @@
   .val-cote .prov { display: block; color: var(--doux); font-size: 12px; font-weight: normal; line-height: 1.1; }
   .cote-passee { margin-top: 18px; text-align: center; color: var(--doux); font-size: 14px; }
   .cote-passee b { color: var(--texte); }
+  /* ======== 🧭 ERGONOMIE DU SITE (v10.49, validée par ganollum) ======== */
+  /* 1. le classement remonte : bandeau de saison sur une ligne, marges du haut resserrées */
+  .sous { margin: 16px 0 12px; }
+  .maj { margin-top: 12px; }
+  .bandeau { margin-top: 10px; }
+  .recherche { margin: 16px 0 6px; }
+  nav { margin: 12px 0 20px; }
+  .annonce-saison { margin-top: 12px; padding: 8px 18px 9px; font-size: 15.5px; line-height: 1.35; }
+  .annonce-saison .titre { display: inline; font-size: 17px; }
+  .annonce-saison .voir { color: #ffe680; font-weight: 700; white-space: nowrap; margin-left: 4px; }
+  /* 2. « Comment jouer ? » : un bouton à côté du lien du live, qui ouvre l'encadré des commandes */
+  .actions-tete { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  .btn-jouer { font: 700 15px "Cinzel", Georgia, serif; color: #f3dcb0; cursor: pointer; padding: 11px 18px; border-radius: 8px; border: 2px solid #1a0e06;
+    background: linear-gradient(180deg, rgba(255,210,120,0.18), transparent 45%, rgba(0,0,0,0.3)), linear-gradient(180deg, var(--chene2), var(--chene1)); box-shadow: 0 3px 0 #120a04; }
+  .btn-jouer:hover { filter: brightness(1.15); }
+  .btn-jouer[aria-expanded="true"] { color: #fff1c2; border-color: var(--laiton); }
+  .btn-jouer:focus-visible, .suggestions button:focus-visible, .lien-heros:focus-visible { outline: 3px solid var(--laiton); outline-offset: 2px; }
+  .jouer { max-width: 860px; margin: 14px auto 0; padding: 16px 20px 18px; border-radius: 8px; color: var(--texte);
+    background: linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.5)), var(--chene1); box-shadow: 0 0 0 3px #1a0e06, 0 0 0 5px var(--laiton2), 0 8px 16px rgba(0,0,0,0.5); }
+  .jouer[hidden] { display: none; }
+  .jouer h2 { margin: 0 0 6px; text-align: center; font-family: "Cinzel", Georgia, serif; color: var(--or); font-size: 22px; }
+  .jouer-intro, .jouer-plus { text-align: center; color: var(--doux); margin: 0 auto 12px; font-size: 15px; max-width: 680px; }
+  .jouer-intro b { color: var(--texte); }
+  .jouer-plus { margin: 12px auto 0; }
+  .jouer-jeux { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .jouer-jeu { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,210,150,0.18); border-radius: 8px; padding: 10px 14px 12px; }
+  .jouer-jeu h3 { margin: 0 0 6px; color: #ffe08a; font-size: 17px; font-family: "Cinzel", Georgia, serif; }
+  .jouer-jeu h3 small { display: block; font: 14px "Alegreya Sans", sans-serif; color: var(--doux); }
+  .jouer-jeu p { margin: 0; font-size: 15px; line-height: 1.5; }
+  .jouer code { font: 700 14px ui-monospace, Consolas, monospace; color: #ffe680; background: rgba(0,0,0,0.45); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  @media (max-width: 760px) { .jouer-jeux { grid-template-columns: 1fr; } .jouer { padding: 14px 12px 16px; } }
+  /* 3. la recherche propose les pseudos qui correspondent ; un clic ouvre la fiche */
+  .recherche-boite { position: relative; width: min(500px, 100%); }
+  .recherche-boite input { width: 100%; }
+  .suggestions { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 8; text-align: left; overflow: hidden;
+    background: #1e130a; border: 2px solid var(--laiton); border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,0.65); }
+  .suggestions[hidden] { display: none; }
+  .suggestions button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 14px; cursor: pointer; text-align: left;
+    border: 0; border-top: 1px solid rgba(255,210,150,0.1); background: none; color: #fff1d6; font: 700 16px "Alegreya Sans", sans-serif; }
+  .suggestions button:first-child { border-top: 0; }
+  .suggestions button:hover, .suggestions button.actif { background: rgba(255,190,90,0.2); }
+  .suggestions small { color: var(--doux); font-weight: 400; font-size: 14px; white-space: nowrap; }
+  .suggestions .rien { padding: 10px 14px; color: var(--doux); font-size: 15px; }
+  .lien-heros { font: 700 15px "Alegreya Sans", sans-serif; color: #ffe08a; cursor: pointer; padding: 3px 10px; margin: 4px 2px 0; border-radius: 6px; border: 1px solid var(--laiton2); background: rgba(0,0,0,0.35); }
+  .lien-heros:hover { border-color: var(--laiton); }
+  /* 4. téléphone : plus rien ne déborde à droite (tableaux resserrés, guirlande de Noël coupée au bord) */
+  html { overflow-x: hidden; }
+  .page { overflow-x: clip; }   /* la guirlande du cadre dépasse de 14 px de chaque côté : coupée au bord de l'écran */
+  @media (max-width: 640px) {
+    th { padding: 4px 6px; } td { padding: 8px 6px; }
+    .rang { width: 36px; }
+    .medaillon { width: 30px; height: 30px; font-size: 13px; }
+    .medaillon.m1 { width: 34px; height: 34px; font-size: 15px; } .medaillon.m2 { width: 32px; height: 32px; font-size: 14px; } .medaillon.m3 { width: 31px; height: 31px; font-size: 13px; }
+    .nom { font-size: 16px; overflow-wrap: anywhere; }
+    .val-cote { font-size: 17px; }
+    td .palier-cote { font-size: 12px; padding: 2px 7px; }
+    .carte { padding: 16px 8px; margin: 18px 0; }
+  }
+  /* 5. téléphone : le bouton du tchat devient une petite bulle ronde dans le coin, il ne cache plus le texte */
+  @media (max-width: 1000px) {
+    .ouvrir-tchat { top: auto; bottom: 14px; right: 12px; width: 50px; height: 50px; padding: 0; border-radius: 50%; border: 2px solid var(--chene3); font-size: 22px; display: grid; place-items: center; }
+    .ouvrir-tchat .fleche, .ouvrir-tchat .mot { display: none; }
+    body:has(#recherche:focus) .ouvrir-tchat { display: none; }   /* pendant la recherche, la bulle ne cache pas les suggestions */
+  }
+  /* 7. les 10 classes en 2 rangées de 5 (le Druide n'est plus seul sur sa ligne) */
+  .select-classe.dix { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; }
+  @media (max-width: 640px) { .select-classe.dix { grid-template-columns: repeat(2, 1fr); } }
   @media (prefers-reduced-motion: reduce) { .enseigne, .lanterne i { animation: none; } }
 </style>
 </head>
@@ -504,7 +571,7 @@
 <aside class="tchat" id="tchat" aria-label="Tchat du stream">
   <div class="tchat-tete"><button id="fermerTchat" title="Réduire le tchat" aria-label="Réduire le tchat">⇥</button>TCHAT DU STREAM<a id="lienChaine" target="_blank" rel="noopener">Twitch ↗</a></div>
 </aside>
-<button class="ouvrir-tchat" id="ouvrirTchat" title="Afficher le tchat">⇤ 💬 Tchat</button>
+<button class="ouvrir-tchat" id="ouvrirTchat" title="Afficher le tchat" aria-label="Afficher le tchat"><span class="fleche">⇤ </span>💬<span class="mot"> Tchat</span></button>
 <div class="page">
   <div class="poutre" aria-hidden="true"><span class="lanterne g"><i></i></span><span class="lanterne d"><i></i></span></div>
   <header>
@@ -513,14 +580,28 @@
       <div class="devise">Bataille<i aria-hidden="true">◆</i>Arène<i aria-hidden="true">◆</i>Donjon</div>
     </div></div>
     <div class="sous">Les héros du tchat de <b id="chaine">ganollum</b></div>
-    <a class="live" id="lienLive" href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">Rejoindre la taverne en live</a>
+    <div class="actions-tete">
+      <a class="live" id="lienLive" href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">Rejoindre la taverne en live</a>
+      <button class="btn-jouer" id="btnJouer" type="button" aria-expanded="false" aria-controls="jouer">🎮 Comment jouer ?</button>
+    </div>
     <div class="maj" id="maj">Chargement…</div>
     <div class="compte" id="compte"></div>
   </header>
+  <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
+  <section class="jouer" id="jouer" hidden>
+    <h2>🎮 Comment jouer</h2>
+    <p class="jouer-intro">Tout se passe dans le <b>tchat Twitch</b>, pendant le live : rien à installer. Au menu de la Taverne, tape le nom du jeu pour voter ; s'il gagne, tu joues !</p>
+    <div class="jouer-jeux">
+      <div class="jouer-jeu"><h3>⚔ Bataille</h3><p>Tape <code>!bataille</code>. Ton héros se bat tout seul : le dernier debout gagne. Rien d'autre à faire !</p></div>
+      <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p><code>!arene</code> pour t'inscrire, puis <code>!classe 2</code> (numéro de la classe), <code>!spé 1</code> à <code>3</code> et <code>!ok</code>. En combat : <code>!1</code> à <code>!12</code> pour lancer un sort, avec une cible si besoin (<code>!1 5</code>).</p></div>
+      <div class="jouer-jeu"><h3>💀 Donjon <small>en groupe contre le boss</small></h3><p><code>!donjon</code> pour rejoindre (5 places), puis <code>!classe</code>, <code>!spé</code> et <code>!ok</code> comme en Arène. Il faut un tank et un soigneur. En combat : <code>!1</code> à <code>!12</code>.</p></div>
+    </div>
+    <p class="jouer-plus">À tout moment : <code>!profil</code> affiche ta fiche à l'écran, <code>!classement</code> te donne ton rang du mois.</p>
+  </section>
   <button class="annonce-saison" id="annonceSaison" type="button" hidden></button>
   <div class="bandeau" id="bandeau" hidden></div>
 
-  <div class="recherche"><input id="recherche" type="search" placeholder="🔎 Trouve ton héros (ton pseudo Twitch)" autocomplete="off"></div>
+  <div class="recherche"><div class="recherche-boite"><input id="recherche" type="search" placeholder="🔎 Trouve ton héros (ton pseudo Twitch)" autocomplete="off" aria-controls="suggestions"><div class="suggestions" id="suggestions" role="listbox" hidden></div></div></div>
 
   <nav>
     <button data-onglet="saison" class="actif">🗓 Saison du mois</button>
@@ -577,6 +658,14 @@ const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
 const PALIERS_COTE = [[1850, 'Gladiateur', '#ff8000'], [1700, 'Duelliste', '#c070ff'], [1550, 'Rival', '#4a9aff'], [1400, 'Combattant', '#1eff00'], [0, 'Recrue', '#b0b0b0']], COTE_PROVISOIRE = 10;
 const palierCote = c => PALIERS_COTE.find(p => c >= p[0]);
 
+// 🔎 la recherche ne trouve personne dans cet onglet : on propose la fiche des héros qui existent (par ex. pas encore de niveau)
+function aucunHeros() {
+  const q = document.getElementById('recherche').value.trim(), f = sansAccent(q);
+  const ex = ((D && D.heros) || []).filter(h => sansAccent(h.nom).includes(f) || sansAccent(h.login || '').includes(f)).slice(0, 5);
+  return ex.length
+    ? 'Pas dans ce classement. Voir la fiche de ' + ex.map(h => '<button type="button" class="lien-heros" data-login="' + echap(h.login) + '">' + echap(h.nom) + '</button>').join(' ')
+    : 'Aucun héros «\u00a0' + echap(q) + '\u00a0». On apparaît ici après sa première partie en live.';
+}
 function infos(h) {
   const niveaux = Object.entries(h.classes || {}).map(([c, xp]) => [c, niveau(xp), xp]).sort((a, b) => b[2] - a[2]);
   const meilleur = niveaux[0] || null;
@@ -611,7 +700,7 @@ function afficher() {
       ? meneur('⚔ Roi de la Bataille', premier(g => g.coteBatMatchs > 0, g => g.coteBat), g => g.coteBat, '♟') + meneur('🏟 Champion de l\'Arène', premier(g => g.coteMatchs > 0, g => g.cote), g => g.cote, '♟')
       : meneur('⚔ Roi de la Bataille', premier(g => g.bataille > 0, g => g.bataille), g => g.bataille, 'vict.') + meneur('🏟 Champion de l\'Arène', premier(g => g.arene > 0, g => g.arene), g => g.arene, 'vict.');
     const tri = G.filter(g => v2 ? partiesDe(g) > 0 : (g.bataille || g.donjon || g.arene)).sort((p, q) => v2 ? partiesDe(q) - partiesDe(p) : (q.bataille + q.donjon + q.arene) - (p.bataille + p.donjon + p.arene)).map((g, i) => [g, i]).filter(([g]) => garde(g));
-    const coteCase = (c, n) => n ? '<span style="color:' + palierCote(c)[2] + '">' + c + '</span>' : '<span class="gris">·</span>';
+    const coteCase = (c, n) => n ? '<span style="color:' + palierCote(c)[2] + '">' + c + '</span>' : '<span class="gris">—</span>';
     let html = '<div class="saison-tete"><div class="selecteur">' +
         '<button data-saison="' + (saisonVue + 1) + '" ' + (saisonVue >= T.length - 1 ? 'disabled' : '') + ' aria-label="Saison précédente">◀</button>' +
         '<h2>🗓 Saison ' + numSaison(S.mois) + ' <small class="mois-saison">' + nomMois(S.mois) + '</small>' + (S.enCours ? '' : '<span class="terminee">terminée</span>') + '</h2>' +
@@ -624,12 +713,12 @@ function afficher() {
     html += tri.length ? (v2
       ? '<table><tr><th></th><th>Héros</th><th style="text-align:center">⚔ Cote Bataille</th><th style="text-align:center">🏟 Cote Arène</th><th class="cache-mobile" style="text-align:center">💀 Boss</th><th class="cache-mobile" style="text-align:center">Parties</th></tr>' +
         tri.slice(0, 100).map(([g, i]) => '<tr class="cliquable" data-login="' + echap(g.login) + '"><td class="rang r' + (i + 1) + '">' + medaille(i) + '</td><td class="nom">' + echap(g.nom) + '</td>' +
-          '<td class="chiffre fort">' + coteCase(g.coteBat, g.coteBatMatchs) + '</td><td class="chiffre fort">' + coteCase(g.cote, g.coteMatchs) + '</td><td class="chiffre cache-mobile">' + (g.donjon || '·') + '</td><td class="chiffre cache-mobile">' + partiesDe(g) + '</td></tr>').join('') + '</table>' +
+          '<td class="chiffre fort">' + coteCase(g.coteBat, g.coteBatMatchs) + '</td><td class="chiffre fort">' + coteCase(g.cote, g.coteMatchs) + '</td><td class="chiffre cache-mobile">' + (g.donjon || '—') + '</td><td class="chiffre cache-mobile">' + partiesDe(g) + '</td></tr>').join('') + '</table>' +
         '<div class="gris petit" style="text-align:center;margin-top:6px">Rangés par nombre de parties du mois (Bataille, Arène et boss du Donjon).</div>'
       : '<table><tr><th></th><th>Héros</th><th style="text-align:center">⚔ Victoires</th><th style="text-align:center">🏟 Victoires</th><th style="text-align:center">💀 Boss</th></tr>' +
         tri.slice(0, 100).map(([g, i]) => '<tr class="cliquable" data-login="' + echap(g.login) + '"><td class="rang r' + (i + 1) + '">' + medaille(i) + '</td><td class="nom">' + echap(g.nom) + '</td>' +
-          '<td class="chiffre">' + (g.bataille || '·') + '</td><td class="chiffre">' + (g.arene || '·') + '</td><td class="chiffre">' + (g.donjon || '·') + '</td></tr>').join('') + '</table>')
-      : '<div class="vide">' + (filtre ? 'Aucun héros trouvé.' : S.enCours ? 'Personne n\'a encore joué ce mois-ci… à toi d\'ouvrir la saison !' : 'Personne n\'a joué ce mois-là.') + '</div>';
+          '<td class="chiffre">' + (g.bataille || '—') + '</td><td class="chiffre">' + (g.arene || '—') + '</td><td class="chiffre">' + (g.donjon || '—') + '</td></tr>').join('') + '</table>')
+      : '<div class="vide">' + (filtre ? aucunHeros() : S.enCours ? 'Personne n\'a encore joué ce mois-ci… à toi d\'ouvrir la saison !' : 'Personne n\'a joué ce mois-là.') + '</div>';
     const P = D.saisons || [];
     if (P.length) html += '<div class="palmares"><h3>📜 Palmarès des saisons</h3>' + P.map((p, k) => {
       const n = 'Saison ' + numSaison(p.mois) + ' <small>(' + nomMois(p.mois) + ')</small>';
@@ -644,7 +733,7 @@ function afficher() {
     const classes = heros.filter(h => infos(h).meilleur)
       .sort((a, b) => infos(b).total - infos(a).total || (infos(b).meilleur[2] - infos(a).meilleur[2]))
       .map((h, i) => [h, i]).filter(([h]) => garde(h));
-    if (!classes.length) return (C.innerHTML = '<div class="vide">Aucun héros trouvé.</div>');
+    if (!classes.length) return (C.innerHTML = '<div class="vide">' + (filtre ? aucunHeros() : 'Personne n\'a encore de niveau.') + '</div>');
     C.innerHTML = '<table><tr><th></th><th>Héros</th><th>Meilleure classe</th><th>Niveaux cumulés</th></tr>' +
       classes.slice(0, 200).map(([h, i]) => {
         const I = infos(h), [c, n] = I.meilleur;
@@ -656,12 +745,12 @@ function afficher() {
     const liste = heros.filter(h => h.classes && h.classes[classeChoisie] > 0)
       .sort((a, b) => b.classes[classeChoisie] - a.classes[classeChoisie])
       .map((h, i) => [h, i]).filter(([h]) => garde(h));
-    C.innerHTML = '<div class="select-classe">' + Object.entries(CLASSES).map(([k, v]) =>
+    C.innerHTML = '<div class="select-classe dix">' + Object.entries(CLASSES).map(([k, v]) =>
         '<button data-classe="' + k + '" class="' + (k === classeChoisie ? 'actif' : '') + '">' + v[0] + ' ' + v[1] + '</button>').join('') + '</div>' +
       (liste.length ? '<table><tr><th></th><th>Héros</th><th>Niveau</th><th>XP</th></tr>' + liste.slice(0, 100).map(([h, i]) => {
         const xp = h.classes[classeChoisie];
         return '<tr class="cliquable" data-login="' + echap(h.login) + '"><td class="rang r' + (i + 1) + '">' + medaille(i) + '</td><td class="nom">' + echap(h.nom) + '</td><td>' + lignePalier(niveau(xp)) + '</td><td>' + xp + '</td></tr>';
-      }).join('') + '</table>' : '<div class="vide">Personne n\'a encore joué cette classe.</div>');
+      }).join('') + '</table>' : '<div class="vide">' + (filtre ? aucunHeros() : 'Personne n\'a encore joué cette classe.') + '</div>');
   } else if (onglet === 'cote') {
     // ♟ les cotes (système Elo, comme aux échecs, remises à 1500 le 1er de chaque mois) : Arène, ou Bataille (v10.46)
     const bat = coteJeu === 'bataille', F = bat ? { c: 'coteBat', m: 'coteBatMatchs', pic: 'coteBatPic' } : { c: 'cote', m: 'coteMatchs', pic: 'cotePic' };
@@ -671,7 +760,7 @@ function afficher() {
     const intro = choix + '<div class="cote-intro">Comme aux échecs : tout le monde commence à <b>1500</b>. ' + (bat
       ? 'Chaque Bataille compte avec <b>ton classement final</b> : finir 3e sur 10, c\'est battre les 7 derniers et perdre contre les 2 premiers. Battre des joueurs mieux cotés rapporte plus. '
       : 'Chaque combat d\'Arène fait monter ou baisser ta cote selon le résultat <b>et la cote de l\'équipe adverse</b> : battre plus fort que toi rapporte beaucoup, perdre contre moins fort coûte cher. ') +
-      'Les ' + COTE_PROVISOIRE + ' premières ' + (bat ? 'parties' : 'combats') + ' du mois la font bouger plus vite (cote marquée «\u00a0provisoire\u00a0»). Remise à 1500 le 1er de chaque mois.</div>' +
+      'Les ' + COTE_PROVISOIRE + (bat ? ' premières parties' : ' premiers combats') + ' du mois la font bouger plus vite (cote marquée «\u00a0provisoire\u00a0»). Remise à 1500 le 1er de chaque mois.</div>' +
       '<div class="paliers-cote">' + PALIERS_COTE.slice().reverse().map(([s, n, c]) => '<span class="palier-cote" style="color:' + c + '">' + n + (s ? ' · ' + s + '+' : '') + '</span>').join('') + '</div>';
     const S0 = (D.saisons || [])[0], L0 = S0 && (bat ? S0.coteBat : S0.cote), passee = L0 && L0.length ? '<div class="cote-passee">♟ Meilleures cotes ' + (bat ? 'Bataille' : 'd\'Arène') + ' de la saison ' + numSaison(S0.mois) + ' : ' +
       L0.slice(0, 3).map(([n, c], k) => ['🥇', '🥈', '🥉'][k] + ' <b>' + echap(n) + '</b> ' + c).join(' · ') + '</div>' : '';
@@ -684,7 +773,7 @@ function afficher() {
           '<td style="text-align:center"><span class="palier-cote" style="color:' + col + '">' + n + '</span></td>' +
           '<td class="cache-mobile" style="text-align:center">' + h[F.m] + '</td><td class="cache-mobile" style="text-align:center">' + (bat ? (h.coteBatV || 0) : (h.coteV || 0) + ' – ' + (h.coteD || 0)) + '</td>' +
           '<td class="cache-mobile" style="text-align:center">' + (h[F.pic] || c) + '</td></tr>';
-      }).join('') + '</table>' : '<div class="vide">' + (filtre ? 'Aucun héros trouvé.' : bat ? 'Personne n\'a encore joué de Bataille ce mois-ci… la première partie ouvre le classement !' : 'Personne n\'a encore combattu en Arène ce mois-ci… le premier combat ouvre le classement !') + '</div>') + passee;
+      }).join('') + '</table>' : '<div class="vide">' + (filtre ? aucunHeros() : bat ? 'Personne n\'a encore joué de Bataille ce mois-ci… la première partie ouvre le classement !' : 'Personne n\'a encore combattu en Arène ce mois-ci… le premier combat ouvre le classement !') + '</div>') + passee;
   } else {
     const cat = (titre, cle, unite) => {
       const l = heros.filter(h => h[cle] > 0).sort((a, b) => b[cle] - a[cle]).map((h, i) => [h, i]).filter(([h]) => garde(h)).slice(0, 10);
@@ -1028,7 +1117,7 @@ function afficherCompte() {
   const el = document.getElementById('compte'), s = sessionTwitch();
   if (!D || !D.twitchClientId) { el.innerHTML = ''; return; }
   el.innerHTML = s ? '<span>🟣 Connecté : <b>' + echap(s.login) + '</b></span> <button class="lien" data-mafiche="1">🎒 Ma fiche et le marchand</button> <button class="lien" data-twitch="out">Se déconnecter</button>'
-                   : '<button class="twitch" data-twitch="in">🟣 Se connecter avec Twitch</button> <span class="gris">pour acheter chez le marchand</span>';
+                   : '<button class="twitch" data-twitch="in">🟣 Se connecter avec Twitch</button> <span class="gris">pour acheter chez le marchand (il est dans ta fiche : clique sur ton pseudo)</span>';
 }
 async function envoyerAchat(q) {
   const s = sessionTwitch(), h = D.heros.find(x => x.login === ficheOuverte);
@@ -1126,7 +1215,7 @@ function ouvrirFiche(login, garderClasse) {
   F.innerHTML = '<button class="fermer" aria-label="Fermer">×</button>' +
     '<h2>' + echap(h.nom) + badgeTitre(I) + '</h2>' +
     '<div class="resume">' + (I.meilleur ? 'Meilleure classe : ' + (CLASSES[I.meilleur[0]] || [I.meilleur[0]]).join(' ') + ' · ' + I.total + ' niveaux cumulés' : 'Pas encore de classe jouée') + '</div>' +
-    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire(s)' + (h.coteBatMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.coteBat || 1500)[2] + '">' + (h.coteBat || 1500) + '</b>' : '') + '</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu(s)</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire(s)' + (h.coteMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.cote || 1500)[2] + '">' + (h.cote || 1500) + '</b>' : '') + '</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span><span>' + honneurHtml(honneurDe(h)) + ' honneur</span></div>' +
+    '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire' + ((h.bataille || 0) > 1 ? 's' : '') + (h.coteBatMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.coteBat || 1500)[2] + '">' + (h.coteBat || 1500) + '</b>' : '') + '</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu' + ((h.donjon || 0) > 1 ? 's' : '') + '</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire' + ((h.arene || 0) > 1 ? 's' : '') + (h.coteMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.cote || 1500)[2] + '">' + (h.cote || 1500) + '</b>' : '') + '</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span><span>' + honneurHtml(honneurDe(h)) + ' honneur</span></div>' +
     panneauEquip(h) +
     '<div class="grille">' + Object.entries(CLASSES).map(([k, v]) => {
       const xp = (h.classes || {})[k] || 0, n = niveau(xp), dans = xp - xpPourNiveau(n), besoin = xpPourNiveau(n + 1) - xpPourNiveau(n), reste = besoin - dans;
@@ -1242,14 +1331,56 @@ retourTwitch().then(ok => { window.__retourTwitch = ok; charger(); });   // revi
 setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secondes (le jeu l'envoie à chaque fin de partie)
 </script>
 <script>
+// 🔎 SUGGESTIONS sous la case de recherche (ergonomie du site, v10.49) : les pseudos qui correspondent, un clic (ou Entrée) ouvre la fiche
+(() => {
+  const champ = document.getElementById('recherche'), boite = document.getElementById('suggestions');
+  if (!champ || !boite) return;
+  let choix = -1;
+  const resume = h => {
+    const I = infos(h);
+    if (I.meilleur) { const [c, n] = I.meilleur; return (CLASSES[c] ? CLASSES[c][0] + ' ' + CLASSES[c][1] : c) + ' · niv ' + n; }
+    return (h.bataille || h.arene || h.donjon) ? 'pas encore de niveau' : 'nouveau héros';
+  };
+  function montrer() {
+    const q = champ.value.trim(), f = sansAccent(q);
+    if (!f || !D) { boite.hidden = true; return; }
+    const L = (D.heros || []).filter(h => sansAccent(h.nom).includes(f) || sansAccent(h.login || '').includes(f))
+      .sort((a, b) => (sansAccent(b.nom).startsWith(f) - sansAccent(a.nom).startsWith(f)) || infos(b).total - infos(a).total).slice(0, 6);
+    choix = -1;
+    boite.innerHTML = L.length
+      ? L.map(h => '<button type="button" role="option" data-login="' + echap(h.login) + '"><span>' + echap(h.nom) + '</span><small>' + echap(resume(h)) + '</small></button>').join('')
+      : '<div class="rien">Aucun héros « ' + echap(q) + ' » : on apparaît ici après sa première partie en live.</div>';
+    boite.hidden = false;
+  }
+  champ.addEventListener('input', montrer);
+  champ.addEventListener('focus', montrer);
+  champ.addEventListener('keydown', e => {
+    const b = [...boite.querySelectorAll('button')];
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && b.length && !boite.hidden) {
+      e.preventDefault(); choix = (choix + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length;
+      b.forEach((x, i) => x.classList.toggle('actif', i === choix));
+    } else if (e.key === 'Enter') { const x = b[choix] || b[0]; if (x && !boite.hidden) { e.preventDefault(); boite.hidden = true; ouvrirFiche(x.dataset.login); } }
+    else if (e.key === 'Escape') boite.hidden = true;
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.recherche-boite') || e.target.closest('.suggestions [data-login]')) boite.hidden = true; });
+  // 🎮 « Comment jouer ? » : ouvre / ferme l'encadré des commandes
+  const bj = document.getElementById('btnJouer'), pj = document.getElementById('jouer');
+  if (bj && pj) bj.addEventListener('click', () => {
+    pj.hidden = !pj.hidden; bj.setAttribute('aria-expanded', String(!pj.hidden));
+    if (!pj.hidden) pj.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+})();
+</script>
+<script>
 // 🗓 l'annonce de la saison du mois : chaque 1er du mois, l'Arène repart à zéro (honneur et set d'arène) et le classement du mois aussi ; au Donjon on garde tout
 (() => {
   const b = document.getElementById('annonceSaison'); if (!b) return;
   const d = new Date(), mois = d.toLocaleDateString('fr-FR', { month: 'long' }), de = (/^[aeiouyéè]/i.test(mois) ? 'd\'' : 'de ') + mois;
   const reste = Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000));
-  b.innerHTML = '<span class="titre">🗓 La saison ' + numSaison() + ' (' + mois + ')' + (d.getDate() <= 7 ? ' a commencé\u00a0!' : ' est en cours\u00a0!') + '</span>' +
-    'Chaque 1er du mois, une nouvelle saison : <span class="fort">les cotes Bataille et Arène repartent à 1500</span>, et l\'Arène remet l\'honneur et le set d\'arène à zéro. Un champion par jeu entre au palmarès. ' +
-    'Au Donjon, tu gardes ton équipement ; seul le compte des boss du mois repart à zéro. Tes niveaux restent. ' + (d.getDate() <= 7 ? 'À toi de prendre la tête\u00a0!' : 'Plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + '\u00a0!');
+  // une seule ligne (ergonomie, v10.49) : le détail des règles est dans l'onglet Saison, juste en dessous
+  b.innerHTML = '<span class="titre">🗓 Saison ' + numSaison() + ' (' + mois + ')</span> ' +
+    (d.getDate() <= 7 ? 'a commencé\u00a0! Cotes remises à 1500, un champion par jeu.' : ': un champion par jeu, plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + '\u00a0!') +
+    ' <span class="voir">Voir ›</span>';
   b.hidden = false;
   b.addEventListener('click', () => { const o = document.querySelector('nav button[data-onglet="saison"]'); if (o) o.click(); const c = document.getElementById('contenu'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 })();
