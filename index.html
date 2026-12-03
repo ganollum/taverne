@@ -384,6 +384,7 @@
   /* --- la saison : sélecteur du mois, bannières du podium, plaques des meneurs --- */
   .saison-tete { margin-bottom: 8px; }
   .saison-tete h2 { font-size: 28px; color: var(--or); text-shadow: 0 2px 0 #1a0e06; }
+  .saison-tete h2 .mois-saison { font-size: 17px; color: var(--doux); font-weight: normal; text-shadow: none; margin-left: 6px; }
   .saison-tete div { color: var(--doux); font-size: 15px; }
   .selecteur button { width: 42px; height: 42px; border-radius: 50%; border: 3px solid var(--fer); color: var(--or); font-size: 16px; cursor: pointer;
     background: radial-gradient(circle at 35% 30%, var(--chene3), var(--chene1)); box-shadow: 0 3px 0 #120a04; }
@@ -563,6 +564,12 @@ const toutesSaisons = () => D && D.saison ? [Object.assign({ enCours: true }, D.
 // « novembre 2026 », et « de novembre » / « d'octobre »
 const nomMois = m => { const [a, mm] = m.split('-').map(Number); return new Date(a, mm - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); };
 const deMois = m => { const n = nomMois(m); return (/^[aeiouyéè]/i.test(n) ? 'd\'' : 'de ') + n; };
+// 🔢 les saisons sont numérotées : novembre 2026 = Saison 1, décembre 2026 = Saison 2… (comme dans le jeu)
+const SAISON_UNE = '2026-11';
+function numSaison(mois) {
+  const d = new Date(), [a, m] = (mois || d.getFullYear() + '-' + (d.getMonth() + 1)).split('-').map(Number), [a1, m1] = SAISON_UNE.split('-').map(Number);
+  return Math.max(1, (a - a1) * 12 + (m - m1) + 1);
+}
 const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
 // ♟ les paliers de la cote d'Arène (les mêmes que REGLES.COTE dans le jeu)
 const PALIERS_COTE = [[1850, 'Gladiateur', '#ff8000'], [1700, 'Duelliste', '#c070ff'], [1550, 'Rival', '#4a9aff'], [1400, 'Combattant', '#1eff00'], [0, 'Recrue', '#b0b0b0']], COTE_PROVISOIRE = 10;
@@ -609,9 +616,9 @@ function afficher() {
           '<span class="icones" aria-hidden="true">' + icones(g) + '</span></div>'; }).join('') + '</div>';
     }
     let html = '<div class="saison-tete"><div class="selecteur">' +
-        '<button data-saison="' + (saisonVue + 1) + '" ' + (saisonVue >= T.length - 1 ? 'disabled' : '') + ' aria-label="Mois précédent">◀</button>' +
-        '<h2>🗓 Saison ' + deMois(S.mois) + (S.enCours ? '' : '<span class="terminee">terminée</span>') + '</h2>' +
-        '<button data-saison="' + (saisonVue - 1) + '" ' + (saisonVue <= 0 ? 'disabled' : '') + ' aria-label="Mois suivant">▶</button></div><div>' +
+        '<button data-saison="' + (saisonVue + 1) + '" ' + (saisonVue >= T.length - 1 ? 'disabled' : '') + ' aria-label="Saison précédente">◀</button>' +
+        '<h2>🗓 Saison ' + numSaison(S.mois) + ' <small class="mois-saison">' + nomMois(S.mois) + '</small>' + (S.enCours ? '' : '<span class="terminee">terminée</span>') + '</h2>' +
+        '<button data-saison="' + (saisonVue - 1) + '" ' + (saisonVue <= 0 ? 'disabled' : '') + ' aria-label="Saison suivante">▶</button></div><div>' +
       (S.enCours ? (jours > 1 ? 'Se termine dans ' + jours + ' jours' : jours === 1 ? 'Dernier jour de la saison !' : 'Saison terminée') +
         (debutTard ? ' · comptée depuis le ' + new Date(S.debut).toLocaleDateString('fr-FR') : '') + ' · tout ce que tu gagnes ce mois-ci compte ! Le 1er du mois : nouveau classement, et l\'Arène repart à zéro (honneur et set d\'arène).'
         : 'Classement final' + (debutTard ? ' (compté depuis le ' + new Date(S.debut).toLocaleDateString('fr-FR') + ')' : '') + ' · ◀ ▶ pour voir les autres mois') +
@@ -625,7 +632,7 @@ function afficher() {
       : '<div class="vide">' + (filtre ? 'Aucun héros trouvé.' : S.enCours ? 'Personne n\'a encore gagné d\'XP ce mois-ci… à toi d\'ouvrir la saison !' : 'Personne n\'a gagné d\'XP ce mois-là.') + '</div>';
     const P = D.saisons || [];
     if (P.length) html += '<div class="palmares"><h3>📜 Palmarès des saisons</h3>' + P.map((p, k) => {
-      const n = majuscule(nomMois(p.mois));
+      const n = 'Saison ' + numSaison(p.mois) + ' <small>(' + nomMois(p.mois) + ')</small>';
       const c = (l, ico) => l && l[0] ? '<span>' + ico + ' <b>' + echap(l[0][0]) + '</b></span>' : '';
       return '<div class="mois" data-saison="' + (k + 1) + '" title="Voir le classement complet"><strong>' + n + '</strong>' +
         (p.xp && p.xp.length ? p.xp.map((x, i) => '<span>' + medaille(i) + ' <b>' + echap(x[0]) + '</b> (' + x[1].toLocaleString('fr-FR') + ' XP)</span>').join('') : '<span>pas de champion</span>') +
@@ -662,7 +669,7 @@ function afficher() {
       'selon le résultat <b>et la cote de l\'équipe adverse</b> : battre plus fort que toi rapporte beaucoup, perdre contre moins fort coûte cher. ' +
       'Les ' + COTE_PROVISOIRE + ' premiers combats du mois la font bouger plus vite (cote marquée «\u00a0provisoire\u00a0»). Remise à 1500 le 1er de chaque mois.</div>' +
       '<div class="paliers-cote">' + PALIERS_COTE.slice().reverse().map(([s, n, c]) => '<span class="palier-cote" style="color:' + c + '">' + n + (s ? ' · ' + s + '+' : '') + '</span>').join('') + '</div>';
-    const S0 = (D.saisons || [])[0], passee = S0 && S0.cote && S0.cote.length ? '<div class="cote-passee">♟ Meilleures cotes ' + deMois(S0.mois) + ' : ' +
+    const S0 = (D.saisons || [])[0], passee = S0 && S0.cote && S0.cote.length ? '<div class="cote-passee">♟ Meilleures cotes de la saison ' + numSaison(S0.mois) + ' : ' +
       S0.cote.slice(0, 3).map(([n, c], k) => ['🥇', '🥈', '🥉'][k] + ' <b>' + echap(n) + '</b> ' + c).join(' · ') + '</div>' : '';
     C.innerHTML = intro + (liste.length ? '<table><tr><th></th><th>Héros</th><th style="text-align:center">Cote</th><th style="text-align:center">Rang</th>' +
       '<th class="cache-mobile" style="text-align:center">Combats</th><th class="cache-mobile" style="text-align:center">V – D</th><th class="cache-mobile" style="text-align:center">Meilleure</th></tr>' +
@@ -722,7 +729,7 @@ function historiqueSaisons(login) {
     const G = (S.heros || []).filter(g => g.xp > 0).sort((a, b) => b.xp - a.xp);
     const i = G.findIndex(g => g.login === login);
     if (i < 0) return '';
-    return '<div><b>' + majuscule(nomMois(S.mois)) + (S.enCours ? ' <span>(en cours)</span>' : '') + '</b><span>' +
+    return '<div><b>Saison ' + numSaison(S.mois) + ' <small>(' + nomMois(S.mois) + ')</small>' + (S.enCours ? ' <span>(en cours)</span>' : '') + '</b><span>' +
       (i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : '') + (i + 1) + (i ? 'e' : 'er') + ' sur ' + G.length + ' · ' + G[i].xp.toLocaleString('fr-FR') + ' XP</span></div>';
   }).filter(Boolean);
   return lignes.length ? '<div class="histo"><h3>📅 Historique des saisons</h3>' + lignes.join('') + '</div>' : '';
@@ -1232,7 +1239,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   const b = document.getElementById('annonceSaison'); if (!b) return;
   const d = new Date(), mois = d.toLocaleDateString('fr-FR', { month: 'long' }), de = (/^[aeiouyéè]/i.test(mois) ? 'd\'' : 'de ') + mois;
   const reste = Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000));
-  b.innerHTML = '<span class="titre">🗓 La saison ' + de + (d.getDate() <= 7 ? ' a commencé\u00a0!' : ' est en cours\u00a0!') + '</span>' +
+  b.innerHTML = '<span class="titre">🗓 La saison ' + numSaison() + ' (' + mois + ')' + (d.getDate() <= 7 ? ' a commencé\u00a0!' : ' est en cours\u00a0!') + '</span>' +
     'Chaque 1er du mois, une nouvelle saison : <span class="fort">l\'Arène repart à zéro</span> (points d\'honneur et set d\'arène), tout le monde à égalité. ' +
     'Au Donjon, tu gardes ton équipement ; seul le classement du mois repart à zéro. Les champions entrent au palmarès, tes niveaux restent. ' + (d.getDate() <= 7 ? 'À toi de prendre la tête\u00a0!' : 'Plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + '\u00a0!');
   b.hidden = false;
