@@ -512,6 +512,9 @@
   .btn-jouer { font: 700 15px "Cinzel", Georgia, serif; color: #f3dcb0; cursor: pointer; padding: 11px 18px; border-radius: 8px; border: 2px solid #1a0e06;
     background: linear-gradient(180deg, rgba(255,210,120,0.18), transparent 45%, rgba(0,0,0,0.3)), linear-gradient(180deg, var(--chene2), var(--chene1)); box-shadow: 0 3px 0 #120a04; }
   .btn-jouer:hover { filter: brightness(1.15); }
+  .btn-bug { display: inline-block; text-decoration: none; }   /* 🐞 (v10.83) le lien du formulaire de bug, dans le style du bouton « Comment jouer ? » */
+  footer .lien-bug { color: var(--or); font-weight: 700; }
+  footer .lien-bug:hover { text-decoration: underline; }
   .btn-jouer[aria-expanded="true"] { color: #fff1c2; border-color: var(--laiton); }
   .btn-jouer:focus-visible, .suggestions button:focus-visible, .lien-heros:focus-visible { outline: 3px solid var(--laiton); outline-offset: 2px; }
   .jouer { max-width: 860px; margin: 14px auto 0; padding: 16px 20px 18px; border-radius: 8px; color: var(--texte);
@@ -584,6 +587,8 @@
     <div class="actions-tete">
       <a class="live" id="lienLive" href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">Rejoindre la taverne en live</a>
       <button class="btn-jouer" id="btnJouer" type="button" aria-expanded="false" aria-controls="jouer">🎮 Comment jouer ?</button>
+      <!-- 🐞 (v10.83, demande de ganollum) signaler un bug : un formulaire Google, seul ganollum lit les réponses -->
+      <a class="btn-jouer btn-bug" id="lienBug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener" title="Un bug, un sort bizarre ? Dis-le à ganollum (lui seul lit les signalements)">🐞 Signaler un bug</a>
     </div>
     <div class="maj" id="maj">Chargement…</div>
     <div class="compte" id="compte"></div>
@@ -616,7 +621,8 @@
 
   <footer>
     Niveaux 1 à 100 par classe. Au Donjon, les sets Inhabituel à Légendaire tombent sur les monstres ; en Arène, le set d'arène s'achète en points d'honneur (honneur et set d'arène remis à zéro le 1er de chaque mois).<br>
-    Tape <b>!classement</b> dans le tchat pendant le live pour connaître ton rang du mois (et voir ta fiche à l'écran, à la Taverne).
+    Tape <b>!classement</b> dans le tchat pendant le live pour connaître ton rang du mois (et voir ta fiche à l'écran, à la Taverne).<br>
+    Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a> : seul le streamer lit les signalements.
   </footer>
 </div>
 
