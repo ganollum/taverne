@@ -898,8 +898,8 @@ function lignesSet(classe, set, n, role) {
 }
 // <<BONUS_PIECES (copié automatiquement depuis classes.js à chaque construction : ne pas modifier ici)
   // ⚔ LES BONUS PROPRES À CHAQUE PIÈCE (comme dans WoW, chaque emplacement a son rôle). Valeur de base ×1 (Inhabituel),
-  // ×2 (Rare), ×3 (Épique), ×5 (Légendaire). Le Commun (tenue de départ) ne donne rien.
-  const FACTEUR_QUALITE = [0, 0, 1, 2, 3, 5];
+  // ×2 (Rare), ×3 (Épique), ×4,2 (Légendaire ; ×5 avant la v10.93). Le Commun (tenue de départ) ne donne rien.
+  const FACTEUR_QUALITE = [0, 0, 1, 2, 3, 4.2];
   const NOMS_BONUS = { degsoins: 'dégâts et soins', degats: 'dégâts', soins: 'soins', pv: 'PV', reduc: 'réduction des dégâts', crit: 'critique', esq: 'esquive', hate: 'hâte' };
   const BONUS_EMP = {
     arme: ['degsoins', 0.02], tete: ['pv', 0.01], torse: ['pv', 0.015], jambes: ['pv', 0.01], taille: ['pv', 0.006],
@@ -908,7 +908,8 @@ function lignesSet(classe, set, n, role) {
   };
   // les bonus des pièces selon le rôle de l'équipement (sans rôle : BONUS_EMP, l'ancien tableau commun)
   const BONUS_EMP_ROLE = {
-    tank: { arme: ['degsoins', 0.015], tete: ['pv', 0.012], torse: ['pv', 0.018], jambes: ['pv', 0.012], taille: ['pv', 0.008], cou: ['pv', 0.008],
+    tank: { arme: ['degsoins', 0.015], tete: ['pv', 0.024], torse: ['pv', 0.036], jambes: ['pv', 0.024], taille: ['pv', 0.016], cou: ['pv', 0.016],   // PV des pièces de tank doublés (v10.95) : sans équipement le tank souffre, équipé il tient
+           
             epaules: ['reduc', 0.006], poignets: ['reduc', 0.005], bague1: ['reduc', 0.004], dos: ['esq', 0.005], pieds: ['esq', 0.005], mains: ['esq', 0.004], bague2: ['esq', 0.004] },
     soin: { arme: ['soins', 0.025], torse: ['soins', 0.015], cou: ['soins', 0.01], tete: ['pv', 0.012], jambes: ['pv', 0.01], taille: ['pv', 0.008],
             epaules: ['hate', 0.005], poignets: ['hate', 0.006], pieds: ['hate', 0.004], bague2: ['hate', 0.005], mains: ['crit', 0.006], bague1: ['crit', 0.005], dos: ['esq', 0.004] },
