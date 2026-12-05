@@ -1019,7 +1019,9 @@ const MAITRISE_ARENE = {
   'chasseur/betes': [0.08, 0.08],
   'chaman/elementaire': [0, 0.08],
   'voleur/combat': [0, 0.08],
-  'demoniste/destruction': [0.04, 0]
+  'demoniste/destruction': [0.04, 0],
+  'guerrier/protection': [0.4, 0.15],   // (bêta 1.10) les deux tanks faibles en Arène
+  'dk/sang': [0.15, 0.1]
 };
 const BONUS_SETS_ARENE = { tank: [['reduc', 0.02], ['riposte', 0.10]], soin: [['pv', 0.08], ['soins', 0.10], ['volonte', 0.25]], dps: [['crit', 0.02], ['blessure', 0.075]] };
 const rolesClasse = c => [...new Set(Object.values(SPE_ROLE[c] || { x: 'dps' }))].sort((a, b) => ['tank', 'soin', 'dps'].indexOf(a) - ['tank', 'soin', 'dps'].indexOf(b));
