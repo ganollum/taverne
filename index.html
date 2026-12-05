@@ -935,7 +935,7 @@ const SPE_ROLE = {"guerrier":{"armes":"dps","fureur":"dps","protection":"tank"},
 const NOMS_ROLES = { tank: 'Tank', soin: 'Soigneur', dps: 'DPS' }, ICONES_ROLES = { tank: '🛡', soin: '✚', dps: '⚔' };
 const BONUS_SETS_ROLE = { tank: [['reduc', 0.02], ['pv', 0.08]], soin: [['hate', 0.02], ['soins', 0.03]], dps: [['crit', 0.02], ['degats', 0.03]] };
 // 🏅 le set d'arène a ses propres bonus (v10.106, comme dans classes.js)
-const BONUS_SETS_ARENE = { tank: [['reduc', 0.02], ['riposte', 0.10]], soin: [['pv', 0.08], ['soins', 0.10]], dps: [['crit', 0.02], ['blessure', 0.15]] };
+const BONUS_SETS_ARENE = { tank: [['reduc', 0.02], ['riposte', 0.10]], soin: [['pv', 0.08], ['soins', 0.10], ['volonte', 0.25]], dps: [['crit', 0.02], ['blessure', 0.15]] };
 const rolesClasse = c => [...new Set(Object.values(SPE_ROLE[c] || { x: 'dps' }))].sort((a, b) => ['tank', 'soin', 'dps'].indexOf(a) - ['tank', 'soin', 'dps'].indexOf(b));
 const roleDefaut = (h, c) => (SPE_ROLE[c] || {})[(h.spe || {})[c]] || Object.values(SPE_ROLE[c] || { x: 'dps' })[0];
 // l'équipement du héros rangé par « classe/rôle » (un ancien profil : l'équipement de la classe passe au rôle de sa spé)
@@ -949,9 +949,9 @@ function equipParRole(h) {
 }
 const avecRole = (eq, role) => { Object.defineProperty(eq, 'role', { value: role, enumerable: false, configurable: true }); return eq; };
 function lignesSet(classe, set, n, role, arene) {
-  return SEUILS_SET.map((seuil, i) => {
-    const [stat, base] = ((arene && BONUS_SETS_ARENE[role]) || BONUS_SETS_ROLE[role] || BONUS_SETS[classe])[i], v = String(Math.round(base * FACTEUR_SET[set] * 1000) / 10).replace('.', ',');
-    const txt = stat === 'riposte' ? 'Riposte : renvoie ' + v + ' % des dégâts reçus à l\'attaquant' : stat === 'blessure' ? 'Blessure : ses coups réduisent de ' + v + ' % les soins reçus par la cible (1 tour)' : stat === 'hate' ? '+' + String(Math.round(base * FACTEUR_SET[set] * 5000 + 1e-6) / 100).replace('.', ',') + ' % dégâts et soins' : '+' + v + ' % ' + NOMS_STATS[stat];
+  return ((arene && BONUS_SETS_ARENE[role]) || BONUS_SETS_ROLE[role] || BONUS_SETS[classe]).map(([stat, base], i) => {
+    const seuil = SEUILS_SET[Math.min(i, SEUILS_SET.length - 1)], v = String(Math.round(base * FACTEUR_SET[set] * 1000) / 10).replace('.', ',');
+    const txt = stat === 'volonte' ? 'Volonté : ' + v + ' % de chances de résister au silence' : stat === 'riposte' ? 'Riposte : renvoie ' + v + ' % des dégâts reçus à l\'attaquant' : stat === 'blessure' ? 'Blessure : ses coups réduisent de ' + v + ' % les soins reçus par la cible (1 tour)' : stat === 'hate' ? '+' + String(Math.round(base * FACTEUR_SET[set] * 5000 + 1e-6) / 100).replace('.', ',') + ' % dégâts et soins' : '+' + v + ' % ' + NOMS_STATS[stat];
     return '<div class="' + (n >= seuil ? 'actif' : 'inactif') + '">(' + seuil + ') Ensemble : ' + txt + '</div>';
   }).join('');
 }
@@ -1076,7 +1076,7 @@ let empChoisi = null, etatAchat = null;   // emplacement choisi ; message après
 const MOTS_EMP = { tete: 'casque', cou: 'collier', epaules: 'epaulieres', dos: 'cape', torse: 'plastron', poignets: 'brassards', mains: 'gants', taille: 'ceinture',
                    jambes: 'jambieres', pieds: 'bottes', bague1: 'anneau1', bague2: 'anneau2', bijou1: 'talisman1', bijou2: 'talisman2', arme: 'arme', mainGauche: 'maingauche' };
 const MOTS_QUALITE = [null, null, 'inhabituel', 'rare', 'epique'];
-const prixMarchand = q => ((D && D.marchand && D.marchand.prix) || [0, 0, 25, 75, 200, 0])[q];
+const prixMarchand = q => ((D && D.marchand && D.marchand.prix) || [0, 0, 5, 15, 40, 0])[q];
 const commandeAchat = (cle, emp, q) => { const [classe, role] = String(cle).split('/'); return '!acheter ' + classe + (role ? ' ' + role : '') + ' ' + MOTS_EMP[emp] + ' ' + MOTS_QUALITE[q]; };
 // 💰 la bourse comme dans WoW : pièces d'or, d'argent, de cuivre (100 cuivre = 1 argent, 100 argent = 1 or)
 const bourseDe = h => (h.or || 0) * 10000 + (h.cuivre || 0);
