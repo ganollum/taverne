@@ -80,6 +80,12 @@
   .maitre .offert { margin: 4px 0 10px; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,0.28); border: 1px solid rgba(200,210,255,0.18); font-size: 14px; }
   .maitre .offert ul { margin: 4px 0 0; padding-left: 18px; }
   .maitre .points { margin: 0 0 8px; font-size: 15px; }
+  .maitre .sous-titre { margin: 10px 0 6px; font: 700 13px inherit; letter-spacing: .02em; color: #aab3d6; }
+  .maitre .entr.acquis { border: 1px solid #ffcf6a; background: rgba(255,207,106,0.10); }
+  .maitre .coche { display: inline-flex; align-items: center; justify-content: center; width: 33px; height: 33px; margin-right: 4px; border-radius: 50%; background: #ffcf6a; color: #2a1608; font-weight: 900; }
+  .maitre .etat-acquis { color: #7dff8a; font-weight: 700; white-space: nowrap; }
+  .maitre .autres-spes { margin: 6px 0 0; font-size: 13px; color: var(--doux); }
+  .maitre .autres-spes b { color: var(--texte); }
   .maitre .pastilles i { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border-radius: 50%; border: 2px solid #8a8fa6; vertical-align: -2px; }
   .maitre .pastilles i.place { background: #ffcf6a; border-color: #ffcf6a; }
   .maitre .pastilles i.libre { background: rgba(255,207,106,0.25); border-style: dashed; border-color: #ffcf6a; }
@@ -1239,8 +1245,14 @@ function maitreDArmes(h, classe, role) {
   const mots = classe + ' ' + MOTS_ROLE_ARENE[role], libres = M.achetes - M.places;
   // rang 1 offert : la Maîtrise des spés de ce rôle
   const spes = Object.keys(SPE_ROLE[classe] || {}).filter(sp => SPE_ROLE[classe][sp] === role);
-  const offert = spes.map(sp => { const T = MAITRISE_ARENE[classe + '/' + sp], G = GRIMOIRE.find(g => g.classe === classe && g.spe === sp), nom = G ? G.nomSpe : sp;
-    return '<li><b>' + echap(nom) + '</b> : ' + (T ? [T[0] ? '+' + pcM(T[0]) + ' % dégâts' : '', T[1] ? '+' + pcM(T[1]) + ' % PV' : ''].filter(Boolean).join(', ') : '<span class="gris">pas de bonus, cette spé tient déjà bien en Arène</span>') + '</li>'; }).join('');
+  const bonusSpe = sp => { const T = MAITRISE_ARENE[classe + '/' + sp]; return T ? [T[0] ? '+' + pcM(T[0]) + ' % dégâts' : '', T[1] ? '+' + pcM(T[1]) + ' % PV' : ''].filter(Boolean).join(', ') : ''; };
+  const nomSpe = sp => { const G = GRIMOIRE.find(g => g.classe === classe && g.spe === sp); return G ? G.nomSpe : sp; };
+  // la spé que le héros joue dans cette classe (si elle est de ce rôle) passe en premier, bien visible : c'est SON rang 1, déjà acquis
+  const maSpe = spes.includes((h.spe || {})[classe]) ? h.spe[classe] : (spes.length === 1 ? spes[0] : null), autres = spes.filter(sp => sp !== maSpe);
+  const ligneOfferte = sp => '<div class="offre entr acquis"><span class="coche" aria-hidden="true">✔</span><span class="txt"><b>Maîtrise d\'arène · ' + echap(nomSpe(sp)) + '</b><small>'
+    + (bonusSpe(sp) ? 'Rang 1 : <span class="bonus-piece">' + bonusSpe(sp) + '</span> en Arène' : 'Rang 1 : pas de bonus, cette spé tient déjà bien en Arène') + '</small></span><span class="prix">offert</span><span class="etat-acquis">✔ acquis</span></div>';
+  const offert = (maSpe ? ligneOfferte(maSpe) : '')
+    + (autres.length ? '<div class="autres-spes">' + (maSpe ? 'Si tu changes de spé : ' : 'Selon ta spé : ') + autres.map(sp => '<span><b>' + echap(nomSpe(sp)) + '</b> ' + (bonusSpe(sp) || 'pas de bonus') + '</span>').join(' · ') + '</div>' : '');
   const pastilles = Array.from({ length: MAITRE.POINTS_MAX }, (_, i) => '<i class="' + (i < M.places ? 'place' : i < M.achetes ? 'libre' : '') + '"></i>').join('');
   const lignes = Object.entries(ENTRAINEMENTS).map(([k, [nom, pas, txt]]) => {
     const r = M.rangs[k] || 0, plein = r >= MAITRE.RANG_MAX, complet = M.places >= MAITRE.POINTS_MAX, gratuit = libres > 0, pauvre = !gratuit && honneur < MAITRE.PRIX_POINT;
@@ -1256,7 +1268,8 @@ function maitreDArmes(h, classe, role) {
       : '<button class="copier" data-oublier="demande">Oublier mes entraînements · ' + honneurHtml(MAITRE.PRIX_OUBLI) + '</button>')
       : '<button class="copier" data-copie="!oublier ' + echap(mots) + '" title="Copier la commande pour le tchat">📋 Oublier (' + MAITRE.PRIX_OUBLI + ' 🏅)</button>') + '</div>';
   return '<div class="boutique arene maitre"><div class="titre-boutique">🗡 Maître d\'armes · ' + CLASSES[classe][1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + honneurHtml(honneur) + ')</span></div>'
-    + '<div class="offert"><b>Rang 1, offert à tous en Arène</b><ul>' + offert + '</ul></div>'
+    + '<div class="sous-titre">Rang 1, offert à tous : il est déjà actif en Arène, rien à acheter</div>' + offert
+    + '<div class="sous-titre">Entraînements au choix</div>'
     + '<div class="points"><span class="pastilles" aria-hidden="true">' + pastilles + '</span> <b>' + M.places + ' / ' + MAITRE.POINTS_MAX + '</b> points placés' + (libres > 0 ? ' · <b>' + libres + '</b> à replacer gratuitement' : '') + '</div>'
     + lignes + oubli
     + '<div class="gris petit">Un point coûte ' + honneurHtml(MAITRE.PRIX_POINT) + ' et reste à toi pour toujours, même après la fin de la saison. 3 rangs par entraînement, 6 points au plus : il faut choisir. Les entraînements ne servent qu\'en Arène.</div></div>';
