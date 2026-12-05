@@ -951,7 +951,7 @@ const avecRole = (eq, role) => { Object.defineProperty(eq, 'role', { value: role
 function lignesSet(classe, set, n, role, arene) {
   return SEUILS_SET.map((seuil, i) => {
     const [stat, base] = ((arene && BONUS_SETS_ARENE[role]) || BONUS_SETS_ROLE[role] || BONUS_SETS[classe])[i], v = String(Math.round(base * FACTEUR_SET[set] * 1000) / 10).replace('.', ',');
-    const txt = stat === 'riposte' ? 'Riposte : renvoie ' + v + ' % des dégâts reçus à l\'attaquant' : stat === 'blessure' ? 'Blessure : ses coups réduisent de ' + v + ' % les soins reçus par la cible (1 tour)' : '+' + v + ' % ' + NOMS_STATS[stat];
+    const txt = stat === 'riposte' ? 'Riposte : renvoie ' + v + ' % des dégâts reçus à l\'attaquant' : stat === 'blessure' ? 'Blessure : ses coups réduisent de ' + v + ' % les soins reçus par la cible (1 tour)' : stat === 'hate' ? '+' + String(Math.round(base * FACTEUR_SET[set] * 5000 + 1e-6) / 100).replace('.', ',') + ' % dégâts et soins' : '+' + v + ' % ' + NOMS_STATS[stat];
     return '<div class="' + (n >= seuil ? 'actif' : 'inactif') + '">(' + seuil + ') Ensemble : ' + txt + '</div>';
   }).join('');
 }
@@ -971,9 +971,9 @@ function lignesSet(classe, set, n, role, arene) {
            
             epaules: ['reduc', 0.006], poignets: ['reduc', 0.005], bague1: ['reduc', 0.004], dos: ['esq', 0.005], pieds: ['esq', 0.005], mains: ['esq', 0.004], bague2: ['esq', 0.004] },
     soin: { arme: ['soins', 0.025], torse: ['soins', 0.015], cou: ['soins', 0.01], tete: ['pv', 0.012], jambes: ['pv', 0.01], taille: ['pv', 0.008],
-            epaules: ['hate', 0.005], poignets: ['hate', 0.006], pieds: ['hate', 0.004], bague2: ['hate', 0.005], mains: ['crit', 0.006], bague1: ['crit', 0.005], dos: ['esq', 0.004] },
+            epaules: ['hate', 0.005], poignets: ['hate', 0.006], pieds: ['hate', 0.004], bague2: ['hate', 0.005], mains: ['crit', 0.006], bague1: ['crit', 0.005], dos: ['soins', 0.004] },   // cape Soigneur : soins (v10.116 ; avant : esquive)
     dps:  { arme: ['degats', 0.025], torse: ['degats', 0.012], tete: ['pv', 0.012], jambes: ['pv', 0.01], taille: ['pv', 0.008],
-            epaules: ['crit', 0.005], mains: ['crit', 0.006], cou: ['crit', 0.006], bague1: ['crit', 0.005], poignets: ['hate', 0.006], bague2: ['hate', 0.005], pieds: ['hate', 0.004], dos: ['esq', 0.004] }
+            epaules: ['crit', 0.005], mains: ['crit', 0.006], cou: ['crit', 0.006], bague1: ['crit', 0.005], poignets: ['hate', 0.006], bague2: ['hate', 0.005], pieds: ['hate', 0.004], dos: ['hate', 0.004] }   // cape DPS : hâte (v10.115 ; avant : esquive, inutile à un DPS qui ne prend pas l'aggro)
   };
   const MAIN_GAUCHE_ROLE = { tank: ['reduc', 0.008, 'Bouclier'], soin: ['soins', 0.015, 'Orbe'], dps: null };
   const MAIN_GAUCHE_CLASSE = { guerrier: 'bouclier', paladin: 'bouclier', chaman: 'bouclier', mage: 'orbe', pretre: 'orbe', demoniste: 'orbe',
@@ -1002,6 +1002,7 @@ function lignesSet(classe, set, n, role, arene) {
     if (!b) return 'Tenue de départ : aucun bonus';
     let txt = b.proc === 'puissance' ? 'Éclat : ' + pct(b.chance) + ' de chances que tes dégâts ou tes soins fassent +60 %'
             : b.proc === 'protection' ? 'Protection : ' + pct(b.chance) + ' de chances de réduire de moitié un coup reçu'
+            : b.stat === 'hate' ? '+' + String(Math.round(b.val * 5000 + 1e-6) / 100).replace('.', ',') + ' % dégâts et soins'   // (v10.117) hâte = la moitié en dégâts et soins
             : '+' + pct(b.val) + ' ' + NOMS_BONUS[b.stat];
     if (q >= 5 && POUVOIRS_LEGENDAIRES[emp]) txt += ' • ' + POUVOIRS_LEGENDAIRES[emp].txt;
     return txt;
@@ -1216,7 +1217,8 @@ async function envoyerAchat(q) {
 // le total des bonus des pièces portées (sans les sets) : une ligne par bonus
 function totauxBonus(classe, eq) {
   const T = statsPieces(classe, eq), L = [];
-  for (const k of ['degsoins', 'degats', 'soins', 'pv', 'reduc', 'crit', 'esq', 'hate']) if (T[k] > 0) L.push(['+' + pct(T[k]), NOMS_BONUS[k]]);
+  T.degsoins = (T.degsoins || 0) + (T.hate || 0) / 2;   // la hâte est comptée par son vrai effet
+  for (const k of ['degsoins', 'degats', 'soins', 'pv', 'reduc', 'crit', 'esq']) if (T[k] > 0) L.push(['+' + pct(T[k]), NOMS_BONUS[k]]);
   if (T.puissance) L.push([pct(T.puissance), 'Éclat (+60 %)']);
   if (T.protection) L.push([pct(T.protection), 'Protection (coup ÷2)']);
   if (T.echo) L.push([pct(T.echo), 'Écho (×2)']);
