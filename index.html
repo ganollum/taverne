@@ -74,6 +74,25 @@
   .slot.arene .txt small { color: #ffb08a; }
   .boutique.arene { border-color: #d8482a; background: linear-gradient(180deg, rgba(90,24,10,0.85), rgba(36,10,4,0.9)); }
   .boutique.arene .titre-boutique { color: #ffc8a0; }
+  /* 🗡 maître d'armes */
+  .boutique.maitre { border-color: #8a8fa6; background: linear-gradient(180deg, rgba(34,40,58,0.9), rgba(14,16,26,0.92)); }
+  .boutique.maitre .titre-boutique { color: #dfe6ff; }
+  .maitre .offert { margin: 4px 0 10px; padding: 8px 12px; border-radius: 8px; background: rgba(0,0,0,0.28); border: 1px solid rgba(200,210,255,0.18); font-size: 14px; }
+  .maitre .offert ul { margin: 4px 0 0; padding-left: 18px; }
+  .maitre .points { margin: 0 0 8px; font-size: 15px; }
+  .maitre .pastilles i { display: inline-block; width: 14px; height: 14px; margin-right: 4px; border-radius: 50%; border: 2px solid #8a8fa6; vertical-align: -2px; }
+  .maitre .pastilles i.place { background: #ffcf6a; border-color: #ffcf6a; }
+  .maitre .pastilles i.libre { background: rgba(255,207,106,0.25); border-style: dashed; border-color: #ffcf6a; }
+  .maitre .rangs { display: inline-flex; gap: 3px; margin-right: 4px; }
+  .maitre .rangs i { width: 9px; height: 22px; border-radius: 3px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); }
+  .maitre .rangs i.on { background: #ffcf6a; border-color: #ffcf6a; }
+  .maitre .oubli { margin: 10px 0 6px; font-size: 14px; }
+  .maitre .oubli { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .maitre .oubli button { min-height: 40px; padding: 8px 14px; border-radius: 8px; cursor: pointer; font: 600 14px inherit; color: #dfe6ff; background: rgba(0,0,0,0.35); border: 1px solid rgba(200,210,255,0.35); }
+  .maitre .oubli button:hover { border-color: #ffcf6a; color: #fff; }
+  .maitre .oubli button.acheter { color: #3a1e00; border: 2px solid #6a4200; background: linear-gradient(180deg, #ffe58a, #f0b83a 50%, #c47a12); }
+  .maitre .oubli button:focus-visible, .maitre .entr button:focus-visible { outline: 3px solid #ffcf6a; outline-offset: 2px; }
+  @media (max-width: 640px) { .maitre .entr { flex-wrap: wrap; row-gap: 6px; } .maitre .entr .txt { flex: 1 1 calc(100% - 60px); min-width: 0; } .maitre .entr .prix { margin-left: auto; } }
   .onglets-eq button { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); color: var(--texte); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 14px; }
   .onglets-eq button.actif { border-color: var(--c); color: var(--c); background: rgba(255,255,255,0.1); font-weight: 700; }
   .perso { display: grid; grid-template-columns: 1fr minmax(170px, 0.9fr) 1fr; grid-template-areas: "g c d" "b b b"; gap: 10px;
@@ -970,7 +989,9 @@ const SPE_ROLE = {"guerrier":{"armes":"dps","fureur":"dps","protection":"tank"},
 const NOMS_ROLES = { tank: 'Tank', soin: 'Soigneur', dps: 'DPS' }, ICONES_ROLES = { tank: '🛡', soin: '✚', dps: '⚔' };
 const BONUS_SETS_ROLE = { tank: [['reduc', 0.02], ['pv', 0.08]], soin: [['hate', 0.02], ['soins', 0.03]], dps: [['crit', 0.02], ['degats', 0.03]] };
 // 🏅 le set d'arène a ses propres bonus (v10.106, comme dans classes.js)
-// 🏅 Maîtrise d'arène (bêta 1.6) : la même table que classes.js — [dégâts, PV] avec 8 pièces du set épique ; rare = 3/4, inhabituel = 1/2
+// 🗡 MAÎTRE D'ARMES (bêta 1.7) : les mêmes tables que classes.js. MAITRISE_ARENE = le rang 1 offert, [dégâts, PV] en Arène selon la spé
+const MAITRE = { POINTS_MAX: 6, RANG_MAX: 3, PRIX_POINT: 60, PRIX_OUBLI: 100 };
+const ENTRAINEMENTS = { vigueur: ['Vigueur', 0.03, v => '+' + v + ' % PV'], puissance: ['Puissance', 0.02, v => '+' + v + ' % dégâts et soins'], precision: ['Précision', 0.015, v => '+' + v + ' % critique'], garde: ['Garde', 0.015, v => '-' + v + ' % dégâts reçus'], volonte: ['Volonté', 0.08, v => v + ' % de chances de résister au silence'] };
 const MAITRISE_ARENE = {
   'mage/givre': [0.25, 0.3],
   'pretre/ombre': [0.25, 0.3],
@@ -1007,14 +1028,6 @@ function lignesSet(classe, set, n, role, arene) {
     const seuil = SEUILS_SET[Math.min(i, SEUILS_SET.length - 1)], v = String(Math.round(base * FACTEUR_SET[set] * 1000) / 10).replace('.', ',');
     const txt = stat === 'volonte' ? 'Volonté : ' + v + ' % de chances de résister au silence' : stat === 'riposte' ? 'Riposte : renvoie ' + v + ' % des dégâts reçus à l\'attaquant' : stat === 'blessure' ? 'Blessure : chaque coup réduit de ' + v + ' % les soins reçus par la cible, cumulable 3 fois (2 tours)' : stat === 'hate' ? '+' + String(Math.round(base * FACTEUR_SET[set] * 5000 + 1e-6) / 100).replace('.', ',') + ' % dégâts et soins' : '+' + v + ' % ' + NOMS_STATS[stat];
     return '<div class="' + (n >= seuil ? 'actif' : 'inactif') + '">(' + seuil + ') Ensemble : ' + txt + '</div>';
-  }).join('') + (arene && role === 'dps' ? lignesMaitrise(classe, set, n) : '');
-}
-// 🏅 Maîtrise d'arène : une ligne par spécialisation DPS de la classe qui en a une (8 pièces du même set d'arène)
-function lignesMaitrise(classe, set, n) {
-  const k = FACTEUR_SET[set] / FACTEUR_SET[4], pc = v => String(Math.round(v * k * 1000) / 10).replace('.', ',') + ' %';
-  return Object.keys(MAITRISE_ARENE).filter(c => c.split('/')[0] === classe).map(c => {
-    const [d, p] = MAITRISE_ARENE[c], sp = c.split('/')[1], G = GRIMOIRE.find(g => g.classe === classe && g.spe === sp), nom = G ? G.nomSpe : sp;
-    return '<div class="' + (n >= 8 ? 'actif' : 'inactif') + '">(8) Maîtrise d\'arène, ' + echap(nom) + ' : ' + [d ? '+' + pc(d) + ' dégâts' : '', p ? '+' + pc(p) + ' PV' : ''].filter(Boolean).join(', ') + '</div>';
   }).join('');
 }
 // <<BONUS_PIECES (copié automatiquement depuis classes.js à chaque construction : ne pas modifier ici)
@@ -1215,6 +1228,40 @@ function boutiqueArene(h, classe, eqA, role) {
   return '<div class="boutique arene"><div class="titre-boutique">🏅 Marchand de l\'Arène · ' + E[1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + honneurHtml(honneur) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
     + offres + '<div class="gris petit">Points d\'honneur : +' + HONNEUR.COMBAT + ' par combat d\'Arène, +' + HONNEUR.VICTOIRE + ' de plus en cas de victoire (abonnés +25 %, non-followers -25 %, comme l\'XP). Le set d\'arène est le seul équipement porté en Arène (l\'équipement du Donjon ne sert qu\'au Donjon) et donne la Résilience : moins de dégâts reçus des autres joueurs. Ses bonus de set sont propres à l\'Arène : PV et puissance de soin pour les soigneurs, Blessure pour les DPS (moins de soins reçus par la cible), Riposte pour les tanks (une part des dégâts renvoyée à l\'attaquant).</div>' + pied + '</div>';
 }
+// 🗡 LE MAÎTRE D'ARMES (bêta 1.7, idée de ganollum) : sous le marchand de l'Arène. Rang 1 offert (la Maîtrise de la spé), puis 6 points à placer.
+function maitreDe(h, cle) { const m = ((h && h.maitre) || {})[cle] || {}, rangs = {};
+  for (const k in ENTRAINEMENTS) { const r = Math.max(0, Math.min(MAITRE.RANG_MAX, Math.floor((m.rangs || {})[k] || 0))); if (r) rangs[k] = r; }
+  const places = Object.values(rangs).reduce((a, b) => a + b, 0);
+  return { rangs, places, achetes: Math.max(places, Math.min(MAITRE.POINTS_MAX, Math.floor(m.achetes || 0))) }; }
+const pcM = v => String(Math.round(v * 1000) / 10).replace('.', ',');
+function maitreDArmes(h, classe, role) {
+  const cle = classe + '/' + role, M = maitreDe(h, cle), honneur = honneurDe(h), S_ = sessionTwitch(), moi = S_ && S_.login === h.login, verrou = moi ? verrouAchat(h.login) : null;
+  const mots = classe + ' ' + MOTS_ROLE_ARENE[role], libres = M.achetes - M.places;
+  // rang 1 offert : la Maîtrise des spés de ce rôle
+  const spes = Object.keys(SPE_ROLE[classe] || {}).filter(sp => SPE_ROLE[classe][sp] === role);
+  const offert = spes.map(sp => { const T = MAITRISE_ARENE[classe + '/' + sp], G = GRIMOIRE.find(g => g.classe === classe && g.spe === sp), nom = G ? G.nomSpe : sp;
+    return '<li><b>' + echap(nom) + '</b> : ' + (T ? [T[0] ? '+' + pcM(T[0]) + ' % dégâts' : '', T[1] ? '+' + pcM(T[1]) + ' % PV' : ''].filter(Boolean).join(', ') : '<span class="gris">pas de bonus, cette spé tient déjà bien en Arène</span>') + '</li>'; }).join('');
+  const pastilles = Array.from({ length: MAITRE.POINTS_MAX }, (_, i) => '<i class="' + (i < M.places ? 'place' : i < M.achetes ? 'libre' : '') + '"></i>').join('');
+  const lignes = Object.entries(ENTRAINEMENTS).map(([k, [nom, pas, txt]]) => {
+    const r = M.rangs[k] || 0, plein = r >= MAITRE.RANG_MAX, complet = M.places >= MAITRE.POINTS_MAX, gratuit = libres > 0, pauvre = !gratuit && honneur < MAITRE.PRIX_POINT;
+    const etat = plein ? '<span class="gris">rang maximum</span>' : complet ? '<span class="gris">6 points placés</span>' : pauvre ? '<span class="gris">il ' + (moi || !S_ ? 'te ' : '') + 'manque ' + honneurHtml(MAITRE.PRIX_POINT - honneur) + '</span>'
+      : moi && verrou && !gratuit ? '<span class="gris">⏳ patiente…</span>'
+      : moi ? '<button class="acheter" data-entrainer="' + k + '">' + (gratuit ? 'Placer un point' : 'S\'entraîner') + '</button>'
+      : '<button class="copier" data-copie="!entrainer ' + echap(mots + ' ' + k) + '" title="Copier la commande pour le tchat">📋</button>';
+    return '<div class="offre entr"><span class="rangs" aria-label="Rang ' + r + ' sur ' + MAITRE.RANG_MAX + '">' + [1, 2, 3].map(i => '<i class="' + (i <= r ? 'on' : '') + '"></i>').join('') + '</span><span class="txt"><b>' + nom + '</b><small>'
+      + (r ? 'Rang ' + r + ' : <span class="bonus-piece">' + txt(pcM(pas * r)) + '</span>' : 'Pas encore entraîné') + (plein ? '' : ' <span class="gris">· rang ' + (r + 1) + ' : ' + txt(pcM(pas * (r + 1))) + '</span>') + '</small></span>'
+      + '<span class="prix">' + (plein || complet ? '' : gratuit ? 'gratuit' : honneurHtml(MAITRE.PRIX_POINT)) + '</span>' + etat + '</div>'; }).join('');
+  const oubli = !M.places ? '' : '<div class="oubli">' + (moi ? (honneur < MAITRE.PRIX_OUBLI ? '<span class="gris">Oublier coûte ' + honneurHtml(MAITRE.PRIX_OUBLI) + ' : il te manque ' + honneurHtml(MAITRE.PRIX_OUBLI - honneur) + '</span>'
+      : verrou ? '<span class="gris">⏳ patiente…</span>' : confirmeOubli === cle ? '<span>Oublier tes ' + M.places + ' points placés pour ' + honneurHtml(MAITRE.PRIX_OUBLI) + ' ? Ils resteront à toi, à replacer gratuitement.</span> <button class="acheter" data-oublier="oui">Oui, oublier</button> <button class="copier" data-oublier="non">Annuler</button>'
+      : '<button class="copier" data-oublier="demande">Oublier mes entraînements · ' + honneurHtml(MAITRE.PRIX_OUBLI) + '</button>')
+      : '<button class="copier" data-copie="!oublier ' + echap(mots) + '" title="Copier la commande pour le tchat">📋 Oublier (' + MAITRE.PRIX_OUBLI + ' 🏅)</button>') + '</div>';
+  return '<div class="boutique arene maitre"><div class="titre-boutique">🗡 Maître d\'armes · ' + CLASSES[classe][1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + honneurHtml(honneur) + ')</span></div>'
+    + '<div class="offert"><b>Rang 1, offert à tous en Arène</b><ul>' + offert + '</ul></div>'
+    + '<div class="points"><span class="pastilles" aria-hidden="true">' + pastilles + '</span> <b>' + M.places + ' / ' + MAITRE.POINTS_MAX + '</b> points placés' + (libres > 0 ? ' · <b>' + libres + '</b> à replacer gratuitement' : '') + '</div>'
+    + lignes + oubli
+    + '<div class="gris petit">Un point coûte ' + honneurHtml(MAITRE.PRIX_POINT) + ' et reste à toi pour toujours, même après la fin de la saison. 3 rangs par entraînement, 6 points au plus : il faut choisir. Les entraînements ne servent qu\'en Arène.</div></div>';
+}
+let confirmeOubli = null;
 // ---- connexion Twitch (sans serveur : « implicit grant ») ; seule la permission d'écrire dans le tchat est demandée ----
 function sessionTwitch() { try { const s = JSON.parse(localStorage.getItem('taverneTwitch') || 'null'); if (s && s.exp > Date.now()) return s; } catch (e) {} return null; }
 function seConnecterTwitch() {
@@ -1250,10 +1297,10 @@ function afficherCompte() {
   el.innerHTML = s ? '<span>🟣 Connecté : <b>' + echap(s.login) + '</b></span> <button class="lien" data-mafiche="1">🎒 Ma fiche et le marchand</button> <button class="lien" data-twitch="out">Se déconnecter</button>'
                    : '<button class="twitch" data-twitch="in">🟣 Se connecter avec Twitch</button> <span class="gris">pour acheter chez le marchand (il est dans ta fiche : clique sur ton pseudo)</span>';
 }
-async function envoyerAchat(q) {
+async function envoyerAchat(q, msgDirect) {   // msgDirect : une commande du maître d'armes (bêta 1.7)
   const s = sessionTwitch(), h = D.heros.find(x => x.login === ficheOuverte);
-  if (!s || !h || s.login !== h.login || !empChoisi) return;
-  const msg = vueEquip === 'arene' ? commandeAchatArene(classeEquip, empChoisi, q) : commandeAchat(classeEquip, empChoisi, q);
+  if (!s || !h || s.login !== h.login || (!empChoisi && !msgDirect)) return;
+  const msg = msgDirect || (vueEquip === 'arene' ? commandeAchatArene(classeEquip, empChoisi, q) : commandeAchat(classeEquip, empChoisi, q));
   const H = { 'Client-Id': D.twitchClientId, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
   etatAchat = { type: 'attente', txt: '⏳ Envoi au marchand…' }; ouvrirFiche(ficheOuverte, true);
   try {
@@ -1332,7 +1379,7 @@ function panneauEquip(h) {
     + (ens || '<div class="setbloc"><div style="color:#b4b4b4"><b>' + echap(SETS[c][0]) + '</b> <span class="gris">· Commun · tenue de départ</span></div><div class="gris">Les sets Inhabituel à Légendaire tombent dans le Donjon (!donjon).</div></div>')) + '</div>'
     + '<div class="cold">' + col_('d') + '</div>'
     + '<div class="colb">' + col_('b') + '</div>'
-    + '</div>' + (arene ? boutiqueArene(h, c, eqA, role) : boutique(h, c, eq))
+    + '</div>' + (arene ? boutiqueArene(h, c, eqA, role) + maitreDArmes(h, c, role) : boutique(h, c, eq))
     + '<div class="gris petit">' + (arene ? 'Le set d\'arène s\'achète avec les points d\'honneur : c\'est le seul équipement porté en Arène, et il ne sert pas au Donjon. Survole une pièce pour son détail, clique dessus pour le marchand de l\'Arène.'
       : 'Survole une pièce pour son détail, clique dessus pour l\'acheter chez le marchand. Chaque rôle a son propre équipement : il sert quand tu joues une spé de ce rôle, au Donjon (en Arène, c\'est le set d\'arène).') + '</div></div>';
 }
@@ -1382,6 +1429,12 @@ document.addEventListener('click', e => {
   if (ba) return envoyerAchat(+ba.dataset.achat);
   const cp = e.target.closest('[data-copie]');
   if (cp) { try { navigator.clipboard.writeText(cp.dataset.copie); cp.textContent = '✔'; } catch (er) {} return; }
+  const bEnt = e.target.closest('[data-entrainer]');
+  if (bEnt && classeEquip) { const [cl, ro] = classeEquip.split('/'); confirmeOubli = null; return envoyerAchat(0, '!entrainer ' + cl + ' ' + MOTS_ROLE_ARENE[ro] + ' ' + bEnt.dataset.entrainer); }
+  const bOub = e.target.closest('[data-oublier]');
+  if (bOub && classeEquip) { const [cl, ro] = classeEquip.split('/'), v = bOub.dataset.oublier;
+    if (v === 'demande') { confirmeOubli = classeEquip; return ouvrirFiche(ficheOuverte, true); }
+    confirmeOubli = null; if (v === 'oui') return envoyerAchat(0, '!oublier ' + cl + ' ' + MOTS_ROLE_ARENE[ro]); return ouvrirFiche(ficheOuverte, true); }
   if (e.target.closest('[data-fermerboutique]')) { empChoisi = null; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
   const sl = e.target.closest('.slot[data-emp]');
   if (sl && ficheOuverte) { empChoisi = empChoisi === sl.dataset.emp ? null : sl.dataset.emp; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
