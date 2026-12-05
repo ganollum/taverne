@@ -530,6 +530,8 @@
     border: 2px solid var(--laiton); box-shadow: 0 0 0 3px #1a0e06, 0 0 22px rgba(122,200,255,0.35), 0 8px 18px rgba(0,0,0,0.5); }
   .annonce-saison:hover { box-shadow: 0 0 0 3px #1a0e06, 0 0 30px rgba(122,200,255,0.6), 0 8px 18px rgba(0,0,0,0.5); }
   .annonce-saison[hidden] { display: none; }
+  .annonce-maitre { margin-top: 10px; max-width: 760px; padding: 9px 18px 10px; font-size: 15px; }
+  .annonce-maitre .titre { display: inline; font-size: 17px; margin-right: 6px; }
   .annonce-saison .titre { display: block; font-family: "Cinzel", Georgia, serif; font-weight: 900; font-size: clamp(18px, 2.6vw, 24px); color: #ffe680; text-shadow: 0 2px 0 #0a1630; }
   .annonce-saison .fort { color: #ffe680; font-weight: 700; }
   /* --- ♟ la cote d'Arène (Elo, comme aux échecs) --- */
@@ -681,9 +683,12 @@
       <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p><code>!arene</code> pour t'inscrire, puis <code>!classe 2</code> (numéro de la classe), <code>!spé 1</code> à <code>3</code> et <code>!ok</code>. En combat : <code>!1</code> à <code>!12</code> pour lancer un sort, avec une cible si besoin (<code>!1 5</code>).</p></div>
       <div class="jouer-jeu"><h3>💀 Donjon <small>en groupe contre le boss</small></h3><p><code>!donjon</code> pour rejoindre (5 places), puis <code>!classe</code>, <code>!spé</code> et <code>!ok</code> comme en Arène. Il faut un tank et un soigneur. En combat : <code>!1</code> à <code>!12</code>.</p></div>
     </div>
+    <p class="jouer-plus">🏅 L'honneur gagné en Arène se dépense ici, dans ta fiche (vue Arène) : le set d'arène chez le marchand, des entraînements chez le <b>maître d'armes</b>.</p>
     <p class="jouer-plus">À tout moment : <code>!classement</code> affiche ta fiche à l'écran et te donne ton rang du mois, <code>!bug</code> le lien pour signaler un bug.</p>
   </section>
   <button class="annonce-saison" id="annonceSaison" type="button" hidden></button>
+  <!-- 🗡 (bêta 1.9, demande de ganollum) le maître d'armes est signalé tant que le visiteur n'a pas cliqué dessus -->
+  <button class="annonce-saison annonce-maitre" id="annonceMaitre" type="button" hidden></button>
   <div class="bandeau" id="bandeau" hidden></div>
 
   <div class="recherche"><div class="recherche-boite"><input id="recherche" type="search" placeholder="🔎 Trouve ton héros (ton pseudo Twitch)" autocomplete="off" aria-controls="suggestions"><div class="suggestions" id="suggestions" role="listbox" hidden></div></div></div>
@@ -1579,6 +1584,20 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     document.getElementById('fermerVideo').addEventListener('click', () => { fermer(); bv.focus(); });
     const vj = document.getElementById('versJouer'); if (vj) vj.addEventListener('click', e => { e.preventDefault(); const bj = document.getElementById('btnJouer'), pj = document.getElementById('jouer'); if (pj && pj.hidden && bj) bj.click(); else if (pj) pj.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     if (!vue() && !location.hash.includes('access_token')) ouvrir(false);   // première visite : la bande-annonce est déjà là, sans faire défiler la page
+  })();
+  // 🗡 annonce du maître d'armes : mène à la fiche du visiteur, vue Arène ; disparaît une fois vue
+  (() => {
+    const b = document.getElementById('annonceMaitre'); if (!b) return;
+    try { if (localStorage.getItem('taverneMaitreVu') === '1') return; } catch (e) {}
+    b.innerHTML = '<span class="titre">🗡 Nouveau : le maître d\'armes</span> dépense ton honneur en entraînements d\'Arène, dans ta fiche. <span class="voir">Voir ›</span>';
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      const s = sessionTwitch(), h = s && D && D.heros && D.heros.find(x => x.login === s.login);
+      if (h) { try { localStorage.setItem('taverneMaitreVu', '1'); } catch (e) {}   // vue pour de bon seulement quand la fiche s'est ouverte
+        ouvrirFiche(h.login); vueEquip = 'arene'; ouvrirFiche(h.login, true); const m = document.querySelector('.boutique.maitre'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'center' }); b.hidden = true; return; }
+      b.innerHTML = '<span class="titre">🗡 Maître d\'armes</span> cherche ton pseudo ci-dessous, ouvre ta fiche, puis choisis la vue « Arène ».';
+      const r = document.getElementById('recherche'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.focus({ preventScroll: true }); }
+    });
   })();
   // 🎮 « Comment jouer ? » : ouvre / ferme l'encadré des commandes
   const bj = document.getElementById('btnJouer'), pj = document.getElementById('jouer');
