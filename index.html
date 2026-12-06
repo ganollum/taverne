@@ -1842,6 +1842,15 @@ Object.assign(ICONES_DESSINEES, {
     roc([[-40, -10], [-20, -40], [6, -36], [0, -6], [-26, 4]]); roc([[6, -36], [36, -24], [40, 4], [10, 6], [0, -6]]); roc([[-40, -6], [-26, 4], [-14, 36], [-36, 26]]); roc([[-26, 4], [0, -6], [10, 6], [14, 40], [-14, 36]]); roc([[10, 6], [40, 4], [34, 30], [14, 40]]);
     ctx.fillStyle = '#ffcf40'; ctx.shadowColor = '#ffcf40'; ctx.shadowBlur = 8; for (const [x, y, r] of [[-20, -22, 5], [20, -14, 4], [-22, 20, 4], [0, 18, 5], [26, 20, 3.5]]) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); } ctx.shadowBlur = 0; }
 });
+Object.assign(ICONES_DESSINEES, {
+  'Crochet'() { icLueur(56, 'rgba(150,200,80,0.5)', 1);   // abomination : harponne un héros et ne frappe plus que lui
+    ctx.strokeStyle = '#6a6a72'; ctx.lineWidth = 5; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-34 + i * 11, -40 + i * 11, 6, 4, 0.78, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(4, -4); ctx.lineTo(10, 10); ctx.arc(-6, 18, 18, -0.3, Math.PI * 0.95); ctx.stroke();
+    ctx.strokeStyle = '#c8ccd4'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.fillStyle = '#c8ccd4'; ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-26, 20); ctx.lineTo(-34, 6); ctx.lineTo(-18, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-6, 18, 16, 0.2, 1.2); ctx.stroke();
+    icGoutte(-24, 34, 0.42, '#9acd50'); icGoutte(10, 40, 0.36, '#c41f2b'); }
+});
 // ICONES_SITE>>
   return { a: n => !!ICONES_DESSINEES[n], dessiner(cv, n) {
     const S = cv.width; ctx = cv.getContext('2d'); ctx.clearRect(0, 0, S, S);
