@@ -637,6 +637,20 @@
   .select-classe.dix { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; }
   @media (max-width: 640px) { .select-classe.dix { grid-template-columns: repeat(2, 1fr); } }
 
+  /* ======== 📺 BÊTA 1.16 : le live Twitch dans la page ======== */
+  .direct { max-width: 860px; margin: 16px auto 0; padding: 14px 16px 10px; border-radius: 10px; border: 2px solid var(--laiton2);
+    background: linear-gradient(180deg, rgba(40,22,10,0.92), rgba(20,10,4,0.95)); box-shadow: 0 8px 22px rgba(0,0,0,0.5); }
+  .direct[hidden] { display: none; }
+  .direct-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .direct-tete h2 { margin: 0; font-size: 20px; color: var(--or); }
+  .direct-cadre { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+  .direct-cadre iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .direct-pied { margin: 8px 0 0; font-size: 13px; color: var(--doux); text-align: center; }
+  .btn-direct.en-live { color: #fff; border-color: #ff4a4a; background: linear-gradient(180deg, #c0262c, #7a0e12); animation: pouls-live 1.6s ease-in-out infinite; }
+  @keyframes pouls-live { 50% { box-shadow: 0 3px 0 #120a04, 0 0 16px rgba(255,60,60,0.7); } }
+  @media (prefers-reduced-motion: reduce) { .btn-direct.en-live { animation: none; } }
+  @media (max-width: 640px) { .direct { margin: 12px 4px 0; padding: 10px 8px 8px; } .direct-tete h2 { font-size: 17px; } }
+
   /* ======== 🧭 BÊTA 1.14 : le site rangé en 5 rubriques (demande de ganollum) ======== */
   .actions-tete .compte { margin: 0; }
   .pseudo-tete { font: 700 15px "Cinzel", Georgia, serif; color: #f6e3bd; cursor: pointer; padding: 10px 16px; border-radius: 8px;
@@ -729,6 +743,7 @@
     <div class="sous">Les héros du tchat de <b id="chaine">ganollum</b></div>
     <div class="actions-tete">
       <a class="live" id="lienLive" href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">Rejoindre la taverne en live</a>
+      <button class="btn-jouer btn-direct" id="btnDirect" type="button" aria-expanded="false" aria-controls="direct">📺 Regarder ici</button>
       <span class="compte" id="compte"></span>
     </div>
   </header>
@@ -761,6 +776,12 @@
     <p class="jouer-bug"><a class="btn-jouer btn-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signaler un bug</a><span class="gris">Un bug, un sort bizarre ? Seul le streamer lit les signalements.</span></p>
   </section>
   </div>
+  <!-- 📺 (bêta 1.16, idée validée par ganollum) le live Twitch dans la page : le lecteur officiel de Twitch, chargé seulement au clic -->
+  <section class="direct" id="direct" hidden>
+    <div class="direct-tete"><h2 id="directTitre">📺 Le live de ganollum</h2><button class="video-fermer" id="fermerDirect" type="button">Fermer ✕</button></div>
+    <div class="direct-cadre" id="directCadre"></div>
+    <p class="direct-pied">Le son est coupé au départ : clique sur le lecteur pour l'activer. Pour jouer, tape les commandes dans le tchat. Hors live, Twitch affiche l'écran hors ligne de la chaîne.</p>
+  </section>
   <!-- 📣 (bêta 1.14) une seule ligne « Quoi de neuf » : les nouveautés, la saison et les exploits, une à la fois -->
   <button class="annonce-saison quoi-neuf" id="quoiNeuf" type="button" hidden><span class="qn"></span></button>
 
@@ -1751,6 +1772,35 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     const vj = document.getElementById('versJouer'); if (vj) vj.addEventListener('click', e => { e.preventDefault(); const pj = document.getElementById('jouer'); if (pj) pj.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
   majMenu(); afficher();   // la rubrique de départ (Découvrir à la première visite)
+  // 📺 le live dans la page : l'iframe Twitch n'est créée qu'au clic (rien ne se charge avant) et retirée à la fermeture
+  (() => {
+    const b = document.getElementById('btnDirect'), sec = document.getElementById('direct'), cadre = document.getElementById('directCadre');
+    if (!b || !sec) return;
+    const chaine = () => ((D && D.chaine) || 'ganollum').toLowerCase();
+    const fermer = () => { sec.hidden = true; cadre.innerHTML = ''; b.setAttribute('aria-expanded', 'false'); };
+    b.addEventListener('click', () => {
+      if (!sec.hidden) { fermer(); return; }
+      if (!location.hostname) { window.open('https://www.twitch.tv/' + chaine(), '_blank', 'noopener'); return; }   // fichier ouvert en local : Twitch refuse le lecteur
+      document.getElementById('directTitre').textContent = '📺 Le live de ' + ((D && D.chaine) || 'ganollum');
+      cadre.innerHTML = '<iframe src="https://player.twitch.tv/?channel=' + encodeURIComponent(chaine()) + '&parent=' + encodeURIComponent(location.hostname) + '&muted=true&autoplay=true" title="Live Twitch de ' + echap(chaine()) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+      sec.hidden = false; b.setAttribute('aria-expanded', 'true');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    document.getElementById('fermerDirect').addEventListener('click', () => { fermer(); b.focus(); });
+    // 🔴 un visiteur connecté avec Twitch peut demander à Twitch si la chaîne est en live (toutes les 2 minutes)
+    async function verifierLive() {
+      const s = sessionTwitch();
+      if (!s || !D || !D.twitchClientId) return;
+      try {
+        const r = await fetch('https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(chaine()), { headers: { 'Client-Id': D.twitchClientId, Authorization: 'Bearer ' + s.token } });
+        if (!r.ok) return;
+        const enLive = ((await r.json()).data || []).length > 0;
+        b.classList.toggle('en-live', enLive);
+        b.textContent = enLive ? '🔴 EN LIVE · Regarder ici' : '📺 Regarder ici';
+      } catch (e) {}
+    }
+    setTimeout(verifierLive, 3000); setInterval(verifierLive, 120000);
+  })();
 })();
 </script>
 <script>
