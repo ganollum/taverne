@@ -636,6 +636,81 @@
   /* 7. les 10 classes en 2 rangées de 5 (le Druide n'est plus seul sur sa ligne) */
   .select-classe.dix { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; }
   @media (max-width: 640px) { .select-classe.dix { grid-template-columns: repeat(2, 1fr); } }
+
+  /* ======== 🧭 BÊTA 1.14 : le site rangé en 5 rubriques (demande de ganollum) ======== */
+  .actions-tete .compte { margin: 0; }
+  .pseudo-tete { font: 700 15px "Cinzel", Georgia, serif; color: #f6e3bd; cursor: pointer; padding: 10px 16px; border-radius: 8px;
+    border: 2px solid var(--laiton2); background: rgba(0,0,0,0.4); }
+  .pseudo-tete:hover { filter: brightness(1.2); }
+  .actions-tete .compte .twitch { padding: 10px 16px; }
+  footer .maj { margin: 0; color: var(--doux); }
+  .quoi-neuf { max-width: 820px; }
+  .quoi-neuf .qn { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .35s; }
+  .quoi-neuf.cache .qn { opacity: 0; }
+  .quoi-neuf.sans-lien { cursor: default; }
+  .quoi-neuf .eclair { color: #ffe680; } .quoi-neuf b { color: #fff; } .quoi-neuf .quand { color: #a9c4e8; font-size: 13px; }
+  nav#menu button .ico { margin-right: 7px; }
+  .sous-nav { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: -6px 0 10px; }
+  .sous-nav[hidden], .recherche[hidden] { display: none; }
+  .sous-nav button { padding: 7px 15px; border-radius: 999px; border: 1px solid var(--laiton2); background: rgba(0,0,0,0.4); color: #f3dcb0;
+    font-weight: 600; font-size: 14.5px; font-family: inherit; cursor: pointer; }
+  .sous-nav button:hover { filter: brightness(1.2); }
+  .sous-nav button.actif { background: var(--or); border-color: var(--or); color: #2a1a10; }
+  .sous-nav + .recherche { margin-top: 6px; }
+  /* la fiche : 3 onglets */
+  .onglets-fiche { display: flex; gap: 6px; margin: 16px 0 14px; border-bottom: 2px solid var(--laiton2); }
+  .onglets-fiche button { flex: 1; font: 700 16px "Cinzel", Georgia, serif; color: #e8d2a6; cursor: pointer; padding: 10px 8px; border-radius: 10px 10px 0 0;
+    border: 1px solid var(--laiton2); border-bottom: 0; background: rgba(0,0,0,0.4); }
+  .onglets-fiche button:hover { filter: brightness(1.2); }
+  .onglets-fiche button.actif { color: #fff1c2; border-color: var(--or); background: linear-gradient(180deg, #b0743a, #7a4520); }
+  .onglets-fiche button[data-fonglet="arene"].actif { background: linear-gradient(180deg, #a8402a, #5a160c); border-color: #e06040; }
+  .fiche-page { width: 100%; }
+  .fiche-page h2 { margin: 0; font-size: 32px; color: var(--or); }
+  .deco-bas { text-align: center; margin: 22px 0 0; }
+  .deco-bas button { background: none; border: 0; color: var(--doux); text-decoration: underline; font: inherit; font-size: 13.5px; cursor: pointer; }
+  .mes-heros-vide { text-align: center; max-width: 560px; margin: 10px auto; }
+  .mes-heros-vide h2 { margin: 0 0 10px; }
+  .mes-heros-vide p { line-height: 1.55; }
+  .mes-heros-vide .twitch { font: 700 16px "Cinzel", Georgia, serif; padding: 11px 20px; border-radius: 10px; cursor: pointer; margin: 6px 0 4px; }
+  /* Découvrir */
+  #reserve { display: none; }
+  .carte .video { margin: 0 auto 22px; }
+  .jouer-sous { margin: 18px 0 4px; text-align: center; }
+  .jouer-bug { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 16px 0 0; }
+  .jouer-bug .btn-jouer { text-decoration: none; position: relative; }
+  /* l'Armurerie */
+  .arm-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 22px 0 10px; font-size: 19px; }
+  .arm-titre small { font: 500 13.5px Inter, system-ui, sans-serif; color: var(--doux); }
+  .arm-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .arm-carte { margin: 0; display: flex; flex-direction: column; border: 2px solid var(--q); border-radius: 10px; overflow: hidden; background: rgba(10,6,3,0.6);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--q) 25%, transparent); }
+  .arm-img { aspect-ratio: 300 / 360; background: radial-gradient(ellipse at 50% 40%, #3a3348, #17121c); }
+  .arm-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .arm-carte figcaption { padding: 8px 10px 10px; font-size: 12.5px; line-height: 1.4; color: #e8dcc0; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .arm-q { font-weight: 700; font-size: 12px; color: var(--q); }
+  .arm-n { font: 700 14.5px "Cinzel", Georgia, serif; color: var(--q); line-height: 1.2; margin-bottom: 3px; }
+  .arm-bonus .inactif, .arm-bonus .actif { color: #e8dcc0; opacity: 1; }
+  .arm-ou { margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); color: var(--doux); font-size: 12px; }
+  @media (max-width: 900px) { .arm-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* téléphone : le menu reste collé en bas de l'écran */
+  @media (max-width: 640px) {
+    nav#menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; margin: 0; padding: 5px 2px calc(6px + env(safe-area-inset-bottom)); gap: 0; flex-wrap: nowrap;
+      background: linear-gradient(180deg, #3a2011, #1c0f07); border-top: 2px solid var(--laiton2); box-shadow: 0 -6px 18px rgba(0,0,0,0.55); }
+    nav#menu button { flex: 1 1 0; min-width: 0; padding: 4px 1px; font-size: 11px; letter-spacing: 0; display: flex; flex-direction: column; align-items: center; gap: 1px;
+      background: none; border: 0; box-shadow: none; color: #e8d2a6; border-radius: 8px; white-space: nowrap; }
+    nav#menu button::before, nav#menu button::after, nav#menu button canvas { display: none; }
+    nav#menu button .ico { margin: 0; font-size: 21px; line-height: 1.2; }
+    nav#menu button.actif { color: #ffd77a; background: rgba(255,200,100,0.14); }
+    body { padding-bottom: 72px; }
+    .ouvrir-tchat { bottom: 82px !important; }
+    .sous-nav { margin: 14px 0 8px; gap: 6px; }
+    .sous-nav button { padding: 6px 11px; font-size: 13.5px; }
+    .quoi-neuf .qn { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.7em; }
+    .arm-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .arm-carte figcaption { padding: 6px 7px 8px; font-size: 12px; }
+    .onglets-fiche button { font-size: 14px; padding: 9px 4px; }
+    .fiche-page h2 { font-size: 26px; }
+  }
   @media (prefers-reduced-motion: reduce) { .enseigne, .lanterne i { animation: none; } }
 </style>
 </head>
@@ -654,18 +729,14 @@
     <div class="sous">Les héros du tchat de <b id="chaine">ganollum</b></div>
     <div class="actions-tete">
       <a class="live" id="lienLive" href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">Rejoindre la taverne en live</a>
-      <button class="btn-jouer" id="btnVideo" type="button" aria-expanded="false" aria-controls="video">🎬 Voir la bande-annonce</button>
-      <button class="btn-jouer" id="btnJouer" type="button" aria-expanded="false" aria-controls="jouer">🎮 Comment jouer ?</button>
-      <!-- 🐞 (v10.83, demande de ganollum) signaler un bug : un formulaire Google, seul ganollum lit les réponses -->
-      <a class="btn-jouer btn-bug" id="lienBug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener" title="Un bug, un sort bizarre ? Dis-le à ganollum (lui seul lit les signalements)">🐞 Signaler un bug</a>
+      <span class="compte" id="compte"></span>
     </div>
-    <div class="maj" id="maj">Chargement…</div>
-    <div class="compte" id="compte"></div>
   </header>
   <!-- 🎬 BANDE-ANNONCE (bêta 1.6, demande de ganollum) : ouverte à la première visite, repliée ensuite (le bouton du haut la rouvre).
        La vidéo YouTube ne se charge qu'au clic sur l'image : la page reste légère et rien n'est demandé à YouTube avant. -->
-  <section class="video" id="video" hidden>
-    <div class="video-tete"><h2>🎬 Le jeu en une minute</h2><button class="video-fermer" id="fermerVideo" type="button" aria-label="Replier la bande-annonce">Replier ✕</button></div>
+  <div id="reserve" hidden>
+  <section class="video" id="video">
+    <div class="video-tete"><h2>🎬 Le jeu en une minute</h2></div>
     <div class="video-cadre" id="videoCadre">
       <button class="video-affiche" id="lireVideo" type="button" aria-label="Lire la bande-annonce de Taverne des Héros (1 min 04)">
         <img src="https://i.ytimg.com/vi/iQ63ueQoKlI/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">
@@ -675,7 +746,7 @@
     <p class="video-pied">Ça te tente ? <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener" id="lienLiveVideo">Viens jouer en live</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/iQ63ueQoKlI" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
   </section>
   <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
-  <section class="jouer" id="jouer" hidden>
+  <section class="jouer" id="jouer">
     <h2>🎮 Comment jouer</h2>
     <p class="jouer-intro">Tout se passe dans le <b>tchat Twitch</b>, pendant le live : rien à installer. Au menu de la Taverne, tape le nom du jeu : tu votes pour lui et tu y es inscrit.</p>
     <div class="jouer-jeux">
@@ -683,31 +754,38 @@
       <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p><code>!arene</code> pour t'inscrire, puis <code>!classe 2</code> (numéro de la classe), <code>!spé 1</code> à <code>3</code> et <code>!ok</code>. En combat : <code>!1</code> à <code>!12</code> pour lancer un sort, avec une cible si besoin (<code>!1 5</code>).</p></div>
       <div class="jouer-jeu"><h3>💀 Donjon <small>en groupe contre le boss</small></h3><p><code>!donjon</code> pour rejoindre (5 places), puis <code>!classe</code>, <code>!spé</code> et <code>!ok</code> comme en Arène. Il faut un tank et un soigneur. En combat : <code>!1</code> à <code>!12</code>.</p></div>
     </div>
-    <p class="jouer-plus">🏅 L'honneur gagné en Arène se dépense ici, dans ta fiche (vue Arène) : le set d'arène chez le marchand, des entraînements chez le <b>maître d'armes</b>.</p>
+    <p class="jouer-plus">🏅 L'honneur gagné en Arène se dépense ici, dans <b>Mes héros</b> (onglet Arène) : le set d'arène chez le marchand, des entraînements chez le <b>maître d'armes</b>.</p>
     <p class="jouer-plus">À tout moment : <code>!classement</code> affiche ta fiche à l'écran et te donne ton rang du mois, <code>!bug</code> le lien pour signaler un bug.</p>
+    <h3 class="jouer-sous">Bon à savoir</h3>
+    <p class="jouer-plus">Niveaux 1 à 100 par classe. Au Donjon, les sets Inhabituel à Légendaire tombent sur les monstres (l'<b>Armurerie</b> les montre tous). En Arène, le set d'arène s'achète en points d'honneur. Le 1er de chaque mois, une nouvelle saison commence : les cotes Bataille et Arène, l'honneur et le set d'arène repartent à zéro. Tes niveaux, ton équipement du Donjon et ton or sont gardés.</p>
+    <p class="jouer-bug"><a class="btn-jouer btn-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signaler un bug</a><span class="gris">Un bug, un sort bizarre ? Seul le streamer lit les signalements.</span></p>
   </section>
-  <button class="annonce-saison" id="annonceSaison" type="button" hidden></button>
-  <!-- 🗡 (bêta 1.9, demande de ganollum) le maître d'armes est signalé tant que le visiteur n'a pas cliqué dessus -->
-  <button class="annonce-saison annonce-maitre" id="annonceMaitre" type="button" hidden></button>
-  <div class="bandeau" id="bandeau" hidden></div>
+  </div>
+  <!-- 📣 (bêta 1.14) une seule ligne « Quoi de neuf » : les nouveautés, la saison et les exploits, une à la fois -->
+  <button class="annonce-saison quoi-neuf" id="quoiNeuf" type="button" hidden><span class="qn"></span></button>
 
-  <div class="recherche"><div class="recherche-boite"><input id="recherche" type="search" placeholder="🔎 Trouve ton héros (ton pseudo Twitch)" autocomplete="off" aria-controls="suggestions"><div class="suggestions" id="suggestions" role="listbox" hidden></div></div></div>
-
-  <nav>
+  <!-- 🧭 (bêta 1.14, demande de ganollum) le menu en 5 rubriques ; sur téléphone il reste collé en bas de l'écran -->
+  <nav id="menu" aria-label="Menu du site">
+    <button data-rubrique="classements" class="actif"><span class="ico">🏆</span><span class="lib">Classements</span></button>
+    <button data-rubrique="mesheros"><span class="ico">🎒</span><span class="lib">Mes héros</span></button>
+    <button data-rubrique="grimoire"><span class="ico">📖</span><span class="lib">Grimoire</span></button>
+    <button data-rubrique="armurerie"><span class="ico">🛡</span><span class="lib">Armurerie</span></button>
+    <button data-rubrique="decouvrir"><span class="ico">🎮</span><span class="lib">Découvrir</span></button>
+  </nav>
+  <div class="sous-nav" id="sousNav">
     <button data-onglet="saison" class="actif">🗓 Saison du mois</button>
     <button data-onglet="heros">🏅 Meilleurs héros</button>
     <button data-onglet="classes">⚔ Par classe</button>
     <button data-onglet="cote">♟ Cotes</button>
     <button data-onglet="honneur">🏆 Tableau d'honneur</button>
-    <button data-onglet="grimoire">📖 Grimoire</button>
-  </nav>
+  </div>
+  <div class="recherche"><div class="recherche-boite"><input id="recherche" type="search" placeholder="🔎 Trouve ton héros (ton pseudo Twitch)" autocomplete="off" aria-controls="suggestions"><div class="suggestions" id="suggestions" role="listbox" hidden></div></div></div>
 
   <main class="carte" id="contenu"><div class="vide">Chargement du classement…</div></main>
 
   <footer>
-    Niveaux 1 à 100 par classe. Au Donjon, les sets Inhabituel à Légendaire tombent sur les monstres ; en Arène, le set d'arène s'achète en points d'honneur (honneur et set d'arène remis à zéro le 1er de chaque mois).<br>
-    Tape <b>!classement</b> dans le tchat pendant le live pour connaître ton rang du mois (et voir ta fiche à l'écran, à la Taverne).<br>
-    Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a> (ou tape <b>!bug</b> dans le tchat) : seul le streamer lit les signalements.
+    <span class="maj" id="maj">Chargement…</span><br>
+    Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a> (ou tape <b>!bug</b> dans le tchat).
   </footer>
 </div>
 
@@ -730,6 +808,38 @@ function ligneSortGrimoire(x, sp, avecSpe) {
     '<div class="grim-meta">' + (x.commun ? 'Sort de la classe' : 'Sort de la spé') + ' · niveau ' + x.niv + '</div></td>' +
     '<td class="cache-mobile">' + echap(x.cible) + '</td><td>' + echap(x.cout) + '<div class="grim-meta">' + echap(x.rech) + '</div></td>' +
     '<td><div>' + echap(x.d1) + '</div>' + (x.d100 !== x.d1 ? '<div class="grim-100">Niveau 100 : ' + echap(x.d100) + '</div>' : '') + (x.arene ? '<div class="grim-arene">🏟 En Arène : ' + echap(x.arene) + '</div>' : '') + '</td></tr>';
+}
+// 🛡 L'ARMURERIE (bêta 1.14, demande de ganollum) : dans le style du Grimoire, tous les sets de chaque spé, en images
+// (les images sont dans sets/ sur le site : classe_spé_d1 à d5 pour le Donjon, a2 à a4 pour l'Arène)
+const OU_SETS = [null, 'Tenue de départ, portée sans équipement.',
+  'Butin : Collines Brise-Crâne (monstres et boss), Fosse aux Lingots.',
+  'Butin : Fosse aux Lingots (surtout le boss), Sanctuaire du Givre, Crypte des Âmes Pourpres.',
+  'Butin : Sanctuaire du Givre (boss seulement), Crypte des Âmes Pourpres (surtout le boss), Forge des Braises.',
+  'Butin : Forge des Braises seulement (boss 12 %, monstres 2 %). Ne s\'achète pas.'];
+function carteSet(img, q, nom, bonus, ou) {
+  const [rar, col] = RARETES[q];
+  return '<figure class="arm-carte" style="--q:' + col + '"><div class="arm-img"><img src="sets/' + img + '.jpg" alt="' + echap(nom) + '" width="300" height="360" loading="lazy" onerror="this.remove()"></div>' +
+    '<figcaption><span class="arm-q">' + rar + '</span><span class="arm-n">' + echap(nom) + '</span>' + bonus + '<span class="arm-ou">' + ou + '</span></figcaption></figure>';
+}
+function afficherArmurerie(C) {
+  const specs = GRIMOIRE.filter(sp => sp.classe === classeChoisie);
+  const sp = specs.find(x => x.classe + '/' + x.spe === grimoireSpe) || specs[0];
+  const intro = '<div class="cote-intro">Toutes les armures du jeu, spé par spé : à quoi elles ressemblent, ce qu\'elles donnent et où les trouver.</div>';
+  if (!sp) return (C.innerHTML = intro);
+  const c = sp.classe, role = sp.role, cle = c + '_' + sp.spe, nomSpe = echap(sp.nomClasse + ' ' + sp.nomSpe) + ' · ' + (ROLES_GRIMOIRE[role] || '');
+  let h = intro + '<div class="select-classe dix">' + Object.entries(CLASSES).map(([k, v]) =>
+      '<button data-classe="' + k + '" class="' + (k === classeChoisie ? 'actif' : '') + '">' + v[0] + ' ' + v[1] + '</button>').join('') + '</div>' +
+    '<div class="select-classe">' + specs.map(x => '<button data-grimspe="' + x.classe + '/' + x.spe + '" class="' + (x === sp ? 'actif' : '') + '">' + echap(x.nomSpe) + ' <small>' + (ROLES_GRIMOIRE[x.role] || '') + '</small></button>').join('') + '</div>';
+  h += '<h3 class="arm-titre">🐉 Sets du Donjon <small>' + nomSpe + ' · bonus à 4 et 8 pièces de la même qualité</small></h3><div class="arm-grille">';
+  for (let q = 1; q <= 5; q++) {
+    const prix = q >= 2 && q <= 4 ? ' Marchand : ' + prixMarchand(q) + ' po la pièce.' : '';
+    h += carteSet(cle + '_d' + q, q, SETS[c][q - 1], q > 1 ? '<span class="arm-bonus">' + lignesSet(c, q, 16, role) + '</span>' : '<span class="arm-bonus"><span>Aucun bonus</span></span>', OU_SETS[q] + prix);
+  }
+  h += '</div><h3 class="arm-titre">🏟 Sets d\'arène <small>achetés en points d\'honneur, portés seulement en Arène, remis à zéro le 1er du mois</small></h3><div class="arm-grille">';
+  for (let q = 2; q <= 4; q++)
+    h += carteSet(cle + '_a' + q, q, SETS_ARENE[q], '<span class="arm-bonus">' + lignesSet(c, q, 16, role, true) + '</span>',
+      'Marchand de l\'Arène : ' + PRIX_HONNEUR[q] + ' 🏅 la pièce. Résilience : -' + pctFin(RESILIENCE_PIECE[q]) + ' de dégâts reçus des joueurs par pièce.');
+  C.innerHTML = h + '</div>';
 }
 function afficherGrimoire(C, filtre) {
   if (!GRIMOIRE.length) return (C.innerHTML = '<div class="vide">Le Grimoire arrive bientôt.</div>');
@@ -766,7 +876,52 @@ const echap = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 let ficheOuverte = null;
-let D = null, onglet = 'saison', classeChoisie = 'guerrier', saisonVue = 0, coteJeu = 'arene';   // coteJeu : onglet Cote, « arene » ou « bataille »
+// 🧭 (bêta 1.14) la rubrique du menu : classements, mesheros, grimoire, armurerie, decouvrir. Première visite : Découvrir (la bande-annonce).
+const RUBRIQUES = ['classements', 'mesheros', 'grimoire', 'armurerie', 'decouvrir'];
+let rubrique = (() => {
+  const h = location.hash.replace('#', '');
+  if (RUBRIQUES.includes(h)) return h;
+  try { return localStorage.getItem('taverneVideoVue') === '1' || h.includes('access_token') ? 'classements' : 'decouvrir'; } catch (e) { return 'classements'; }
+})();
+function majMenu() {
+  document.querySelectorAll('#menu button').forEach(b => { const oui = b.dataset.rubrique === rubrique; b.classList.toggle('actif', oui); if (oui) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#sousNav button').forEach(b => b.classList.toggle('actif', b.dataset.onglet === onglet));
+  document.getElementById('sousNav').hidden = rubrique !== 'classements';
+  const r = document.getElementById('recherche'), boite = r.closest('.recherche');
+  boite.hidden = !(rubrique === 'classements' || rubrique === 'grimoire');
+  r.placeholder = rubrique === 'grimoire' ? '🔎 Trouve un sort par son nom' : '🔎 Trouve un héros (pseudo Twitch)';
+}
+function allerA(r) {
+  if (r !== rubrique) { const ch = document.getElementById('recherche'); if (ch.value) ch.value = ''; }
+  rubrique = r; empChoisi = null; etatAchat = null;
+  if (r === 'mesheros') { const s = sessionTwitch(); ficheOuverte = s ? s.login : null; }
+  majMenu(); afficher();
+  try { history.replaceState(null, '', r === 'classements' ? location.pathname + location.search : '#' + r); } catch (e) {}
+  const c = document.getElementById('contenu'), y = c.getBoundingClientRect().top + scrollY - 150;
+  if (scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+function rangerReserve() {   // la vidéo et « Comment jouer » retournent à l'abri (la vidéo s'arrête)
+  const R = document.getElementById('reserve');
+  ['video', 'jouer'].forEach(id => { const el = document.getElementById(id); if (el && el.parentNode !== R) R.appendChild(el); });
+  if (window.__videoArret) window.__videoArret();
+}
+function afficherDecouvrir(C) {
+  C.innerHTML = '';
+  C.append(document.getElementById('video'), document.getElementById('jouer'));
+  try { localStorage.setItem('taverneVideoVue', '1'); } catch (e) {}
+}
+function afficherMesHeros(C) {
+  const s = sessionTwitch();
+  if (!D.twitchClientId) return (C.innerHTML = '<div class="vide">Cherche ton pseudo dans Classements pour ouvrir ta fiche.</div>');
+  if (!s) return (C.innerHTML = '<div class="mes-heros-vide"><h2>🎒 Mes héros</h2><p>Connecte-toi avec ton compte Twitch pour retrouver tes héros : leurs niveaux, ton équipement, le marchand et le maître d\'armes.</p>' +
+    '<button class="twitch" data-twitch="in">🟣 Se connecter avec Twitch</button><p class="gris">Rien n\'est publié sur ta chaîne : la connexion sert seulement à acheter pour ton héros. Pour regarder un autre joueur, cherche son pseudo dans Classements.</p></div>');
+  const h = D.heros.find(x => x.login === s.login);
+  if (!h) return (C.innerHTML = '<div class="mes-heros-vide"><h2>🎒 Mes héros</h2><p>Pas encore de héros pour <b>' + echap(s.login) + '</b>. Joue une partie en live (<code>!bataille</code>, <code>!arene</code> ou <code>!donjon</code> dans le tchat) et ton héros apparaîtra ici.</p>' +
+    '<p class="deco-bas"><button data-twitch="out">Se déconnecter de Twitch</button></p></div>');
+  ficheOuverte = h.login;
+  C.innerHTML = '<div class="fiche fiche-page">' + htmlFiche(h, true) + '</div>';
+}
+let D = null, onglet = 'saison', ongletFiche = 'resume', classeChoisie = 'guerrier', saisonVue = 0, coteJeu = 'arene';   // coteJeu : onglet Cote, « arene » ou « bataille »
 // les parties du mois d'un héros (pour ranger le tableau de la saison)
 const partiesDe = g => (g.coteBatMatchs || 0) + (g.coteMatchs || 0);   // (v10.82) le Donjon n'a pas de saison : ses boss ne comptent pas ici   // 0 = saison en cours, 1 = le mois d'avant…
 // toutes les saisons, de la plus récente à la plus ancienne : [en cours, passées…]
@@ -806,12 +961,16 @@ const medaille = i => '<span class="medaillon m' + (i < 3 ? i + 1 : 0) + '">' + 
 
 function afficher() {
   const C = document.getElementById('contenu');
+  rangerReserve();
+  if (rubrique === 'decouvrir') return afficherDecouvrir(C);
   if (!D) return;
   const filtre = sansAccent(document.getElementById('recherche').value.trim());
   const garde = h => !filtre || sansAccent(h.nom).includes(filtre) || sansAccent(h.login || '').includes(filtre);
   let heros = D.heros;   // le rang reste celui du classement complet, même quand on cherche un pseudo
 
-  if (onglet === 'grimoire') return afficherGrimoire(C, filtre);
+  if (rubrique === 'grimoire') return afficherGrimoire(C, filtre);
+  if (rubrique === 'armurerie') return afficherArmurerie(C);
+  if (rubrique === 'mesheros') return afficherMesHeros(C);
   if (onglet === 'saison') {
     const T = toutesSaisons();
     if (!T.length) return (C.innerHTML = '<div class="vide">La première saison commence bientôt !</div>');
@@ -927,23 +1086,7 @@ function quand(t) {
   if (d.toDateString() === hier.toDateString()) return 'hier à ' + heure;
   return 'le ' + d.toLocaleDateString('fr-FR') + ' à ' + heure;
 }
-let exploitIdx = 0;
-function afficherExploits() {
-  const L = ((D && D.exploits) || []).slice(0, 10), B = document.getElementById('bandeau');
-  B.hidden = !L.length;   // pas d'exploit : pas de bandeau
-  if (!L.length) return;
-  exploitIdx %= L.length;
-  const e = L[exploitIdx];
-  B.title = e.txt.replace(/\*\*/g, '');   // texte complet au survol s'il est coupé
-  B.innerHTML = '<span class="eclair">⚡</span><span class="txt">' + echap(e.txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') +
-    '</span><span class="quand">· ' + quand(e.t) + '</span>';
-}
-setInterval(() => {   // un exploit toutes les 6 s, avec un petit fondu
-  const L = (D && D.exploits) || [], B = document.getElementById('bandeau');
-  if (L.length < 2) return;
-  B.classList.add('cache');
-  setTimeout(() => { exploitIdx = (exploitIdx + 1) % Math.min(10, L.length); afficherExploits(); B.classList.remove('cache'); }, 350);
-}, 6000);
+function afficherExploits() { if (window.__quoiNeuf) window.__quoiNeuf(); }   // (bêta 1.14) les exploits passent dans « Quoi de neuf »
 
 // 📅 la place du héros dans chaque saison (en cours + passées)
 function historiqueSaisons(login) {   // (v10.46) les cotes du mois ; les anciennes saisons : les victoires (v10.82 : plus les boss, le Donjon n'a pas de saison)
@@ -1309,13 +1452,15 @@ async function seDeconnecterTwitch() {
   const s = sessionTwitch();
   localStorage.removeItem('taverneTwitch');
   if (s && D && D.twitchClientId) try { await fetch('https://id.twitch.tv/oauth2/revoke', { method: 'POST', body: new URLSearchParams({ client_id: D.twitchClientId, token: s.token }) }); } catch (e) {}
-  afficherCompte(); if (ficheOuverte) ouvrirFiche(ficheOuverte, true);
+  afficherCompte();
+  if (document.getElementById('fondFiche').classList.contains('ouvert') && ficheOuverte) ouvrirFiche(ficheOuverte, true);
+  else { ficheOuverte = null; afficher(); }
 }
 function afficherCompte() {
   const el = document.getElementById('compte'), s = sessionTwitch();
   if (!D || !D.twitchClientId) { el.innerHTML = ''; return; }
-  el.innerHTML = s ? '<span>🟣 Connecté : <b>' + echap(s.login) + '</b></span> <button class="lien" data-mafiche="1">🎒 Ma fiche et le marchand</button> <button class="lien" data-twitch="out">Se déconnecter</button>'
-                   : '<button class="twitch" data-twitch="in">🟣 Se connecter avec Twitch</button> <span class="gris">pour acheter chez le marchand (il est dans ta fiche : clique sur ton pseudo)</span>';
+  el.innerHTML = s ? '<button class="pseudo-tete" data-mafiche="1" title="Mes héros">🟣 ' + echap(s.login) + '</button>'
+                   : '<button class="twitch" data-twitch="in" title="Pour acheter chez le marchand et le maître d\'armes">🟣 Se connecter avec Twitch</button>';
 }
 async function envoyerAchat(q, msgDirect) {   // msgDirect : une commande du maître d'armes (bêta 1.7)
   const s = sessionTwitch(), h = D.heros.find(x => x.login === ficheOuverte);
@@ -1373,7 +1518,7 @@ function panneauEquip(h) {
   }).join('');
   const arene = vueEquip === 'arene', eqA = equipAreneDe(h, classeEquip), nA = nbPieces(eqA);
   const col_ = side => EMPL.filter(e => e[3] === side).map(e => arene ? caseEquipArene(c, eqA, eq, e) : caseEquip(c, eq, e)).join('');
-  const vues = '<div class="vues-eq"><button data-vue="donjon" class="' + (arene ? '' : 'actif') + '">🐉 Équipement du Donjon</button><button data-vue="arene" class="' + (arene ? 'actif' : '') + '">🏟 Set d\'arène ' + honneurHtml(honneurDe(h)) + '</button></div>';
+  const vues_ = '<div class="vues-eq"><button data-vue="donjon" class="' + (arene ? '' : 'actif') + '">🐉 Équipement du Donjon</button><button data-vue="arene" class="' + (arene ? 'actif' : '') + '">🏟 Set d\'arène ' + honneurHtml(honneurDe(h)) + '</button></div>';
   // en Arène : seulement le set d'arène (l'équipement du Donjon reste au Donjon)
   const eqPorte = arene ? avecRole(Object.fromEntries(Object.entries(eqA).filter(([, q]) => q >= 2)), role) : eq;
   const ensA = arene ? [4, 3, 2].filter(s => Object.values(eqPorte).some(x => x === s)).map(s => {   // bonus de set du set d'arène (4 et 8 pièces de même qualité)
@@ -1388,7 +1533,7 @@ function panneauEquip(h) {
     + '<div class="stat" title="Moins de dégâts reçus des autres joueurs, en Arène"><span>Résilience</span><b class="bonus-piece">-' + (Math.round(resil * 10000) / 100).toString().replace('.', ',') + ' %</b></div>'
     + totauxBonus(c, eqPorte)
     + (nA ? ensA : '<div class="setbloc"><div class="gris">Pas encore de pièce d\'arène : en Arène, on ne porte que le set d\'arène (l\'équipement du Donjon reste au Donjon). Les points d\'honneur se gagnent en Arène (!arene).</div></div>');
-  return '<div class="equipement"><h3>🎒 Équipement</h3>' + vues
+  return '<div class="equipement">'
     + '<div class="onglets-eq">' + onglets.map(k => { const [kc, kr] = k.split('/'); return '<button data-eq="' + k + '" class="' + (k === classeEquip ? 'actif' : '') + '" style="--c:' + COULEURS_CLASSES[kc] + '">' + CLASSES[kc][0] + ' ' + CLASSES[kc][1] + ' · ' + ICONES_ROLES[kr] + ' ' + NOMS_ROLES[kr] + (nbPieces(tout[k]) ? ' <small>' + nbPieces(tout[k]) + '/16</small>' : '') + '</button>'; }).join('') + '</div>'
     + '<div class="perso" style="--cl:' + col + '">'
     + '<div class="colg">' + col_('g') + '</div>'
@@ -1403,48 +1548,72 @@ function panneauEquip(h) {
     + '<div class="gris petit">' + (arene ? 'Le set d\'arène s\'achète avec les points d\'honneur : c\'est le seul équipement porté en Arène, et il ne sert pas au Donjon. Survole une pièce pour son détail, clique dessus pour le marchand de l\'Arène.'
       : 'Survole une pièce pour son détail, clique dessus pour l\'acheter chez le marchand. Chaque rôle a son propre équipement : il sert quand tu joues une spé de ce rôle, au Donjon (en Arène, c\'est le set d\'arène).') + '</div></div>';
 }
-function ouvrirFiche(login, garderClasse) {
-  const h = D.heros.find(x => x.login === login);
-  if (!h) return;
-  if (!garderClasse) { classeEquip = null; empChoisi = null; etatAchat = null; }
-  ficheOuverte = login;
+function ongletsFiche(h) {   // (bêta 1.14) Résumé, Donjon, Arène
+  const actif = ongletFiche === 'resume' ? 'resume' : vueEquip;
+  return '<div class="onglets-fiche" role="tablist">' + [['resume', '📜 Résumé'], ['donjon', '🐉 Donjon'], ['arene', '🏟 Arène']].map(([k, t]) =>
+    '<button type="button" role="tab" aria-selected="' + (k === actif) + '" data-fonglet="' + k + '" class="' + (k === actif ? 'actif' : '') + '">' + t + '</button>').join('') + '</div>';
+}
+function htmlFiche(h, dansPage) {
   const I = infos(h);
-  const F = document.getElementById('fiche');
   const badges = I.niveaux.filter(x => x[1] >= NIV_MAX).map(x => (CLASSES[x[0]] || ['🏅'])[0]).join(' ');
-  F.innerHTML = '<button class="fermer" aria-label="Fermer">×</button>' +
+  return (dansPage ? '' : '<button class="fermer" aria-label="Fermer">×</button>') +
     '<h2>' + echap(h.nom) + badgeTitre(I) + '</h2>' +
     '<div class="resume">' + (I.meilleur ? 'Meilleure classe : ' + (CLASSES[I.meilleur[0]] || [I.meilleur[0]]).join(' ') + ' · ' + I.total + ' niveaux cumulés' : 'Pas encore de classe jouée') + '</div>' +
     '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire' + ((h.bataille || 0) > 1 ? 's' : '') + (h.coteBatMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.coteBat || 1500)[2] + '">' + (h.coteBat || 1500) + '</b>' : '') + '</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu' + ((h.donjon || 0) > 1 ? 's' : '') + '</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire' + ((h.arene || 0) > 1 ? 's' : '') + (h.coteMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.cote || 1500)[2] + '">' + (h.cote || 1500) + '</b>' : '') + '</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span><span>' + honneurHtml(honneurDe(h)) + ' honneur</span></div>' +
-    panneauEquip(h) +
-    '<div class="grille">' + Object.entries(CLASSES).map(([k, v]) => {
+    ongletsFiche(h) +
+    (ongletFiche !== 'resume' ? (panneauEquip(h) || '<div class="vide">Pas encore d\'équipement : ' + echap(h.nom) + ' n\'a joué aucune classe au Donjon ni en Arène.</div>') : '<div class="grille">' + Object.entries(CLASSES).map(([k, v]) => {
       const xp = (h.classes || {})[k] || 0, n = niveau(xp), dans = xp - xpPourNiveau(n), besoin = xpPourNiveau(n + 1) - xpPourNiveau(n), reste = besoin - dans;
       return '<div class="classe ' + (xp ? '' : 'jamais') + '"><div class="tete"><span>' + v[0] + ' ' + v[1] + '</span><span class="niv">' + n + '</span></div>' +
         '<div class="barre"><i style="width:' + (n >= NIV_MAX ? 100 : Math.round(dans / besoin * 100)) + '%"></i></div>' +
         (xp ? lignePalier(n) + ' <small>' + (n >= NIV_MAX ? 'niveau max !' : reste + ' XP avant le niveau ' + (n + 1)) + '</small>' : '<small>Jamais jouée</small>') + '</div>';
     }).join('') + '</div>' +
-    (badges ? '<div class="badges">Médailles niveau 100 : ' + badges + '</div>' : '') + historiqueSaisons(h.login);
-  document.getElementById('fondFiche').classList.add('ouvert');
+    (badges ? '<div class="badges">Médailles niveau 100 : ' + badges + '</div>' : '') + historiqueSaisons(h.login)
+    + (dansPage ? '<p class="deco-bas"><button data-twitch="out">Se déconnecter de Twitch</button></p>' : ''));
+}
+function ouvrirFiche(login, garderClasse) {
+  const h = D && D.heros.find(x => x.login === login);
+  if (!h) return;
+  if (!garderClasse) { classeEquip = null; empChoisi = null; etatAchat = null; ongletFiche = 'resume'; }
+  ficheOuverte = login;
+  const s = sessionTwitch(), fond = document.getElementById('fondFiche');
+  if (s && s.login === login) {   // ma fiche : dans la page, rubrique « Mes héros »
+    const venir = rubrique !== 'mesheros';
+    fond.classList.remove('ouvert');
+    if (venir) allerA('mesheros'); else afficher();
+    return;
+  }
+  document.getElementById('fiche').innerHTML = htmlFiche(h, false);
+  fond.classList.add('ouvert');
+}
+function fermerFiche() {
+  document.getElementById('fondFiche').classList.remove('ouvert');
+  const s = sessionTwitch(); ficheOuverte = rubrique === 'mesheros' && s ? s.login : null; empChoisi = null; etatAchat = null;
+  if (rubrique === 'mesheros') afficher();
 }
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('nav button');
-  if (b) { onglet = b.dataset.onglet; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('actif', x === b)); return afficher(); }
+  const b = e.target.closest('#menu button[data-rubrique]');
+  if (b) return allerA(b.dataset.rubrique);
+  const so = e.target.closest('#sousNav button[data-onglet]');
+  if (so) { onglet = so.dataset.onglet; majMenu(); return afficher(); }
+  const fo = e.target.closest('[data-fonglet]');
+  if (fo) { const k = fo.dataset.fonglet; if (k === 'resume') ongletFiche = 'resume'; else { ongletFiche = 'equip'; vueEquip = k; } empChoisi = null; etatAchat = null; confirmeOubli = null; return ouvrirFiche(ficheOuverte, true); }
   const cj = e.target.closest('[data-cote]');
   if (cj) { coteJeu = cj.dataset.cote; afficher(); return; }
   const sv = e.target.closest('[data-saison]');
-  if (sv && !sv.disabled) { saisonVue = +sv.dataset.saison; afficher(); if (sv.classList.contains('mois')) window.scrollTo({ top: document.querySelector('nav').offsetTop - 10, behavior: 'smooth' }); return; }
+  if (sv && !sv.disabled) { saisonVue = +sv.dataset.saison; afficher(); if (sv.classList.contains('mois')) window.scrollTo({ top: document.getElementById('contenu').offsetTop - 150, behavior: 'smooth' }); return; }
   const c = e.target.closest('[data-classe]');
   if (c) { classeChoisie = c.dataset.classe; return afficher(); }
   const gs = e.target.closest('[data-grimspe]');
   if (gs) { grimoireSpe = gs.dataset.grimspe; return afficher(); }
   const bv = e.target.closest('[data-vue]');
-  if (bv) { vueEquip = bv.dataset.vue; empChoisi = null; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
+  if (bv) { vueEquip = bv.dataset.vue; ongletFiche = 'equip'; empChoisi = null; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
   const be = e.target.closest('[data-eq]');
   if (be) { classeEquip = be.dataset.eq; empChoisi = null; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
   const tw = e.target.closest('[data-twitch]');
   if (tw) return tw.dataset.twitch === 'in' ? seConnecterTwitch() : seDeconnecterTwitch();
   const mf = e.target.closest('[data-mafiche]');
-  if (mf) { e.preventDefault(); const s = sessionTwitch(); if (!s) return; if (!D.heros.some(x => x.login === s.login)) return alert('Pas encore de héros pour ' + s.login + ' : joue une partie en live !'); return ouvrirFiche(s.login); }
+  if (mf) { e.preventDefault(); document.getElementById('fondFiche').classList.remove('ouvert'); return allerA('mesheros'); }
   const ba = e.target.closest('[data-achat]');
   if (ba) return envoyerAchat(+ba.dataset.achat);
   const cp = e.target.closest('[data-copie]');
@@ -1460,10 +1629,10 @@ document.addEventListener('click', e => {
   if (sl && ficheOuverte) { empChoisi = empChoisi === sl.dataset.emp ? null : sl.dataset.emp; etatAchat = null; return ouvrirFiche(ficheOuverte, true); }
   const l = e.target.closest('[data-login]');
   if (l) return ouvrirFiche(l.dataset.login);
-  if (e.target.id === 'fondFiche' || e.target.closest('.fermer')) document.getElementById('fondFiche').classList.remove('ouvert');
+  if (e.target.id === 'fondFiche' || e.target.closest('.fermer')) fermerFiche();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.getElementById('fondFiche').classList.remove('ouvert');
+  if (e.key === 'Escape' && document.getElementById('fondFiche').classList.contains('ouvert')) fermerFiche();
   if (e.key === 'Enter' && e.target.matches && e.target.matches('.banniere[data-login]')) ouvrirFiche(e.target.dataset.login);   // les bannières du podium au clavier
 });
 document.getElementById('recherche').addEventListener('input', afficher);
@@ -1502,7 +1671,7 @@ async function charger() {
     afficher();
     afficherExploits();
     afficherCompte();
-    if (!premier && ficheOuverte) ouvrirFiche(ficheOuverte, true);   // la fiche ouverte (et la boutique) se met à jour aussi
+    if (!premier && ficheOuverte && document.getElementById('fondFiche').classList.contains('ouvert')) ouvrirFiche(ficheOuverte, true);   // la fiche ouverte (et la boutique) se met à jour aussi
     if (window.__retourTwitch) { window.__retourTwitch = false; const s = sessionTwitch(); if (s && D.heros.some(x => x.login === s.login)) ouvrirFiche(s.login); }
   } catch (e) {
     document.getElementById('maj').textContent = 'Le classement arrive bientôt : il se remplit pendant les lives !';
@@ -1550,7 +1719,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   };
   function montrer() {
     const q = champ.value.trim(), f = sansAccent(q);
-    if (!f || !D) { boite.hidden = true; return; }
+    if (!f || !D || rubrique !== 'classements') { boite.hidden = true; return; }   // (bêta 1.14) dans le Grimoire, on cherche un sort
     const L = (D.heros || []).filter(h => sansAccent(h.nom).includes(f) || sansAccent(h.login || '').includes(f))
       .sort((a, b) => (sansAccent(b.nom).startsWith(f) - sansAccent(a.nom).startsWith(f)) || infos(b).total - infos(a).total).slice(0, 6);
     choix = -1;
@@ -1572,55 +1741,55 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   document.addEventListener('click', e => { if (!e.target.closest('.recherche-boite') || e.target.closest('.suggestions [data-login]')) boite.hidden = true; });
   // 🎬 bande-annonce : ouverte à la première visite, repliée ensuite ; l'iframe YouTube n'est créée qu'au clic sur l'image
   (() => {
-    const ID = 'iQ63ueQoKlI', bv = document.getElementById('btnVideo'), pv = document.getElementById('video'), cadre = document.getElementById('videoCadre');
-    if (!bv || !pv || !cadre) return;
+    const ID = 'iQ63ueQoKlI', cadre = document.getElementById('videoCadre');
+    if (!cadre) return;
     const affiche = cadre.innerHTML;
-    const vue = () => { try { return localStorage.getItem('taverneVideoVue') === '1'; } catch (e) { return false; } };
-    const noter = () => { try { localStorage.setItem('taverneVideoVue', '1'); } catch (e) {} };
     const brancher = () => { const b = document.getElementById('lireVideo'); if (b) b.addEventListener('click', () => {
-      cadre.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + ID + '?autoplay=1&rel=0" title="Bande-annonce de Taverne des Héros" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'; noter(); }); };
-    const ouvrir = (defiler) => { pv.hidden = false; bv.setAttribute('aria-expanded', 'true'); if (defiler) pv.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
-    const fermer = () => { pv.hidden = true; bv.setAttribute('aria-expanded', 'false'); cadre.innerHTML = affiche; brancher(); noter(); };   // remettre l'image coupe la vidéo
+      cadre.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + ID + '?autoplay=1&rel=0" title="Bande-annonce de Taverne des Héros" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'; }); };
+    window.__videoArret = () => { if (cadre.querySelector('iframe')) { cadre.innerHTML = affiche; brancher(); } };   // remettre l'image coupe la vidéo
     brancher();
-    bv.addEventListener('click', () => { if (pv.hidden) ouvrir(true); else { fermer(); bv.focus(); } });
-    document.getElementById('fermerVideo').addEventListener('click', () => { fermer(); bv.focus(); });
-    const vj = document.getElementById('versJouer'); if (vj) vj.addEventListener('click', e => { e.preventDefault(); const bj = document.getElementById('btnJouer'), pj = document.getElementById('jouer'); if (pj && pj.hidden && bj) bj.click(); else if (pj) pj.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-    if (!vue() && !location.hash.includes('access_token')) ouvrir(false);   // première visite : la bande-annonce est déjà là, sans faire défiler la page
+    const vj = document.getElementById('versJouer'); if (vj) vj.addEventListener('click', e => { e.preventDefault(); const pj = document.getElementById('jouer'); if (pj) pj.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
-  // 🗡 annonce du maître d'armes : mène à la fiche du visiteur, vue Arène ; disparaît une fois vue
-  (() => {
-    const b = document.getElementById('annonceMaitre'); if (!b) return;
-    try { if (localStorage.getItem('taverneMaitreVu') === '1') return; } catch (e) {}
-    b.innerHTML = '<span class="titre">🗡 Nouveau : le maître d\'armes</span> dépense ton honneur en entraînements d\'Arène, dans ta fiche. <span class="voir">Voir ›</span>';
-    b.hidden = false;
-    b.addEventListener('click', () => {
-      const s = sessionTwitch(), h = s && D && D.heros && D.heros.find(x => x.login === s.login);
-      if (h) { try { localStorage.setItem('taverneMaitreVu', '1'); } catch (e) {}   // vue pour de bon seulement quand la fiche s'est ouverte
-        ouvrirFiche(h.login); vueEquip = 'arene'; ouvrirFiche(h.login, true); const m = document.querySelector('.boutique.maitre'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'center' }); b.hidden = true; return; }
-      b.innerHTML = '<span class="titre">🗡 Maître d\'armes</span> cherche ton pseudo ci-dessous, ouvre ta fiche, puis choisis la vue « Arène ».';
-      const r = document.getElementById('recherche'); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.focus({ preventScroll: true }); }
-    });
-  })();
-  // 🎮 « Comment jouer ? » : ouvre / ferme l'encadré des commandes
-  const bj = document.getElementById('btnJouer'), pj = document.getElementById('jouer');
-  if (bj && pj) bj.addEventListener('click', () => {
-    pj.hidden = !pj.hidden; bj.setAttribute('aria-expanded', String(!pj.hidden));
-    if (!pj.hidden) pj.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
+  majMenu(); afficher();   // la rubrique de départ (Découvrir à la première visite)
 })();
 </script>
 <script>
-// 🗓 l'annonce de la saison du mois : chaque 1er du mois, l'Arène repart à zéro (honneur et set d'arène) et les cotes Bataille et Arène aussi ; le Donjon n'a pas de saison (v10.82)
+// 📣 (bêta 1.14) « Quoi de neuf » : une seule ligne qui fait défiler les nouveautés, la saison du mois et les derniers exploits
 (() => {
-  const b = document.getElementById('annonceSaison'); if (!b) return;
-  const d = new Date(), mois = d.toLocaleDateString('fr-FR', { month: 'long' }), de = (/^[aeiouyéè]/i.test(mois) ? 'd\'' : 'de ') + mois;
-  const reste = Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000));
-  // une seule ligne (ergonomie, v10.49) : le détail des règles est dans l'onglet Saison, juste en dessous
-  b.innerHTML = '<span class="titre">🗓 Saison ' + numSaison() + ' (' + mois + ')</span> ' +
-    (d.getDate() <= 7 ? 'a commencé\u00a0! Cotes Bataille et Arène remises à 1500.' : ': un champion pour la Bataille et l\'Arène, plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + '\u00a0!') +
-    ' <span class="voir">Voir ›</span>';
-  b.hidden = false;
-  b.addEventListener('click', () => { const o = document.querySelector('nav button[data-onglet="saison"]'); if (o) o.click(); const c = document.getElementById('contenu'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  const B = document.getElementById('quoiNeuf'); if (!B) return;
+  const T = B.querySelector('.qn');
+  const vu = k => { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } };
+  const noter = k => { try { localStorage.setItem(k, '1'); } catch (e) {} };
+  let i = 0, L = [];
+  function liste() {
+    const d = new Date(), mois = d.toLocaleDateString('fr-FR', { month: 'long' });
+    const reste = Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 86400000));
+    const A = [];
+    if (!vu('taverneArmurerieVu')) A.push({ html: '<span class="titre">🛡 Nouveau : l\'Armurerie</span> tous les sets de chaque spé, en images. <span class="voir">Voir ›</span>', aller: () => { noter('taverneArmurerieVu'); allerA('armurerie'); } });
+    if (!vu('taverneMaitreVu')) A.push({ html: '<span class="titre">🗡 Le maître d\'armes</span> dépense ton honneur en entraînements d\'Arène. <span class="voir">Voir ›</span>', aller: () => {
+      const s = sessionTwitch(), h = s && D && D.heros && D.heros.find(x => x.login === s.login);
+      if (h) noter('taverneMaitreVu');
+      ongletFiche = 'equip'; vueEquip = 'arene'; classeEquip = null; allerA('mesheros');
+      setTimeout(() => { const m = document.querySelector('.boutique.maitre'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
+    } });
+    A.push({ html: '<span class="titre">🗓 Saison ' + numSaison() + ' (' + mois + ')</span> ' + (d.getDate() <= 7 ? 'a commencé ! Cotes Bataille et Arène remises à 1500.' : 'un champion pour la Bataille et l\'Arène, plus que ' + reste + ' jour' + (reste > 1 ? 's' : '') + ' !') + ' <span class="voir">Voir ›</span>',
+      aller: () => { onglet = 'saison'; allerA('classements'); } });
+    ((D && D.exploits) || []).slice(0, 5).forEach(e => A.push({ html: '<span class="eclair">⚡</span> ' + echap(e.txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + ' <span class="quand">· ' + quand(e.t) + '</span>', aller: null }));
+    return A;
+  }
+  function montrer() {
+    L = liste(); if (!L.length) { B.hidden = true; return; }
+    i %= L.length; T.innerHTML = L[i].html; B.title = T.textContent; B.hidden = false;
+    B.classList.toggle('sans-lien', !L[i].aller);
+  }
+  B.addEventListener('click', () => { const x = L[i]; if (x && x.aller) { x.aller(); i = 0; montrer(); } });
+  window.__quoiNeuf = montrer;
+  montrer();
+  setInterval(() => {
+    if (B.matches(':hover')) return;   // on lit : on ne change pas
+    B.classList.add('cache');
+    setTimeout(() => { i = (i + 1) % Math.max(1, L.length); montrer(); B.classList.remove('cache'); }, 350);
+  }, 7000);
 })();
 </script>
 <!-- ======================== 🎄 NOËL (du 1er décembre au 6 janvier, ou selon CONFIG.NOEL du jeu) ========================
