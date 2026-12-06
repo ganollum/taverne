@@ -738,12 +738,12 @@
   <section class="video" id="video">
     <div class="video-tete"><h2>🎬 Le jeu en une minute</h2></div>
     <div class="video-cadre" id="videoCadre">
-      <button class="video-affiche" id="lireVideo" type="button" aria-label="Lire la bande-annonce de Taverne des Héros (1 min 04)">
-        <img src="https://i.ytimg.com/vi/iQ63ueQoKlI/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">
-        <span class="video-lecture" aria-hidden="true"></span><span class="video-duree" aria-hidden="true">1:04</span>
+      <button class="video-affiche" id="lireVideo" type="button" aria-label="Lire la bande-annonce de Taverne des Héros (1 min 09)">
+        <img src="https://i.ytimg.com/vi/1NYCP7Wf8AY/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">
+        <span class="video-lecture" aria-hidden="true"></span><span class="video-duree" aria-hidden="true">1:09</span>
       </button>
     </div>
-    <p class="video-pied">Ça te tente ? <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener" id="lienLiveVideo">Viens jouer en live</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/iQ63ueQoKlI" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
+    <p class="video-pied">Ça te tente ? <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener" id="lienLiveVideo">Viens jouer en live</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/1NYCP7Wf8AY" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
   </section>
   <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
   <section class="jouer" id="jouer">
@@ -1741,7 +1741,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   document.addEventListener('click', e => { if (!e.target.closest('.recherche-boite') || e.target.closest('.suggestions [data-login]')) boite.hidden = true; });
   // 🎬 bande-annonce : ouverte à la première visite, repliée ensuite ; l'iframe YouTube n'est créée qu'au clic sur l'image
   (() => {
-    const ID = 'iQ63ueQoKlI', cadre = document.getElementById('videoCadre');
+    const ID = '1NYCP7Wf8AY', cadre = document.getElementById('videoCadre');
     if (!cadre) return;
     const affiche = cadre.innerHTML;
     const brancher = () => { const b = document.getElementById('lireVideo'); if (b) b.addEventListener('click', () => {
