@@ -1851,6 +1851,37 @@ Object.assign(ICONES_DESSINEES, {
     ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-6, 18, 16, 0.2, 1.2); ctx.stroke();
     icGoutte(-24, 34, 0.42, '#9acd50'); icGoutte(10, 40, 0.36, '#c41f2b'); }
 });
+
+// ----- heroique -----
+// ===== Renforts du mode héroïque (bêta 1.52) =====
+Object.assign(ICONES_DESSINEES, {
+  'Jumeaux'() { icLueur(56, 'rgba(255,210,90,0.55)', 1);   // deux monstres liés
+    for (const [x, c] of [[-20, '#c8402a'], [20, '#e0902a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, -12, 15, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 18, 40); ctx.quadraticCurveTo(x - 18, 8, x, 8); ctx.quadraticCurveTo(x + 18, 8, x + 18, 40); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = '#ffe070'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(-5, 18, 9, 6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(6, 18, 9, 6, 0, 0, Math.PI * 2); ctx.stroke(); },
+  'Bombe'() { icLueur(56, 'rgba(255,120,30,0.6)', 1);   // elle explose au bout de trois tours
+    ctx.fillStyle = '#1e1e26'; ctx.beginPath(); ctx.arc(-2, 10, 30, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3a3a48'; ctx.fillRect(-10, -30, 16, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.ellipse(-14, -2, 8, 12, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c8a060'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-2, -30); ctx.quadraticCurveTo(6, -46, 22, -40); ctx.stroke();
+    ctx.shadowColor = '#ffb020'; ctx.shadowBlur = 14; ctx.fillStyle = '#ffe070'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? 5 : 12; ctx.lineTo(24 + Math.cos(a) * d, -40 + Math.sin(a) * d); } ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; },
+  'Incantation'() { icLueur(58, 'rgba(170,90,255,0.6)', 1);   // un gros sort en préparation
+    ctx.strokeStyle = '#c8a0ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#c8a0ff'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.save(); ctx.translate(Math.cos(a) * 33, Math.sin(a) * 33); ctx.rotate(a); ctx.fillRect(-2, -5, 4, 10); ctx.restore(); }
+    ctx.shadowColor = '#e0c0ff'; ctx.shadowBlur = 18; ctx.fillStyle = '#f0e0ff'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#8a40e0'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); },
+  'Bouclier runique'() { icLueur(58, 'rgba(90,180,255,0.6)', 1);   // insensible aux dégâts tant qu'il tient
+    ctx.fillStyle = '#1a3a6a'; ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(32, -28); ctx.lineTo(28, 14); ctx.quadraticCurveTo(16, 36, 0, 44); ctx.quadraticCurveTo(-16, 36, -28, 14); ctx.lineTo(-32, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowColor = '#bfe8ff'; ctx.shadowBlur = 12; ctx.strokeStyle = '#dff4ff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 24); ctx.moveTo(0, -24); ctx.lineTo(14, -10); ctx.lineTo(0, 2); ctx.moveTo(-12, 10); ctx.lineTo(12, 18); ctx.stroke(); ctx.shadowBlur = 0; },
+  'Marque'() { icLueur(56, 'rgba(255,60,60,0.55)', 1);   // la position visée sera frappée au tour suivant
+    ctx.strokeStyle = '#ff4a4a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -46); ctx.lineTo(0, -24); ctx.moveTo(0, 24); ctx.lineTo(0, 46); ctx.moveTo(-46, 0); ctx.lineTo(-24, 0); ctx.moveTo(24, 0); ctx.lineTo(46, 0); ctx.stroke();
+    ctx.fillStyle = '#ffd0d0'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill(); },
+  'Venin'() { icLueur(56, 'rgba(120,220,60,0.55)', 1);   // les doses s'empilent : à cinq, gros dégâts
+    ctx.fillStyle = '#e8ecd8'; ctx.beginPath(); ctx.moveTo(-26, -40); ctx.quadraticCurveTo(-6, -30, -8, 6); ctx.quadraticCurveTo(-18, -8, -30, -22); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(26, -40); ctx.quadraticCurveTo(6, -30, 8, 6); ctx.quadraticCurveTo(18, -8, 30, -22); ctx.closePath(); ctx.fill();
+    ctx.shadowColor = '#a0ff50'; ctx.shadowBlur = 10; ctx.fillStyle = '#7ad830'; for (const [x, y, s] of [[-8, 22, 1], [8, 30, 0.8], [0, 42, 0.6]]) { ctx.beginPath(); ctx.moveTo(x, y - 14 * s); ctx.quadraticCurveTo(x + 10 * s, y + 2 * s, x, y + 8 * s); ctx.quadraticCurveTo(x - 10 * s, y + 2 * s, x, y - 14 * s); ctx.fill(); } ctx.shadowBlur = 0; },
+  'Berserker'() { icLueur(58, 'rgba(255,50,30,0.6)', 1);   // sous 30 % de PV, il frappe deux fois
+    ctx.strokeStyle = '#d8dce6'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-30, 34); ctx.lineTo(22, -30); ctx.moveTo(30, 34); ctx.lineTo(-22, -30); ctx.stroke();
+    ctx.strokeStyle = '#7a4a26'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-34, 39); ctx.lineTo(-24, 27); ctx.moveTo(34, 39); ctx.lineTo(24, 27); ctx.stroke();
+    ctx.shadowColor = '#ff3a1a'; ctx.shadowBlur = 14; ctx.fillStyle = '#ff5030'; ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(14, -30, 8, -18); ctx.quadraticCurveTo(0, -24, -8, -18); ctx.quadraticCurveTo(-14, -30, 0, -46); ctx.fill(); ctx.shadowBlur = 0; }
+});
 // ICONES_SITE>>
   return { a: n => !!ICONES_DESSINEES[n], dessiner(cv, n) {
     const S = cv.width; ctx = cv.getContext('2d'); ctx.clearRect(0, 0, S, S);
@@ -2188,6 +2219,8 @@ const BONUS_SETS = {
     druide:    [['esq', 0.02], ['degsoins', 0.03]]
   };
 const RARETES = [null, ['Commun', '#b4b4b4'], ['Inhabituel', '#1eff00'], ['Rare', '#3d8eff'], ['Épique', '#b354ff'], ['Légendaire', '#ff8000']];   // comme WoW
+// 💗 bijoux héroïques (bêta 1.55) : rang I à IV, au-dessus du légendaire
+const HERO_MULT = [1, 1.25, 1.5, 1.75, 2], HERO_RANGS = ['', 'I', 'II', 'III', 'IV'], COULEUR_HERO = '#ff5aa8';
 const FACTEUR_SET = [0, 0, 1, 1.5, 2, 3], SEUILS_SET = [4, 8], PUISSANCE_SET = [0, 0, 1, 2, 3, 5], BONUS_PAR_POINT = 0.0025;
 const NOMS_STATS = { crit: 'critique', esq: 'esquive', reduc: 'réduction des dégâts', hate: 'hâte', pv: 'PV', degats: 'dégâts', soins: 'soins', degsoins: 'dégâts et soins' };
 const COULEURS_CLASSES = { guerrier: '#c79c6e', paladin: '#f58cba', chasseur: '#abd473', voleur: '#fff569', pretre: '#ffffff', dk: '#4fa3ff', chaman: '#0070de', mage: '#69ccf0', demoniste: '#9482c9', druide: '#ff7d0a' };
@@ -2279,17 +2312,17 @@ function lignesSet(classe, set, n, role, arene) {
                                  mainGauche: { cle: 'parade', chance: 0.10, txt: 'Parade : 10 % de chances d\'annuler un coup reçu' } };
   const pct = v => (Math.round(v * 1000) / 10).toString().replace('.', ',') + ' %';
   // le bonus d'une pièce : { stat, val } ou { proc, chance } ; et son texte (« +1,2 % critique »)
-  function bonusPiece(classe, emp, q, role) {
-    const F = FACTEUR_QUALITE[q] || 0;
+  function bonusPiece(classe, emp, q, role, rang) {
+    const F = rang ? FACTEUR_QUALITE[5] * (HERO_MULT[rang] || 1) : FACTEUR_QUALITE[q] || 0;   // (bijou héroïque : un légendaire multiplié par son rang)
     if (!F) return null;
-    if (TALISMANS[emp]) { const T = TALISMANS[emp]; return { proc: emp === 'bijou1' ? 'puissance' : 'protection', chance: Math.min(T.max, T.chance * F) }; }
+    if (TALISMANS[emp]) { const T = TALISMANS[emp]; return { proc: emp === 'bijou1' ? 'puissance' : 'protection', chance: Math.min(rang ? 0.34 : T.max, T.chance * F) }; }
     const R = role && BONUS_EMP_ROLE[role];
     const typeMG = MAIN_GAUCHE_CLASSE[classe] || 'orbe';
     const B = emp === 'mainGauche' ? ((R && MAIN_GAUCHE_ROLE[role]) || (role === 'dps' && MAIN_GAUCHE_DPS[typeMG]) || BONUS_MAIN_GAUCHE[typeMG]) : R ? R[emp] : BONUS_EMP[emp];
     return B ? { stat: B[0], val: B[1] * F } : null;
   }
-  function decrirePiece(classe, emp, q, role) {
-    const b = bonusPiece(classe, emp, q, role);
+  function decrirePiece(classe, emp, q, role, rang) {
+    const b = bonusPiece(classe, emp, q, role, rang);
     if (!b) return 'Tenue de départ : aucun bonus';
     let txt = b.proc === 'puissance' ? 'Éclat : ' + pct(b.chance) + ' de chances qu\'un sort de dégâts ou de soin soit 60 % plus fort que la normale'
             : b.proc === 'protection' ? 'Protection : ' + pct(b.chance) + ' de chances de réduire de moitié un coup reçu'
@@ -2303,7 +2336,7 @@ function lignesSet(classe, set, n, role, arene) {
     const T = { pv: 0, reduc: 0, crit: 0, esq: 0, hate: 0, degsoins: 0, degats: 0, soins: 0, puissance: 0, protection: 0, echo: 0, parade: 0 };
     role = role || (eq && eq.role);
     for (const [emp] of EMPLACEMENTS) {
-      const q = (eq || {})[emp] || 1, b = bonusPiece(classe, emp, q, role);
+      const rang = (eq && eq.hero && eq.hero[emp]) || 0, q = rang ? 5 : (eq || {})[emp] || 1, b = bonusPiece(classe, emp, q, role, rang);
       if (b && b.stat) T[b.stat] += b.val;
       if (b && b.proc) T[b.proc] = Math.min(0.4, T[b.proc] + b.chance);
       if (q >= 5 && POUVOIRS_LEGENDAIRES[emp]) T[POUVOIRS_LEGENDAIRES[emp].cle] = POUVOIRS_LEGENDAIRES[emp].chance;
@@ -2340,6 +2373,12 @@ function lignesSet(classe, set, n, role, arene) {
 const EMPLACEMENTS = EMPL.map(e => [e[0], e[1]]);
 function caseEquip(classe, eq, [k, nom, icone]) {
   const s = eq[k] || 1, role = eq.role;   // rien = la pièce commune de la tenue de départ
+  const rangH = (eq.hero && eq.hero[k]) || 0;
+  if (rangH) {   // 💗 bijou héroïque : sa propre couleur, son rang et son bonus
+    const nh = nom + ' héroïque ' + HERO_RANGS[rangH], ch = COULEUR_HERO;
+    const bulleH = '<div class="bulle"><div class="nomp" style="color:' + ch + '">' + nh + '</div><div>Héroïque · rang ' + HERO_RANGS[rangH] + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' ' + (NOMS_ROLES[role] || '') + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, 5, role, rangH)) + '</div><div class="gris">Donné par le boss final d\'une instance héroïque. Compte comme une pièce légendaire pour les bonus de set. Sans effet en Arène.</div></div>';
+    return '<div class="slot' + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + ch + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + ch + '">' + nh + '</b><small>Bijou héroïque</small></span>' + bulleH + '</div>';
+  }
   const [rar, col] = RARETES[s], nset = SETS[classe][s - 1], n = Object.values(eq).filter(x => x === s).length;
   const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' ' + (NOMS_ROLES[role] || '') + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, s, role)) + '</div>'
     + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n, role) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
@@ -2570,6 +2609,7 @@ function panneauEquip(h) {
   if (classeEquip && !classeEquip.includes('/')) classeEquip = classeEquip + '/' + roleDefaut(h, classeEquip);
   if (!onglets.includes(classeEquip)) classeEquip = onglets.reduce((a, k) => puissance(tout[k]) > puissance(tout[a]) || (puissance(tout[k]) === puissance(tout[a]) && xpC(k.split('/')[0]) > xpC(a.split('/')[0])) ? k : a);
   const [c, role] = classeEquip.split('/'), eq = avecRole(Object.assign({}, tout[classeEquip] || {}), role), col = COULEURS_CLASSES[c], P = puissance(eq);
+  try { Object.defineProperty(eq, 'hero', { value: Object.assign({}, (h.bijouxHero || {})[classeEquip] || {}), enumerable: false, configurable: true }); } catch (e) {}   // 💗 rangs des bijoux héroïques
   const niv = niveau((h.classes || {})[c] || 0);
   // sets portés (du meilleur au moins bon) avec leurs bonus 4 et 8 pièces
   const ens = [5, 4, 3, 2].filter(s => Object.values(eq).some(x => x === s)).map(s => {
