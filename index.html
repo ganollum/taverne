@@ -707,7 +707,12 @@
   .arm-n { font: 700 14.5px "Cinzel", Georgia, serif; color: var(--q); line-height: 1.2; margin-bottom: 3px; }
   .arm-bonus .inactif, .arm-bonus .actif { color: #e8dcc0; opacity: 1; }
   .arm-ou { margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); color: var(--doux); font-size: 12px; }
-  @media (max-width: 900px) { .arm-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .arm-grille.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .arm-mystere .arm-img { display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 42%, #4a0a14, #12050a 72%); }
+  .arm-mystere .arm-img span { font: 700 clamp(72px, 9vw, 130px) "Cinzel", Georgia, serif; color: #e0182c; text-shadow: 0 0 18px rgba(224,24,44,0.75), 0 0 42px rgba(224,24,44,0.35); animation: arm-pulse 3s ease-in-out infinite; }
+  @keyframes arm-pulse { 50% { text-shadow: 0 0 26px rgba(224,24,44,0.95), 0 0 60px rgba(224,24,44,0.5); } }
+  @media (prefers-reduced-motion: reduce) { .arm-mystere .arm-img span { animation: none; } }
+  @media (max-width: 900px) { .arm-grille, .arm-grille.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* téléphone : le menu reste collé en bas de l'écran */
   @media (max-width: 640px) {
     nav#menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; margin: 0; padding: 5px 2px calc(6px + env(safe-area-inset-bottom)); gap: 0; flex-wrap: nowrap;
@@ -1920,11 +1925,15 @@ function afficherArmurerie(C) {
   let h = intro + '<div class="select-classe dix">' + Object.entries(CLASSES).map(([k, v]) =>
       '<button data-classe="' + k + '" class="' + (k === classeChoisie ? 'actif' : '') + '">' + v[0] + ' ' + v[1] + '</button>').join('') + '</div>' +
     '<div class="select-classe">' + specs.map(x => '<button data-grimspe="' + x.classe + '/' + x.spe + '" class="' + (x === sp ? 'actif' : '') + '">' + echap(x.nomSpe) + ' <small>' + (ROLES_GRIMOIRE[x.role] || '') + '</small></button>').join('') + '</div>';
-  h += '<h3 class="arm-titre">🐉 Sets du Donjon <small>' + nomSpe + ' · bonus à 4 et 8 pièces de la même qualité</small></h3><div class="arm-grille">';
+  h += '<h3 class="arm-titre">🐉 Sets du Donjon <small>' + nomSpe + ' · bonus à 4 et 8 pièces de la même qualité</small></h3><div class="arm-grille six">';
   for (let q = 1; q <= 5; q++) {
     const prix = q >= 2 && q <= 4 ? ' Marchand : ' + prixMarchand(q) + ' po la pièce.' : '';
     h += carteSet(cle + '_d' + q, q, SETS[c][q - 1], q > 1 ? '<span class="arm-bonus">' + lignesSet(c, q, 16, role) + '</span>' : '<span class="arm-bonus"><span>Aucun bonus</span></span>', OU_SETS[q] + prix);
   }
+  // 🟥 (bêta 1.69) la Relique : une fiche mystère, tout reste à découvrir
+  h += '<figure class="arm-carte arm-mystere" style="--q:#e0182c"><div class="arm-img" aria-hidden="true"><span>?</span></div>' +
+    '<figcaption><span class="arm-q">Relique</span><span class="arm-n">??</span><span class="arm-bonus"><div class="inactif">(4) Ensemble : ??</div><div class="inactif">(8) Ensemble : ??</div></span>' +
+    '<span class="arm-ou">Butin : ?? À partir de 4 pièces portées, le héros prend l\'allure Relique ; avant, il garde l\'allure légendaire.</span></figcaption></figure>';
   h += '</div><h3 class="arm-titre">🏟 Sets d\'arène <small>achetés en points d\'honneur, portés seulement en Arène, remis à zéro le 1er du mois</small></h3><div class="arm-grille">';
   for (let q = 2; q <= 4; q++)
     h += carteSet(cle + '_a' + q, q, SETS_ARENE[q], '<span class="arm-bonus">' + lignesSet(c, q, 16, role, true) + '</span>',
@@ -2218,7 +2227,7 @@ const BONUS_SETS = {
     demoniste: [['pv', 0.03], ['degats', 0.03]],
     druide:    [['esq', 0.02], ['degsoins', 0.03]]
   };
-const RARETES = [null, ['Commun', '#b4b4b4'], ['Inhabituel', '#1eff00'], ['Rare', '#3d8eff'], ['Épique', '#b354ff'], ['Légendaire', '#ff8000']];   // comme WoW
+const RARETES = [null, ['Commun', '#b4b4b4'], ['Inhabituel', '#1eff00'], ['Rare', '#3d8eff'], ['Épique', '#b354ff'], ['Légendaire', '#ff8000'], ['Relique', '#e0182c']];   // comme WoW
 // 💗 bijoux héroïques (bêta 1.55) : rang I à IV, au-dessus du légendaire
 const HERO_MULT = [1, 1.25, 1.5, 1.75, 2], HERO_RANGS = ['', 'I', 'II', 'III', 'IV'], COULEUR_HERO = '#ff5aa8';
 const FACTEUR_SET = [0, 0, 1, 1.5, 2, 3], SEUILS_SET = [4, 8], PUISSANCE_SET = [0, 0, 1, 2, 3, 5], BONUS_PAR_POINT = 0.0025;
