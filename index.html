@@ -701,7 +701,13 @@
   .arm-carte { margin: 0; display: flex; flex-direction: column; border: 2px solid var(--q); border-radius: 10px; overflow: hidden; background: rgba(10,6,3,0.6);
     box-shadow: 0 0 14px color-mix(in srgb, var(--q) 25%, transparent); }
   .arm-img { aspect-ratio: 300 / 360; background: radial-gradient(ellipse at 50% 40%, #3a3348, #17121c); }
-  .arm-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .arm-img img { width: 100%; height: 100%; display: block; object-fit: cover; cursor: zoom-in; }
+  /* (bêta 1.69) cliquer sur l'image d'un set l'ouvre en grand */
+  .arm-zoom { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(8,5,10,0.86); cursor: zoom-out; padding: 20px; }
+  .arm-zoom[hidden] { display: none; }
+  .arm-zoom img { max-width: min(92vw, 600px); max-height: 82vh; width: auto; height: auto; border: 3px solid var(--q, #b4b4b4); border-radius: 12px; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
+  .arm-zoom p { margin: 0; font: 700 18px "Cinzel", Georgia, serif; color: var(--q, #e8dcc0); text-align: center; }
+  .arm-zoom small { font: 500 13px Inter, sans-serif; color: #b8a888; }
   .arm-carte figcaption { padding: 8px 10px 10px; font-size: 12.5px; line-height: 1.4; color: #e8dcc0; display: flex; flex-direction: column; gap: 3px; flex: 1; }
   .arm-q { font-weight: 700; font-size: 12px; color: var(--q); }
   .arm-n { font: 700 14.5px "Cinzel", Georgia, serif; color: var(--q); line-height: 1.2; margin-bottom: 3px; }
@@ -1913,7 +1919,7 @@ const OU_SETS = [null, 'Tenue de départ, portée sans équipement.',
   'Butin : Forge des Braises seulement (boss 12 %, monstres 2 %). Ne s\'achète pas.'];
 function carteSet(img, q, nom, bonus, ou) {
   const [rar, col] = RARETES[q];
-  return '<figure class="arm-carte" style="--q:' + col + '"><div class="arm-img"><img src="sets/' + img + '.jpg" alt="' + echap(nom) + '" width="300" height="360" loading="lazy" onerror="this.remove()"></div>' +
+  return '<figure class="arm-carte" style="--q:' + col + '"><div class="arm-img"><img src="sets/' + img + '.jpg" alt="' + echap(nom) + '" title="Voir en grand" width="300" height="360" loading="lazy" onerror="this.remove()"></div>' +
     '<figcaption><span class="arm-q">' + rar + '</span><span class="arm-n">' + echap(nom) + '</span>' + bonus + '<span class="arm-ou">' + ou + '</span></figcaption></figure>';
 }
 function afficherArmurerie(C) {
@@ -2291,7 +2297,7 @@ function lignesSet(classe, set, n, role, arene) {
 // <<BONUS_PIECES (copié automatiquement depuis classes.js à chaque construction : ne pas modifier ici)
   // ⚔ LES BONUS PROPRES À CHAQUE PIÈCE (comme dans WoW, chaque emplacement a son rôle). Valeur de base ×1 (Inhabituel),
   // ×2 (Rare), ×3 (Épique), ×4,2 (Légendaire ; ×5 avant la v10.93). Le Commun (tenue de départ) ne donne rien.
-  const FACTEUR_QUALITE = [0, 0, 1, 2, 3, 4.2];
+  const FACTEUR_QUALITE = [0, 0, 1, 2, 3, 4.2, 4.41];   // (bêta 1.69) 6 = Relique : 5 % de plus que le légendaire (avant : une pièce Relique ne donnait aucun bonus)
   const NOMS_BONUS = { degsoins: 'dégâts et soins', degats: 'dégâts', soins: 'soins', pv: 'PV', reduc: 'réduction des dégâts', crit: 'critique', esq: 'esquive', hate: 'hâte' };
   const BONUS_EMP = {
     arme: ['degsoins', 0.02], tete: ['pv', 0.01], torse: ['pv', 0.015], jambes: ['pv', 0.01], taille: ['pv', 0.006],
@@ -3271,6 +3277,22 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(tout); else tout();   // (la taille de l'enseigne dépend de la police du titre)
   setTimeout(tout, 2700);   // l'enseigne a fini de se balancer
   if (calme) setInterval(() => rendu(performance.now(), true), 1000);
+})();
+
+// 🔍 (bêta 1.69) Armurerie : un clic sur l'image d'un set l'ouvre en grand ; un clic n'importe où (ou Échap) la referme
+(() => {
+  const z = document.createElement('div'); z.className = 'arm-zoom'; z.hidden = true; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Image du set en grand');
+  z.innerHTML = '<img alt=""><p></p><small>Clique n\'importe où pour fermer</small>';
+  document.body.appendChild(z);
+  const fermer = () => { z.hidden = true; };
+  document.addEventListener('click', ev => {
+    const im = ev.target.closest && ev.target.closest('.arm-img img');
+    if (im) { const f = im.closest('.arm-carte'), q = f ? getComputedStyle(f).getPropertyValue('--q') : '';
+      z.style.setProperty('--q', q || '#b4b4b4'); z.querySelector('img').src = im.currentSrc || im.src; z.querySelector('img').alt = im.alt;
+      z.querySelector('p').textContent = im.alt; z.hidden = false; return; }
+    if (!z.hidden && z.contains(ev.target)) fermer();
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermer(); });
 })();
 </script>
 </body>
