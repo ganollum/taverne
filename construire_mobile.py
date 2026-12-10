@@ -145,7 +145,7 @@ PATCH = r"""(function () {
         var reel = lireCtx();
         if (enCours || !reel || typeof W !== 'number' || !reel.canvas || !reel.canvas.isConnected) return o.apply(this, arguments);
         // galerie FIGÉE (choix de Julien) : toujours le même instant (pose stable), redessinée quand
-        // un choix change (classes prises, compteurs) et une fois par seconde par sécurité
+        // un choix change (classes prises, compteurs), plus 2 fois au tout début (le temps que tout soit chargé)
         var args = Array.prototype.slice.call(arguments);
         if (typeof args[4] === 'number') args[4] = 1000;
         var SG = lireS(), etat = SG ? [].concat(SG.joueurs || [], SG.inscrits || []).map(function (p) { return p && (p.login + ':' + p.classe); }).join('|') : '';
@@ -153,7 +153,7 @@ PATCH = r"""(function () {
         var now = performance.now(), w = Math.ceil(W + 2 * M), h = Math.ceil(H + 2 * M);
         if (!off) off = document.createElement('canvas');
         window.__tmGalerie.total++;
-        if (k !== cle || now - derniere > 1000) {
+        if (k !== cle || (now - derniere > 1500 && window.__tmGalerie.vraies < 3)) {   // + 2 essais au début (images pas encore chargées)
           window.__tmGalerie.vraies++; var debut = performance.now();
           if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
           var oc = off.getContext('2d');
@@ -237,6 +237,7 @@ PATCH = r"""(function () {
   if (!/[?&]gpu=0/.test(adr) && window.CanvasRenderingContext2D) (function () {
     var P = CanvasRenderingContext2D.prototype, lire = P.getImageData, dessiner = P.drawImage;
     var change = function (c) { if (c && c.__lu) c.__gen = (c.__gen || 0) + 1; };
+    var copies = [];
     P.getImageData = function () { var c = this.canvas; if (c) { c.__lu = true; c.__gen = (c.__gen || 0) + 1; } return lire.apply(this, arguments); };
     ['fillRect', 'clearRect', 'strokeRect', 'putImageData', 'fill', 'stroke', 'fillText', 'strokeText'].forEach(function (m) {
       var o = P[m]; if (!o) return;
@@ -247,7 +248,11 @@ PATCH = r"""(function () {
       if (src && src.__lu && src !== this.canvas && src.width * src.height >= 400000 && src.getContext) {
         var k = src.__copie;
         if (!k || k.__genSrc !== src.__gen || k.width !== src.width || k.height !== src.height) {
-          k = src.__copie = document.createElement('canvas');
+          if (!k) {   // au plus 4 copies : la plus ancienne est libérée (mémoire graphique limitée sur téléphone)
+            copies.push(src);
+            if (copies.length > 4) { var vieux = copies.shift(); if (vieux.__copie) { vieux.__copie.width = 0; vieux.__copie = null; } }
+          }
+          k = src.__copie = document.createElement('canvas'); k.__tmCopie = true;
           k.width = src.width; k.height = src.height;
           dessiner.call(k.getContext('2d'), src, 0, 0);
           k.__genSrc = src.__gen;
@@ -282,9 +287,13 @@ PATCH = r"""(function () {
     });
   });
   // 🧯 Toile perdue (mémoire graphique pleine sur téléphone) : on l'écrit en rouge à l'écran.
+  var enMemoireNormale = /[?&]cpu=1/.test(adr);
   if (window.HTMLCanvasElement) {
     var gc = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (type) {
+    HTMLCanvasElement.prototype.getContext = function (type, opts) {
+      // ?cpu=1 : une toile HORS écran (image toute prête) est rangée en mémoire normale, pas graphique
+      if (enMemoireNormale && String(type) === '2d' && !this.isConnected && !this.__tmCopie && !opts)
+        return gc.call(this, type, { willReadFrequently: true });
       if (!this.__tmSurveille && String(type).indexOf('2d') === 0) {
         this.__tmSurveille = true; var c = this;
         c.addEventListener('contextlost', function () { noterErreur('toile perdue ' + c.width + '×' + c.height + (c.isConnected ? ' (ÉCRAN)' : ' (cache)')); });
@@ -486,7 +495,7 @@ function compteurImages() {
     const w = id ? document.querySelector('iframe[style*="block"]') : null;
     n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
     if (t - t0 >= 1000) {
-      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
       const P = w && w.contentWindow.__tmProf;
       if (P && P.images() > 0) {
