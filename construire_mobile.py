@@ -203,7 +203,7 @@ PATCH = r"""(function () {
       if (!b) { b = d.createElement('div'); b.id = 'tm-erreurs';
         b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100002;max-height:30vh;overflow:auto;padding:4px 8px;background:rgba(120,0,0,.85);color:#fff;font:12px monospace;white-space:pre-wrap';
         d.documentElement.appendChild(b); }
-      var h = new Date(), hh = ('0' + h.getMinutes()).slice(-2) + ':' + ('0' + h.getSeconds()).slice(-2);
+      var h = new Date(), hh = h.toTimeString().slice(0, 8);
       b.appendChild(d.createTextNode(hh + ' ' + (window === haut ? 'page' : 'jeu') + ' : ' + txt + '\n'));
       while (b.childNodes.length > 6) b.removeChild(b.firstChild);   // on garde les 6 DERNIERS messages
     } catch (e) {}
@@ -471,6 +471,7 @@ function lancerJeu() {
     .then(() => requestAnimationFrame(() => requestAnimationFrame(() => { $('tm-accueil').style.display = 'none'; })));
   ajuster(); addEventListener('resize', ajuster);
   zonesEnseignes();
+  crochetsMemoire();
   garderEcranAllume();
   if (/[?&]mesure=[12]/.test(location.search)) compteurImages();
   // Plein écran au toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
@@ -542,6 +543,44 @@ function compteurImages() {
   requestAnimationFrame(compter);
 }
 
+// 🧠 Un seul gros jeu à la fois (mémoire graphique du téléphone) : le Donjon reste toujours chargé
+// (la Taverne joue ses sons, la Bataille emprunte son dessin des personnages) ; l'Arène est chargée à la
+// Taverne (elle anime une partie du menu) et dans l'Arène ; la Bataille seulement quand on y joue.
+const VIDE = '<!DOCTYPE html><html><head></head><body></body></html>';
+function chargerJeu(id) {
+  const f = window.__tmCadres && window.__tmCadres[id];
+  if (!f || f.__tmCharge) return Promise.resolve();
+  f.__tmCharge = true;
+  return new Promise(ok => {
+    f.addEventListener('load', () => ok(), { once: true });
+    f.srcdoc = window.__tmPrep(window.__tmHTML[id]);
+  }).then(() => new Promise(ok => setTimeout(ok, 200)));
+}
+function dechargerJeu(id) {
+  const f = window.__tmCadres && window.__tmCadres[id];
+  if (!f || id === 'donjon' || !f.__tmCharge) return;
+  f.__tmCharge = false; f.srcdoc = VIDE;
+}
+function crochetsMemoire() {
+  const menu = window.afficherMenu;
+  if (typeof menu === 'function') window.afficherMenu = function () {
+    const r = menu.apply(this, arguments);
+    if (!(window.JEU_ACTIF && window.JEU_ACTIF())) { dechargerJeu('bataille'); chargerJeu('arene'); }   // seulement si on est vraiment revenu au menu
+    return r;
+  };
+}
+async function ouvrirJeu(id) {
+  if (window.JEU_ACTIF && window.JEU_ACTIF()) return;
+  const f = window.__tmCadres && window.__tmCadres[id];
+  if (f && !f.__tmCharge) { msg('Ouverture…'); $('tm-accueil').style.display = 'flex'; }
+  if (id !== 'arene') dechargerJeu('arene');
+  if (id !== 'bataille') dechargerJeu('bataille');
+  await chargerJeu(id);
+  $('tm-accueil').style.display = 'none';
+  TM.dire('!' + id);
+  try { window.basculer(id); } catch (e) { console.warn(e); }
+}
+
 // À la Taverne, toucher une enseigne lance ce jeu tout de suite (pas d'attente de vote en solo).
 // Zones invisibles posées sur les trois enseignes (mêmes positions que dans dessinerMenu).
 function zonesEnseignes() {
@@ -549,11 +588,7 @@ function zonesEnseignes() {
     const z = document.createElement('div');
     z.className = 'tm-zone';
     z.style.cssText = 'position:absolute;left:' + (100 + i * 590) + 'px;top:340px;width:540px;height:570px;z-index:9000;cursor:pointer;';
-    z.addEventListener('click', () => {
-      if (window.JEU_ACTIF && window.JEU_ACTIF()) return;
-      TM.dire('!' + id);
-      try { window.basculer(id); } catch (e) { console.warn(e); }
-    });
+    z.addEventListener('click', () => ouvrirJeu(id));
     document.body.appendChild(z);
     return z;
   });
@@ -768,8 +803,14 @@ def construire(source, cible, version, compacter=True):
     html = html[:i] + '<script type="text/plain" id="taverne-jeu">' + html[i + len('<script>'):]
 
     # d) chaque jeu (iframe) reçoit le même patch, avant son propre code
+    # d) chaque jeu (iframe) reçoit le même patch, avant son propre code.
+    #    Sur mobile, la Bataille n'est chargée qu'au moment où on y joue (mémoire graphique limitée) :
+    #    window.__tmPrep / __tmHTML / __tmCadres permettent à la page de (dé)charger un jeu à la demande.
     html = remplacer('f.srcdoc = HTML[id];',
-                     "f.srcdoc = HTML[id].replace('<head>', '<head><script>' + '" + patch_js + "' + '<\\/script>');", html)
+                     "window.__tmPrep = window.__tmPrep || (h => h.replace('<head>', '<head><script>' + '" + patch_js + "' + '<\\/script>'));"
+                     " f.__tmCharge = id !== 'bataille';"
+                     " f.srcdoc = f.__tmCharge ? window.__tmPrep(HTML[id]) : '<!DOCTYPE html><html><head></head><body></body></html>';", html)
+    html = remplacer('  cadres[id] = f;\n}\n', '  cadres[id] = f;\n}\nwindow.__tmHTML = HTML; window.__tmCadres = cadres;\n', html)
 
     # d2) en solo sur mobile, les bots arrivent au bout de 5 s (au lieu de 60 s)
     html = remplacer('const REMPLIR_SECONDES = 60;', 'const REMPLIR_SECONDES = 5;', html)
