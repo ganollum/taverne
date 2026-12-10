@@ -41,6 +41,7 @@ CLES_SYNCHRO = r"^(?!battleProfilsAvantReset$)(battle.+|bossVictoires|bataille_v
 # ---------------------------------------------------------------------------
 PATCH = r"""(function () {
   if (window.__taverneMobile) return; window.__taverneMobile = true;
+  var haut = window; try { if (window.top && window.top.document) haut = window.top; } catch (e) {}
   var P = 'taverneMobile:';
   var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, c = S.clear;
   var nb = Object.getOwnPropertyDescriptor(S, 'length').get;
@@ -76,9 +77,81 @@ PATCH = r"""(function () {
       return rAF(function boucle(t) {
         if (cache()) { setTimeout(function () { rAF(boucle); }, 300); return; }
         if (!garder(t)) { rAF(boucle); return; }
+        if (window.__tmNouvelleImage) window.__tmNouvelleImage(t);
         cb(t);
       });
     };
+  }
+
+  // 👆 TACTILE dans l'Arène et le Donjon : on « écoute » le dessin du jeu pour savoir, à chaque image,
+  // où sont les éléments touchables (classes, spés, !ok, sorts, vote d'instance, héroïque) et quelle
+  // commande ils envoient. Rien n'est ajouté à l'écran : ce sont les dessins du jeu qui deviennent touchables.
+  if (window !== haut) window.addEventListener('load', function () {
+    var G = function (n) { try { return (0, eval)(n); } catch (e) { return undefined; } };
+    var remplacer = function (n, f) { var o = G(n); if (typeof o !== 'function') return; window.__tmFn = f(o); try { (0, eval)(n + ' = window.__tmFn'); } catch (e) {} };
+    var zones = [], dernierT = -1, rr = null, ligne = null, rangee = null;
+    window.__tmZones = [];
+    var ctxVisible = function () { var c = G('ctx'); return c && c.canvas && c.canvas.isConnected ? c : null; };
+    var zone = function (x, y, w, h, cmd) {
+      var c = ctxVisible(); if (!c) return;
+      var m = c.getTransform(), x1 = m.a * x + m.c * y + m.e, y1 = m.b * x + m.d * y + m.f;
+      var x2 = m.a * (x + w) + m.c * (y + h) + m.e, y2 = m.b * (x + w) + m.d * (y + h) + m.f;
+      zones.push({ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), cmd: cmd });
+    };
+    window.__tmNouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; window.__tmZones = zones; zones = []; rangee = null; } };
+    var moi = function () { try { return haut.TM && haut.TM.login; } catch (e) { return null; } };
+    var joueurs = function () { var S = G('S'); return S ? [].concat(S.joueurs || [], S.inscrits || []) : []; };
+    remplacer('rrect', function (o) { return function (x, y, w, h, r) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
+    remplacer('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
+    remplacer('toucheUI', function (o) { return function (x, yc, txt) {
+      if (/^!([1-9]|1[0-2])$/.test(txt) && ligne) zone(ligne[0], ligne[1], ligne[2], ligne[3], txt);   // une ligne de sort
+      return o.apply(this, arguments); }; });
+    remplacer('texte', function (o) { return function (str, x, y) {
+      var r = o.apply(this, arguments);
+      if (typeof str !== 'string') return r;
+      var js = joueurs(), j = null;
+      for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom === str) { j = js[i]; break; }
+      if (j) rangee = j.login === moi() ? j : null;                            // la rangée du panneau qui est la mienne
+      else if (rangee && rr && rangee.classe) {                                // bouton de spé de MA rangée
+        var R = G('REGLES'), specs = R && R.CLASSES[rangee.classe] ? R.CLASSES[rangee.classe].specs : [];
+        for (var k = 0; k < specs.length; k++) if (specs[k].nom === str) { zone(rr[0], rr[1], rr[2], rr[3], '!spe ' + (k + 1)); break; }
+        if (str === '⏳ !ok') { var c = ctxVisible(); var w = c ? c.measureText(str).width : 60; zone(x - w - 30, y - 20, w + 60, 40, '!ok'); }
+      }
+      if (str === '!ok' && rr) zone(rr[0], rr[1], rr[2], rr[3], '!ok');        // la case « !ok » de « Comment choisir ? »
+      var v = /^!vote ([1-5])$/.exec(str);
+      var SV = G('S');
+      if (v && SV && SV.vote) zone(x - 128, 222, 256, 660, str);                                // une carte d'instance (Donjon)
+      if (str.indexOf('⚔ MODE HÉROÏQUE') === 0 && rr && SV && SV.vote) zone(rr[0], rr[1], rr[2], rr[3], '!hero');
+      return r; }; });
+    var cartes = function (o, grille) { return function (x0, y0, W, H) {
+      var r = o.apply(this, arguments);
+      var R = G('REGLES'); if (!R) return r;
+      var n = R.ORDRE.length;
+      if (grille || (arguments[6] !== true && H >= 360)) {
+        var cw = W / 5, top = y0 + 44, ch = (H - 44) / 2;
+        for (var i = 0; i < n; i++) zone(x0 + (i % 5) * cw + 5, top + Math.floor(i / 5) * ch + 4, cw - 10, ch - 8, '!classe ' + (i + 1));
+      } else {
+        var cw2 = W / n;
+        for (var k = 0; k < n; k++) zone(x0 + cw2 * k + 5, y0 + 34, cw2 - 10, H - 34, '!classe ' + (k + 1));
+      }
+      return r; }; };
+    remplacer('dessinerGrilleClasses', function (o) { return cartes(o, true); });
+    remplacer('dessinerGalerieClasses', function (o) { return function (x0, y0, W, H, cmd, compact) {
+      if (!compact && H >= 360) return o.apply(this, arguments);   // passe par dessinerGrilleClasses
+      return cartes(o, false).apply(this, arguments); }; });
+  });
+  // 🧪 Tests de fluidité (adresse) : ?leger=1 = le mode « ordinateur à la peine » du jeu dès le départ
+  // (contour et lumière des personnages coupés) ; ?leger=2 = en plus, aucune ombre floue (shadowBlur).
+  var leger = (/[?&]leger=([12])/.exec(adr) || [])[1];
+  if (leger) {
+    if (window !== haut) window.addEventListener('load', function () {
+      try { var Q = (0, eval)('QUALITE'); if (Q) { Q.contour = false; Q.lumiere = false; } } catch (e) {}
+    });
+    if (leger === '2' && window.CanvasRenderingContext2D) {
+      var dsb = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+      Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { configurable: true,
+        get: function () { return dsb.get.call(this); }, set: function () { dsb.set.call(this, 0); } });
+    }
   }
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
@@ -90,7 +163,6 @@ PATCH = r"""(function () {
   // Pas de vrai tchat Twitch dans la version mobile : un FAUX TCHAT LOCAL le remplace.
   // Les jeux s'y connectent comme à Twitch ; les boutons tactiles et les bots y écrivent
   // leurs commandes (window.top.__tmBus.dire), et chaque jeu les reçoit comme sur le stream.
-  var haut = window; try { if (window.top && window.top.document) haut = window.top; } catch (e) {}
   if (!haut.__tmBus) haut.__tmBus = { prises: [], dire: function (login, nom, msg, couleur) {
     var ligne = '@badges=;color=' + (couleur || '#8ab4f8') + ';display-name=' + nom + ' :' + login + '!' + login + '@' + login +
                 '.tmi.twitch.tv PRIVMSG #ganollum :' + msg + '\r\n';
@@ -119,6 +191,8 @@ ECRAN = r"""
   html { background: #1b1410; overflow: hidden; width: 100%; height: 100%; }
   /* Le jeu (1920 px) ne doit pas élargir la page du téléphone : il est « posé » en position fixe. */
   body.tm-jeu { position: fixed; left: 0; top: 0; margin: 0; }
+  /* les touchers passent tous par la page (qui sait quoi toucher dans le jeu affiché) */
+  body.tm-jeu iframe { pointer-events: none !important; }
   #tm-accueil { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(ellipse at 50% 45%, #6b4a2e, #2b1b10 75%); font-family: Georgia, 'Times New Roman', serif; }
   #tm-parch { position: relative; box-sizing: border-box; width: min(82vw, 330px); padding: 44px 22px 52px; text-align: center;
@@ -248,7 +322,7 @@ function compteurImages() {
     const w = id ? document.querySelector('iframe[style*="block"]') : null;
     n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
     if (t - t0 >= 1000) {
-      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + ' • ' + (id || 'taverne');
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
     }
     (w ? w.contentWindow : window).requestAnimationFrame(compter);
@@ -270,6 +344,28 @@ function zonesEnseignes() {
     });
     document.body.appendChild(z);
     return z;
+  });
+  // dans un jeu : le toucher est cherché dans les zones que le jeu affiché vient de dessiner
+  document.addEventListener('click', ev => {
+    const id = window.JEU_ACTIF && window.JEU_ACTIF();
+    if (!id) return;
+    const f = [...document.querySelectorAll('iframe')].find(x => x.style.display === 'block');
+    if (!f) return;
+    const W = f.contentWindow, cv = W.document.querySelector('canvas');
+    if (!cv || !W.__tmZones) return;
+    const rf = f.getBoundingClientRect(), k = rf.width / f.offsetWidth;
+    const rc = cv.getBoundingClientRect();
+    const px = ((ev.clientX - rf.left) / k - rc.left) * cv.width / rc.width;
+    const py = ((ev.clientY - rf.top) / k - rc.top) * cv.height / rc.height;
+    const z = W.__tmZones;
+    for (let i = z.length - 1; i >= 0; i--) {
+      const a = z[i];
+      if (px >= a.x && px <= a.x + a.w && py >= a.y && py <= a.y + a.h) {
+        TM.dire(a.cmd);
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+        return;
+      }
+    }
   });
   setInterval(() => {
     const auMenu = !(window.JEU_ACTIF && window.JEU_ACTIF());
