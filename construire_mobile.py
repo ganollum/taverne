@@ -203,7 +203,9 @@ PATCH = r"""(function () {
       if (!b) { b = d.createElement('div'); b.id = 'tm-erreurs';
         b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100002;max-height:30vh;overflow:auto;padding:4px 8px;background:rgba(120,0,0,.85);color:#fff;font:12px monospace;white-space:pre-wrap';
         d.documentElement.appendChild(b); }
-      if (b.childNodes.length < 8) b.appendChild(d.createTextNode((window === haut ? 'page' : 'jeu') + ' : ' + txt + '\n'));
+      var h = new Date(), hh = ('0' + h.getMinutes()).slice(-2) + ':' + ('0' + h.getSeconds()).slice(-2);
+      b.appendChild(d.createTextNode(hh + ' ' + (window === haut ? 'page' : 'jeu') + ' : ' + txt + '\n'));
+      while (b.childNodes.length > 6) b.removeChild(b.firstChild);   // on garde les 6 DERNIERS messages
     } catch (e) {}
   };
   window.addEventListener('error', function (e) { noterErreur((e.message || 'erreur') + ' (ligne ' + (e.lineno || '?') + ')'); });
