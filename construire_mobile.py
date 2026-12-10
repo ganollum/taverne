@@ -243,7 +243,7 @@ PATCH = r"""(function () {
   // 🚀 Images relues (getImageData) : Chrome sur téléphone les sort de la puce graphique, et les recopier
   // à l'écran à chaque image coûte très cher (Donjon à 8 images/s). On en garde une COPIE NEUVE, qui reste
   // dans la puce graphique, refaite seulement si l'image d'origine change. (?gpu=0 pour comparer sans.)
-  if (!/[?&]gpu=0/.test(adr) && !/[?&]cpu=2/.test(adr) && window.CanvasRenderingContext2D) (function () {
+  if (!/[?&]gpu=0/.test(adr) && !/[?&]cpu=2/.test(adr) && !(window.__tmJeu === 'donjon' && L && g.call(L, P + '__donjonCpu') === '1' && !/[?&]cpu=0/.test(adr)) && window.CanvasRenderingContext2D) (function () {
     var P = CanvasRenderingContext2D.prototype, lire = P.getImageData, dessiner = P.drawImage;
     var change = function (c) { if (c && c.__lu) c.__gen = (c.__gen || 0) + 1; };
     var copies = [];
@@ -302,7 +302,11 @@ PATCH = r"""(function () {
   };
   // 🧯 Toile perdue (mémoire graphique pleine sur téléphone) : on l'écrit en rouge à l'écran.
   var enMemoireNormale = /[?&]cpu=1/.test(adr);
-  var toutProcesseur = /[?&]cpu=2/.test(adr);   // ?cpu=2 : TOUTES les toiles (écran compris) dessinées par le processeur
+  // Le Donjon fait planter le pilote graphique de certains téléphones (toiles perdues, écran qui clignote) :
+  // dès qu'une toile est perdue dans le Donjon, ce téléphone est mémorisé et le Donjon passe au processeur
+  // (?cpu=0 pour forcer la puce graphique, ?cpu=2 pour forcer le processeur partout).
+  var donjonCpuMemo = false; try { donjonCpuMemo = window.__tmJeu === 'donjon' && L && g.call(L, P + '__donjonCpu') === '1'; } catch (e) {}
+  var toutProcesseur = /[?&]cpu=2/.test(adr) || (donjonCpuMemo && !/[?&]cpu=0/.test(adr) && !/[?&]cpu=g/.test(adr));   // ?cpu=2 : TOUTES les toiles (écran compris) dessinées par le processeur
   if (window.HTMLCanvasElement) {
     var gc = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, opts) {
@@ -316,7 +320,16 @@ PATCH = r"""(function () {
       if (!this.__tmSurveille && String(type).indexOf('2d') === 0) {
         this.__tmSurveille = true; var c = this;
         (window.__tmToiles = window.__tmToiles || []).push(window.WeakRef ? new WeakRef(c) : { deref: function () { return c; } });
-        c.addEventListener('contextlost', function () { noterErreur('toile perdue ' + c.width + '×' + c.height + (c.isConnected ? ' (ÉCRAN)' : ' (cache)')); });
+        c.addEventListener('contextlost', function () {
+          noterErreur('toile perdue ' + c.width + '×' + c.height + (c.isConnected ? ' (ÉCRAN)' : ' (cache)'));
+          // Donjon en puce graphique qui perd ses toiles (vieux pilotes, ex. Adreno 618) : on mémorise ce téléphone
+          // et on relance le Donjon au processeur, une seule fois.
+          if (window.__tmJeu === 'donjon' && !toutProcesseur && !/[?&]cpu=0/.test(adr) && !window.__tmBascule) {
+            window.__tmBascule = true;
+            try { s.call(L, P + '__donjonCpu', '1'); } catch (e) {}
+            try { if (haut.__tmRelancerDonjon) setTimeout(function () { haut.__tmRelancerDonjon(); }, 50); } catch (e) {}
+          }
+        });
         c.addEventListener('contextrestored', function () { noterErreur('toile revenue ' + c.width + '×' + c.height); });
       }
       return gc.apply(this, arguments);
@@ -494,6 +507,7 @@ function lancerJeu() {
   source.remove();
   document.body.appendChild(sc);
   const prets = [...document.querySelectorAll('iframe')].map(f => new Promise(ok => {
+    if (f.__tmCharge === false) return ok();   // cadre vide (jeu chargé plus tard) : rien à attendre
     try { if (f.contentWindow.__taverneMobile && f.contentDocument.readyState === 'complete') return ok(); } catch (e) {}
     f.addEventListener('load', ok, { once: true });
   }));
@@ -558,7 +572,7 @@ function compteurImages() {
     const w = id ? document.querySelector('iframe[style*="block"]') : null;
     n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
     if (t - t0 >= 1000) {
-      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]cpu=2/.test(location.search) ? ' • cpu2' : '') + (/[?&]filtre=0/.test(location.search) ? ' • sans filtre' : '') + (/[?&]ombre=0/.test(location.search) ? ' • sans ombre' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]cpu=2/.test(location.search) ? ' • cpu2' : (/[?&]cpu=0/.test(location.search) ? ' • cpu0' : '')) + (window.__taverneBrut && window.__taverneBrut.get('__donjonCpu') === '1' ? ' • donjon:processeur' : '') + (/[?&]filtre=0/.test(location.search) ? ' • sans filtre' : '') + (/[?&]ombre=0/.test(location.search) ? ' • sans ombre' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
       try {
         let tn = 0, tmo = 0;
@@ -590,7 +604,7 @@ function chargerJeu(id) {
   f.__tmCharge = true;
   return new Promise(ok => {
     f.addEventListener('load', () => ok(), { once: true });
-    f.srcdoc = window.__tmPrep(window.__tmHTML[id]);
+    f.srcdoc = window.__tmPrep(window.__tmHTML[id], id);
   }).then(() => new Promise(ok => setTimeout(ok, 200)));
 }
 function dechargerJeu(id) {
@@ -598,6 +612,14 @@ function dechargerJeu(id) {
   if (!f || id === 'donjon' || !f.__tmCharge) return;
   f.__tmCharge = false; f.srcdoc = VIDE;
 }
+window.__tmRelancerDonjon = function () {
+  const f = window.__tmCadres && window.__tmCadres.donjon; if (!f) return;
+  const dedans = window.JEU_ACTIF && window.JEU_ACTIF() === 'donjon';
+  f.addEventListener('load', () => setTimeout(() => {
+    if (dedans) { try { TM.dire('!donjon'); } catch (e) {} }
+  }, 300), { once: true });
+  f.srcdoc = window.__tmPrep(window.__tmHTML.donjon, 'donjon');
+};
 function crochetsMemoire() {
   const menu = window.afficherMenu;
   if (typeof menu === 'function') window.afficherMenu = function () {
@@ -697,7 +719,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 async function chargerSauvegarde(u) {
   msg('Chargement de ta sauvegarde…');
   const ref = doc(db, 'joueurs', u.uid);
-  const snap = await getDoc(ref);
+  // délai de sécurité : si Firebase ne répond pas, on le dit au lieu de rester bloqué
+  const snap = await Promise.race([getDoc(ref), new Promise((_, non) => setTimeout(() => non(new Error('délai')), 12000))]);
   // Un autre compte a joué sur ce téléphone : on repart propre.
   if (B.get('__compte') !== u.uid) { for (const c of B.cles()) B.suppr(c); B.set('__compte', u.uid); }
   if (snap.exists()) {
@@ -711,15 +734,23 @@ async function chargerSauvegarde(u) {
   }
 }
 
-onAuthStateChanged(auth, async u => {
-  if (!u) { uid = null; $('tm-google').disabled = false; msg(''); return; }
+async function entrer(u) {
   if (jeuLance) return;
   $('tm-google').disabled = true;
   try { await chargerSauvegarde(u); uid = u.uid; identite(u); lancerJeu(); }
-  catch (e) { console.error(e); msg('Impossible de charger ta sauvegarde. Vérifie ta connexion et réessaie.'); $('tm-google').disabled = false; }
+  catch (e) {
+    console.error(e);
+    msg(e && e.message === 'délai' ? 'Le serveur met trop de temps à répondre. Touche le bouton pour réessayer.' : 'Impossible de charger ta sauvegarde. Vérifie ta connexion et réessaie.');
+    $('tm-google').disabled = false;
+  }
+}
+onAuthStateChanged(auth, u => {
+  if (!u) { uid = null; $('tm-google').disabled = false; msg(''); return; }
+  entrer(u);
 });
 
 $('tm-google').onclick = async () => {
+  if (auth.currentUser) return entrer(auth.currentUser);   // déjà connecté : on réessaie juste de charger la sauvegarde
   $('tm-google').disabled = true; msg('Connexion…');
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
   catch (e) {
@@ -844,9 +875,9 @@ def construire(source, cible, version, compacter=True):
     #    Sur mobile, la Bataille n'est chargée qu'au moment où on y joue (mémoire graphique limitée) :
     #    window.__tmPrep / __tmHTML / __tmCadres permettent à la page de (dé)charger un jeu à la demande.
     html = remplacer('f.srcdoc = HTML[id];',
-                     "window.__tmPrep = window.__tmPrep || (h => h.replace('<head>', '<head><script>' + '" + patch_js + "' + '<\\/script>'));"
+                     "window.__tmPrep = window.__tmPrep || ((h, id) => h.replace('<head>', '<head><script>window.__tmJeu = \"' + id + '\";<\\/script><script>' + '" + patch_js + "' + '<\\/script>'));"
                      " f.__tmCharge = id !== 'bataille';"
-                     " f.srcdoc = f.__tmCharge ? window.__tmPrep(HTML[id]) : '<!DOCTYPE html><html><head></head><body></body></html>';", html)
+                     " f.srcdoc = f.__tmCharge ? window.__tmPrep(HTML[id], id) : '<!DOCTYPE html><html><head></head><body></body></html>';", html)
     html = remplacer('  cadres[id] = f;\n}\n', '  cadres[id] = f;\n}\nwindow.__tmHTML = HTML; window.__tmCadres = cadres;\n', html)
 
     # d2) en solo sur mobile, les bots arrivent au bout de 5 s (au lieu de 60 s)
