@@ -1,0 +1,361 @@
+# -*- coding: utf-8 -*-
+"""
+construire_mobile.py : fabrique mobile.html (Taverne des Héros, version mobile)
+à partir du fichier du jeu de stream, sans jamais modifier ce dernier.
+
+Utilisation :
+    python construire_mobile.py jeux-des-viewers-beta-1.70.9.html mobile.html 1.71
+    (ajoute --clair à la fin pour une version lisible, non compactée, pour tester)
+
+Ce que fait le script :
+  - retire taverne-cle.js (aucune clé dans la version mobile, elle est publique) ;
+  - coupe la connexion au tchat Twitch (les commandes du stream ne doivent pas
+    piloter les parties mobiles) ;
+  - range les sauvegardes du mobile à part (préfixe « taverneMobile: ») pour ne
+    jamais toucher celles du stream, même dans le même navigateur ;
+  - ajoute la connexion Google et la sauvegarde en ligne (Firebase / Firestore) ;
+  - met le numéro de version mobile ;
+  - compacte le code (sans commentaires, noms raccourcis) avec esbuild.
+"""
+import re
+import sys
+
+FIREBASE_CONFIG = """{
+  apiKey: "AIzaSyDG6PYy0AdF2IShVVyfc3E8fiTHRb71S2M",
+  authDomain: "taverne-des-heros-e014c.firebaseapp.com",
+  projectId: "taverne-des-heros-e014c",
+  storageBucket: "taverne-des-heros-e014c.firebasestorage.app",
+  messagingSenderId: "503967098588",
+  appId: "1:503967098588:web:00b527d3ab20427a1b7619"
+}"""
+SDK = "https://www.gstatic.com/firebasejs/10.14.1"
+
+# Clés du jeu sauvegardées en ligne. Tout le reste (jeton Twitch, réglages du
+# stream, copies de secours...) reste sur le téléphone et n'est jamais envoyé.
+# Même règle que la sauvegarde du jeu (CLES_SAUVEGARDE), sans la copie de secours.
+CLES_SYNCHRO = r"^(?!battleProfilsAvantReset$)(battle.+|bossVictoires|bataille_victoires.*|taverneSaison.*|taverneExploits|taverne-calinette-file)$"
+
+# ---------------------------------------------------------------------------
+# 1) Petit script injecté en tout premier, dans la page ET dans chacun des trois
+#    jeux (iframes) : rangement à part des sauvegardes + tchat Twitch coupé.
+# ---------------------------------------------------------------------------
+PATCH = r"""(function () {
+  if (window.__taverneMobile) return; window.__taverneMobile = true;
+  var P = 'taverneMobile:';
+  var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, c = S.clear;
+  var nb = Object.getOwnPropertyDescriptor(S, 'length').get;
+  var L = null; try { L = window.localStorage; } catch (e) {}
+  if (L) {
+    var a_moi = function (t) { return t === L; };
+    var cles = function (t) { var a = [], n = nb.call(t); for (var i = 0; i < n; i++) { var x = k.call(t, i); if (x && x.indexOf(P) === 0) a.push(x.slice(P.length)); } return a; };
+    S.getItem = function (x) { return a_moi(this) ? g.call(this, P + x) : g.call(this, x); };
+    S.setItem = function (x, v) { return a_moi(this) ? s.call(this, P + x, v) : s.call(this, x, v); };
+    S.removeItem = function (x) { return a_moi(this) ? r.call(this, P + x) : r.call(this, x); };
+    S.key = function (i) { if (!a_moi(this)) return k.call(this, i); var a = cles(this); return i < a.length ? a[i] : null; };
+    S.clear = function () { if (!a_moi(this)) return c.call(this); var t = this; cles(t).forEach(function (x) { r.call(t, P + x); }); };
+    Object.defineProperty(S, 'length', { configurable: true, get: function () { return a_moi(this) ? cles(this).length : nb.call(this); } });
+    window.__taverneBrut = { get: function (x) { return g.call(L, P + x); }, set: function (x, v) { s.call(L, P + x, v); },
+      suppr: function (x) { r.call(L, P + x); }, cles: function () { return cles(L); }, prefixe: P };
+  }
+  // Pas de tchat Twitch dans la version mobile : la connexion reste « fermée ».
+  var WS = window.WebSocket;
+  window.WebSocket = function (u, p) {
+    if (String(u).indexOf('twitch.tv') >= 0) {
+      return { readyState: 3, send: function () {}, close: function () {}, addEventListener: function () {}, removeEventListener: function () {} };
+    }
+    return p === undefined ? new WS(u) : new WS(u, p);
+  };
+  window.WebSocket.CONNECTING = 0; window.WebSocket.OPEN = 1; window.WebSocket.CLOSING = 2; window.WebSocket.CLOSED = 3;
+})();"""
+
+# ---------------------------------------------------------------------------
+# 2) Écran de connexion + sauvegarde en ligne (page principale seulement).
+# ---------------------------------------------------------------------------
+ECRAN = r"""
+<style>
+  /* Écran d'accueil « parchemin » (choix C) et bords brun sombre fondus (choix 3) */
+  html { background: #1b1410; }
+  #tm-accueil { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 45%, #6b4a2e, #2b1b10 75%); font-family: Georgia, 'Times New Roman', serif; }
+  #tm-parch { position: relative; box-sizing: border-box; width: min(82vw, 330px); padding: 44px 22px 52px; text-align: center;
+    background: linear-gradient(#f4e4bf, #e6cf9c); border-radius: 6px; color: #3d2a14;
+    box-shadow: 0 12px 28px rgba(0,0,0,.6), inset 0 0 30px rgba(150,100,40,.35); }
+  #tm-parch::before, #tm-parch::after { content: ''; position: absolute; left: -12px; right: -12px; height: 24px; border-radius: 12px;
+    background: linear-gradient(#cdb07a, #a7864c); box-shadow: 0 3px 6px rgba(0,0,0,.4); }
+  #tm-parch::before { top: -12px; } #tm-parch::after { bottom: -12px; }
+  #tm-parch h1 { margin: 0; font-size: 32px; line-height: 1.15; color: #6e1f12; font-weight: bold; }
+  #tm-parch .tm-trait { margin: 12px auto; width: 130px; border-top: 2px solid #8b6a3a; }
+  #tm-parch .tm-sous { font-size: 14px; letter-spacing: 1px; }
+  #tm-google { margin-top: 24px; display: inline-flex; align-items: center; gap: 9px; padding: 12px 18px; white-space: nowrap;
+    font: 16px Georgia, serif; border: 0; border-radius: 999px; background: #6e1f12; color: #f4e4bf; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  #tm-google:disabled { opacity: .55; cursor: default; }
+  #tm-google .tm-g { width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #4285f4; font: bold 14px Arial, sans-serif;
+    display: inline-flex; align-items: center; justify-content: center; }
+  #tm-msg { min-height: 20px; margin: 14px 0 0; font-size: 14px; color: #8e2b18; }
+  #tm-sceau { position: absolute; right: 18px; bottom: -6px; z-index: 1; width: 54px; height: 54px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #d04a38, #8e1f14 70%); box-shadow: 0 3px 6px rgba(0,0,0,.5);
+    color: #f3c9a5; font: bold 23px Georgia, serif; display: flex; align-items: center; justify-content: center; }
+  body.tm-jeu::after { content: ''; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 9999; pointer-events: none;
+    background: linear-gradient(90deg, #1b1410, rgba(27,20,16,0) 4%, rgba(27,20,16,0) 96%, #1b1410); }
+  #tm-version { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: #f4e4bf; opacity: .5; }
+  #tm-compte { position: fixed; top: 8px; right: 8px; z-index: 99998; display: none; padding: 6px 12px; font-size: 13px;
+    border: 1px solid #8b6a3a; border-radius: 999px; background: rgba(27,20,16,.85); color: #f4e4bf; font-family: Georgia, serif; cursor: pointer; }
+</style>
+<div id="tm-accueil">
+  <div id="tm-parch">
+    <h1>Taverne<br>des Héros</h1>
+    <div class="tm-trait"></div>
+    <div class="tm-sous">Bataille · Arène · Donjon</div>
+    <button id="tm-google" disabled><span class="tm-g">G</span>Se connecter avec Google</button>
+    <p id="tm-msg">Chargement…</p>
+    <div id="tm-sceau">T</div>
+  </div>
+  <div id="tm-version">version mobile __VERSION__</div>
+</div>
+<button id="tm-compte" title="Se déconnecter">Déconnexion</button>
+<script type="module">
+import { initializeApp } from '__SDK__/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from '__SDK__/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from '__SDK__/firebase-firestore.js';
+
+const VERSION = '__VERSION__';
+const SYNCHRO = /__CLES__/;
+const B = window.__taverneBrut;
+const app = initializeApp(__CONFIG__);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const msg = t => { $('tm-msg').textContent = t; };
+
+// Le jeu ne doit tourner qu'une fois, et seulement après le chargement de la sauvegarde.
+let jeuLance = false;
+function lancerJeu() {
+  if (jeuLance) return; jeuLance = true;
+  $('tm-accueil').style.display = 'none';
+  $('tm-compte').style.display = 'block';
+  document.body.classList.add('tm-jeu');
+  const source = $('taverne-jeu');
+  const sc = document.createElement('script');
+  sc.textContent = source.textContent;
+  source.remove();
+  document.body.appendChild(sc);
+  ajuster(); addEventListener('resize', ajuster);
+}
+// Le jeu est dessiné en 1920 x 1080 : on le réduit pour qu'il tienne dans l'écran,
+// centré, avec des bords brun sombre qui se fondent dans le jeu.
+function ajuster() {
+  const e = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const x = (innerWidth - 1920 * e) / 2, y = (innerHeight - 1080 * e) / 2;
+  document.body.style.transformOrigin = '0 0';
+  document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')';
+}
+
+// ---------- sauvegarde en ligne ----------
+let uid = null, minuterie = null, derniere = '';
+function instantane() {
+  const d = {};
+  for (const c of B.cles()) if (SYNCHRO.test(c)) { const v = B.get(c); if (v !== null) d[c] = v; }
+  return d;
+}
+async function envoyer() {
+  clearTimeout(minuterie); minuterie = null;
+  if (!uid) return;
+  const d = instantane();
+  const texte = JSON.stringify(d);
+  if (texte === derniere) return;
+  if (texte.length > 900000) { console.warn('[Taverne mobile] sauvegarde trop grosse, non envoyée'); return; }
+  try {
+    await setDoc(doc(db, 'joueurs', uid), { donnees: d, maj: serverTimestamp(), version: VERSION }, { merge: true });
+    derniere = texte;
+  } catch (e) { console.warn('[Taverne mobile] envoi impossible', e); }
+}
+function plusTard() { if (uid && !minuterie) minuterie = setTimeout(envoyer, 5000); }
+// Écritures faites par la page elle-même…
+const origSet = Storage.prototype.setItem, origSuppr = Storage.prototype.removeItem;
+Storage.prototype.setItem = function (c, v) { const r = origSet.call(this, c, v); if (this === localStorage && SYNCHRO.test(c)) plusTard(); return r; };
+Storage.prototype.removeItem = function (c) { const r = origSuppr.call(this, c); if (this === localStorage && SYNCHRO.test(c)) plusTard(); return r; };
+// …et par les trois jeux (iframes) : le navigateur prévient la page.
+addEventListener('storage', e => { if (e.key && e.key.startsWith(B.prefixe) && SYNCHRO.test(e.key.slice(B.prefixe.length))) plusTard(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') envoyer(); });
+
+async function chargerSauvegarde(u) {
+  msg('Chargement de ta sauvegarde…');
+  const ref = doc(db, 'joueurs', u.uid);
+  const snap = await getDoc(ref);
+  // Un autre compte a joué sur ce téléphone : on repart propre.
+  if (B.get('__compte') !== u.uid) { for (const c of B.cles()) B.suppr(c); B.set('__compte', u.uid); }
+  if (snap.exists()) {
+    const d = snap.data().donnees || {};
+    for (const c of B.cles()) if (SYNCHRO.test(c) && !(c in d)) B.suppr(c);
+    for (const [c, v] of Object.entries(d)) if (SYNCHRO.test(c) && typeof v === 'string') B.set(c, v);
+    derniere = JSON.stringify(instantane());
+  } else {
+    await setDoc(ref, { pseudo: (u.displayName || 'Héros').slice(0, 40), creeLe: serverTimestamp(), maj: serverTimestamp(), version: VERSION, donnees: {} });
+    derniere = '{}';
+  }
+}
+
+onAuthStateChanged(auth, async u => {
+  if (!u) { uid = null; $('tm-google').disabled = false; msg(''); return; }
+  if (jeuLance) return;
+  $('tm-google').disabled = true;
+  try { await chargerSauvegarde(u); uid = u.uid; lancerJeu(); }
+  catch (e) { console.error(e); msg('Impossible de charger ta sauvegarde. Vérifie ta connexion et réessaie.'); $('tm-google').disabled = false; }
+});
+
+$('tm-google').onclick = async () => {
+  $('tm-google').disabled = true; msg('Connexion…');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) {
+    $('tm-google').disabled = false;
+    msg(e.code === 'auth/popup-blocked' ? 'Ton navigateur a bloqué la fenêtre Google : autorise-la et réessaie.'
+      : e.code === 'auth/popup-closed-by-user' ? '' : 'Connexion impossible (' + (e.code || 'erreur') + ').');
+  }
+};
+$('tm-compte').onclick = async () => {
+  if (!confirm('Se déconnecter ? Ta progression est sauvegardée en ligne.')) return;
+  await envoyer();
+  await signOut(auth);
+  for (const c of B.cles()) B.suppr(c);
+  location.reload();
+};
+</script>
+"""
+
+
+# ---------------------------------------------------------------------------
+# Compactage (option « brouiller le code ») : esbuild retire les commentaires,
+# les espaces et raccourcit les noms internes. Les trois jeux, rangés sous forme
+# de texte dans « const HTML = {...} », sont compactés un par un.
+# esbuild : https://esbuild.github.io (sous Windows : npm install -g esbuild)
+# ---------------------------------------------------------------------------
+import json, os, shutil, subprocess
+
+def trouver_esbuild():
+    for c in (os.environ.get('ESBUILD'), shutil.which('esbuild'), shutil.which('esbuild.cmd'),
+              '/opt/npm-tools/node_modules/esbuild/bin/esbuild'):
+        if c and os.path.exists(c):
+            return c
+    return None
+
+def esbuild(code, outil):
+    r = subprocess.run([outil, '--minify', '--charset=utf8', '--legal-comments=none', '--loader=js'],
+                       input=code.encode('utf-8'), capture_output=True)
+    if r.returncode != 0:
+        sys.exit('esbuild a refusé le code :\n' + r.stderr.decode('utf-8', 'replace'))
+    return r.stdout.decode('utf-8').rstrip('\n')
+
+ECHAPS = {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f', 'v': '\v', '0': '\0'}
+
+def lire_chaine_js(t, i):
+    """Lit la chaîne JavaScript qui commence à t[i] (guillemet). Renvoie (texte, fin)."""
+    q = t[i]; i += 1; out = []
+    while True:
+        ch = t[i]
+        if ch == q:
+            return ''.join(out), i + 1
+        if ch == '\\':
+            n = t[i + 1]
+            if n == 'u':
+                if t[i + 2] == '{':
+                    j = t.index('}', i); out.append(chr(int(t[i + 3:j], 16))); i = j + 1; continue
+                out.append(chr(int(t[i + 2:i + 6], 16))); i += 6; continue
+            if n == 'x':
+                out.append(chr(int(t[i + 2:i + 4], 16))); i += 4; continue
+            if n == '\n':
+                i += 2; continue
+            out.append(ECHAPS.get(n, n)); i += 2; continue
+        out.append(ch); i += 1
+
+def ecrire_chaine_js(texte):
+    j = json.dumps(texte, ensure_ascii=False)
+    return (j.replace('</', '<\\/').replace('<!--', '<\\!--')
+             .replace('\u2028', '\\u2028').replace('\u2029', '\\u2029'))
+
+def compacter_document(doc, outil):
+    def un(m):
+        return '<script>' + esbuild(m.group(1), outil) + '</script>'
+    return re.sub(r'<script>(.*?)</script>', un, doc, flags=re.S)
+
+def compacter_jeu(code, outil):
+    debut = code.index('const HTML = {')
+    i = debut + len('const HTML = {')
+    morceaux = []
+    while True:
+        m = re.compile(r'\s*([a-z]+)\s*:\s*').match(code, i)
+        if not m:
+            break
+        texte, i = lire_chaine_js(code, m.end())
+        morceaux.append((m.group(1), compacter_document(texte, outil)))
+        m2 = re.compile(r'\s*(,|\})').match(code, i)
+        i = m2.end()
+        if m2.group(1) == '}':
+            break
+    nouveau = 'const HTML = {' + ', '.join('%s: %s' % (k, ecrire_chaine_js(v)) for k, v in morceaux) + '}'
+    code = code[:debut] + nouveau + code[i:]
+    return esbuild(code, outil)
+
+
+def construire(source, cible, version, compacter=True):
+    html = open(source, encoding='utf-8').read()
+
+    def remplacer(ancien, nouveau, texte, compte=1):
+        n = texte.count(ancien)
+        if n != compte:
+            sys.exit('Repère introuvable ou ambigu (%d fois au lieu de %d) : %r' % (n, compte, ancien[:60]))
+        return texte.replace(ancien, nouveau)
+
+    # Le patch, échappé pour vivre dans une chaîne JavaScript (cadres des jeux).
+    patch_js = PATCH.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n').replace('</', '<\\/')
+
+    # a) en-tête : écran adapté au téléphone + patch en tout premier
+    html = remplacer('<meta charset="utf-8">',
+                     '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+                     '<script>\n' + PATCH + '\n</script>', html)
+    html = re.sub(r'<title>.*?</title>', '<title>Taverne des Héros – mobile %s</title>' % version, html, count=1)
+
+    # b) plus de clé, plus de tchat
+    html = remplacer('<script src="taverne-cle.js"></script>   <!-- ta clé Twitch (facultatif) -->',
+                     '<!-- version mobile : pas de taverne-cle.js -->', html)
+    html = remplacer('\nconnecterChat();\n', '\n// connecterChat();   (version mobile : pas de tchat Twitch)\n', html)
+
+    # c) le gros script du jeu attend la connexion avant de démarrer
+    debut = html.index('<!-- version mobile : pas de taverne-cle.js -->')
+    i = html.index('<script>', debut)
+    html = html[:i] + '<script type="text/plain" id="taverne-jeu">' + html[i + len('<script>'):]
+
+    # d) chaque jeu (iframe) reçoit le même patch, avant son propre code
+    html = remplacer('f.srcdoc = HTML[id];',
+                     "f.srcdoc = HTML[id].replace('<head>', '<head><script>' + '" + patch_js + "' + '<\\/script>');", html)
+
+    # e) numéro de version affiché
+    html = re.sub(r"(VERSION_SCENE = |VERSION_JEU = |const v = )'\d+\.\d+(\.\d+)?'", r"\1'%s'" % version, html)
+
+    # e2) compactage du code du jeu (page + trois jeux)
+    if compacter:
+        outil = trouver_esbuild()
+        if not outil:
+            sys.exit("esbuild introuvable : installe-le (npm install -g esbuild) ou ajoute --clair pour ne pas compacter.")
+        a = html.index('<script type="text/plain" id="taverne-jeu">') + len('<script type="text/plain" id="taverne-jeu">')
+        b = html.rindex('</script>', 0, html.rindex('</body>'))
+        code = compacter_jeu(html[a:b], outil)
+        if '</script' in code.lower():
+            sys.exit('Compactage : « </script » trouvé dans le code, arrêt par sécurité.')
+        html = html[:a] + '\n' + code + '\n' + html[b:]
+
+    # f) écran de connexion + Firebase, juste avant </body>
+    ecran = (ECRAN.replace('__SDK__', SDK).replace('__CONFIG__', FIREBASE_CONFIG)
+             .replace('__CLES__', CLES_SYNCHRO.replace('/', '\\/')).replace('__VERSION__', version))
+    k = html.rindex('</body>')
+    html = html[:k] + ecran + html[k:]
+
+    open(cible, 'w', encoding='utf-8').write(html)
+    print('OK :', cible)
+
+
+if __name__ == '__main__':
+    args = [a for a in sys.argv[1:] if a != '--clair']
+    if len(args) != 3:
+        sys.exit(__doc__)
+    construire(args[0], args[1], args[2], compacter='--clair' not in sys.argv)
