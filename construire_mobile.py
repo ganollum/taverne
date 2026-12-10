@@ -236,7 +236,7 @@ PATCH = r"""(function () {
   // 🚀 Images relues (getImageData) : Chrome sur téléphone les sort de la puce graphique, et les recopier
   // à l'écran à chaque image coûte très cher (Donjon à 8 images/s). On en garde une COPIE NEUVE, qui reste
   // dans la puce graphique, refaite seulement si l'image d'origine change. (?gpu=0 pour comparer sans.)
-  if (!/[?&]gpu=0/.test(adr) && window.CanvasRenderingContext2D) (function () {
+  if (!/[?&]gpu=0/.test(adr) && !/[?&]cpu=2/.test(adr) && window.CanvasRenderingContext2D) (function () {
     var P = CanvasRenderingContext2D.prototype, lire = P.getImageData, dessiner = P.drawImage;
     var change = function (c) { if (c && c.__lu) c.__gen = (c.__gen || 0) + 1; };
     var copies = [];
@@ -288,16 +288,27 @@ PATCH = r"""(function () {
       try { window[n] = w; } catch (e) {}
     });
   });
+  window.__tmBilan = function () {
+    var n = 0, px = 0, l = window.__tmToiles || [];
+    for (var i = 0; i < l.length; i++) { var c = l[i].deref(); if (c && c.width && c.height) { n++; px += c.width * c.height; } }
+    return { n: n, mo: Math.round(px * 4 / 1048576) };
+  };
   // 🧯 Toile perdue (mémoire graphique pleine sur téléphone) : on l'écrit en rouge à l'écran.
   var enMemoireNormale = /[?&]cpu=1/.test(adr);
+  var toutProcesseur = /[?&]cpu=2/.test(adr);   // ?cpu=2 : TOUTES les toiles (écran compris) dessinées par le processeur
   if (window.HTMLCanvasElement) {
     var gc = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, opts) {
       // ?cpu=1 : une toile HORS écran (image toute prête) est rangée en mémoire normale, pas graphique
+      if (toutProcesseur && String(type) === '2d') {
+        if (!this.__tmCompte) { this.__tmCompte = true; var c0 = this; (window.__tmToiles = window.__tmToiles || []).push(window.WeakRef ? new WeakRef(c0) : { deref: function () { return c0; } }); }
+        return gc.call(this, type, Object.assign({}, opts || {}, { willReadFrequently: true }));
+      }
       if (enMemoireNormale && String(type) === '2d' && !this.isConnected && !this.__tmCopie && !opts)
         return gc.call(this, type, { willReadFrequently: true });
       if (!this.__tmSurveille && String(type).indexOf('2d') === 0) {
         this.__tmSurveille = true; var c = this;
+        (window.__tmToiles = window.__tmToiles || []).push(window.WeakRef ? new WeakRef(c) : { deref: function () { return c; } });
         c.addEventListener('contextlost', function () { noterErreur('toile perdue ' + c.width + '×' + c.height + (c.isConnected ? ' (ÉCRAN)' : ' (cache)')); });
         c.addEventListener('contextrestored', function () { noterErreur('toile revenue ' + c.width + '×' + c.height); });
       }
@@ -528,8 +539,15 @@ function compteurImages() {
     const w = id ? document.querySelector('iframe[style*="block"]') : null;
     n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
     if (t - t0 >= 1000) {
-      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]cpu=2/.test(location.search) ? ' • cpu2' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
+      try {
+        let tn = 0, tmo = 0;
+        for (const fr of [window, ...[...document.querySelectorAll('iframe')].map(x => x.contentWindow)]) {
+          const b = fr && fr.__tmBilan && fr.__tmBilan(); if (b) { tn += b.n; tmo += b.mo; }
+        }
+        d.textContent += '\ntoiles : ' + tn + ' • ' + tmo + ' Mo';
+      } catch (e) {}
       const P = w && w.contentWindow.__tmProf;
       if (P && P.images() > 0) {
         const lignes = Object.entries(P.stats).map(([k, v]) => [k, v[0] / P.images()]).sort((a, b) => b[1] - a[1]).slice(0, 9);
