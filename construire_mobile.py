@@ -88,10 +88,12 @@ PATCH = r"""(function () {
   // commande ils envoient. Rien n'est ajouté à l'écran : ce sont les dessins du jeu qui deviennent touchables.
   if (window !== haut) window.addEventListener('load', function () {
     var G = function (n) { try { return (0, eval)(n); } catch (e) { return undefined; } };
+    var lecteur = function (n) { try { return (0, eval)('(function(){ try { return ' + n + '; } catch (e) { return undefined; } })'); } catch (e) { return function () {}; } };
+    var lireS = lecteur('S'), lireCtx = lecteur('ctx'), lireRegles = lecteur('REGLES');
     var remplacer = function (n, f) { var o = G(n); if (typeof o !== 'function') return; window.__tmFn = f(o); try { (0, eval)(n + ' = window.__tmFn'); } catch (e) {} };
     var zones = [], dernierT = -1, rr = null, ligne = null, rangee = null;
     window.__tmZones = [];
-    var ctxVisible = function () { var c = G('ctx'); return c && c.canvas && c.canvas.isConnected ? c : null; };
+    var ctxVisible = function () { var c = lireCtx(); return c && c.canvas && c.canvas.isConnected ? c : null; };
     var zone = function (x, y, w, h, cmd) {
       var c = ctxVisible(); if (!c) return;
       var m = c.getTransform(), x1 = m.a * x + m.c * y + m.e, y1 = m.b * x + m.d * y + m.f;
@@ -100,7 +102,7 @@ PATCH = r"""(function () {
     };
     window.__tmNouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; window.__tmZones = zones; zones = []; rangee = null; } };
     var moi = function () { try { return haut.TM && haut.TM.login; } catch (e) { return null; } };
-    var joueurs = function () { var S = G('S'); return S ? [].concat(S.joueurs || [], S.inscrits || []) : []; };
+    var joueurs = function () { var S = lireS(); return S ? [].concat(S.joueurs || [], S.inscrits || []) : []; };
     remplacer('rrect', function (o) { return function (x, y, w, h, r) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     remplacer('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
     remplacer('toucheUI', function (o) { return function (x, yc, txt) {
@@ -108,24 +110,24 @@ PATCH = r"""(function () {
       return o.apply(this, arguments); }; });
     remplacer('texte', function (o) { return function (str, x, y) {
       var r = o.apply(this, arguments);
-      if (typeof str !== 'string') return r;
+      if (typeof str !== 'string' || str.length > 60) return r;
       var js = joueurs(), j = null;
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom === str) { j = js[i]; break; }
       if (j) rangee = j.login === moi() ? j : null;                            // la rangée du panneau qui est la mienne
       else if (rangee && rr && rangee.classe) {                                // bouton de spé de MA rangée
-        var R = G('REGLES'), specs = R && R.CLASSES[rangee.classe] ? R.CLASSES[rangee.classe].specs : [];
+        var R = lireRegles(), specs = R && R.CLASSES[rangee.classe] ? R.CLASSES[rangee.classe].specs : [];
         for (var k = 0; k < specs.length; k++) if (specs[k].nom === str) { zone(rr[0], rr[1], rr[2], rr[3], '!spe ' + (k + 1)); break; }
         if (str === '⏳ !ok') { var c = ctxVisible(); var w = c ? c.measureText(str).width : 60; zone(x - w - 30, y - 20, w + 60, 40, '!ok'); }
       }
       if (str === '!ok' && rr) zone(rr[0], rr[1], rr[2], rr[3], '!ok');        // la case « !ok » de « Comment choisir ? »
       var v = /^!vote ([1-5])$/.exec(str);
-      var SV = G('S');
+      var SV = lireS();
       if (v && SV && SV.vote) zone(x - 128, 222, 256, 660, str);                                // une carte d'instance (Donjon)
       if (str.indexOf('⚔ MODE HÉROÏQUE') === 0 && rr && SV && SV.vote) zone(rr[0], rr[1], rr[2], rr[3], '!hero');
       return r; }; });
     var cartes = function (o, grille) { return function (x0, y0, W, H) {
       var r = o.apply(this, arguments);
-      var R = G('REGLES'); if (!R) return r;
+      var R = lireRegles(); if (!R) return r;
       var n = R.ORDRE.length;
       if (grille || (arguments[6] !== true && H >= 360)) {
         var cw = W / 5, top = y0 + 44, ch = (H - 44) / 2;
@@ -153,6 +155,18 @@ PATCH = r"""(function () {
         get: function () { return dsb.get.call(this); }, set: function () { dsb.set.call(this, 0); } });
     }
   }
+  // 🐞 Une erreur JavaScript (page ou jeu) s'écrit en rouge en bas de l'écran : utile pour les tests sur téléphone.
+  var noterErreur = function (txt) {
+    try {
+      var d = haut.document, b = d.getElementById('tm-erreurs');
+      if (!b) { b = d.createElement('div'); b.id = 'tm-erreurs';
+        b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100002;max-height:30vh;overflow:auto;padding:4px 8px;background:rgba(120,0,0,.85);color:#fff;font:12px monospace;white-space:pre-wrap';
+        d.documentElement.appendChild(b); }
+      if (b.childNodes.length < 8) b.appendChild(d.createTextNode((window === haut ? 'page' : 'jeu') + ' : ' + txt + '\n'));
+    } catch (e) {}
+  };
+  window.addEventListener('error', function (e) { noterErreur((e.message || 'erreur') + ' (ligne ' + (e.lineno || '?') + ')'); });
+  window.addEventListener('unhandledrejection', function (e) { noterErreur('promesse : ' + String(e.reason && e.reason.message || e.reason)); });
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
   var F = window.fetch && window.fetch.bind(window);
