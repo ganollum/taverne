@@ -9,8 +9,8 @@ Utilisation :
 
 Ce que fait le script :
   - retire taverne-cle.js (aucune clé dans la version mobile, elle est publique) ;
-  - coupe la connexion au tchat Twitch (les commandes du stream ne doivent pas
-    piloter les parties mobiles) ;
+  - remplace le tchat Twitch par un faux tchat local (les commandes du stream ne
+    pilotent jamais les parties mobiles ; les boutons tactiles et les bots y écrivent) ;
   - range les sauvegardes du mobile à part (préfixe « taverneMobile: ») pour ne
     jamais toucher celles du stream, même dans le même navigateur ;
   - ajoute la connexion Google et la sauvegarde en ligne (Firebase / Firestore) ;
@@ -57,11 +57,36 @@ PATCH = r"""(function () {
     window.__taverneBrut = { get: function (x) { return g.call(L, P + x); }, set: function (x, v) { s.call(L, P + x, v); },
       suppr: function (x) { r.call(L, P + x); }, cles: function () { return cles(L); }, prefixe: P };
   }
-  // Pas de tchat Twitch dans la version mobile : la connexion reste « fermée ».
+  // 🔋 Économie de batterie : 30 images/s au lieu de 60, et un jeu caché (cadre masqué) ne se redessine plus.
+  var rAF = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
+  if (rAF) {
+    var cache = function () { try { var fe = window.frameElement; return !!fe && fe.style.display === 'none'; } catch (e) { return false; } };
+    window.requestAnimationFrame = function (cb) {
+      var depart = Math.floor(performance.now() / 33.3);
+      return rAF(function boucle(t) {
+        if (cache()) { setTimeout(function () { rAF(boucle); }, 300); return; }
+        if (Math.floor(t / 33.3) === depart) { rAF(boucle); return; }
+        cb(t);
+      });
+    };
+  }
+  // Pas de vrai tchat Twitch dans la version mobile : un FAUX TCHAT LOCAL le remplace.
+  // Les jeux s'y connectent comme à Twitch ; les boutons tactiles et les bots y écrivent
+  // leurs commandes (window.top.__tmBus.dire), et chaque jeu les reçoit comme sur le stream.
+  var haut = window; try { if (window.top && window.top.document) haut = window.top; } catch (e) {}
+  if (!haut.__tmBus) haut.__tmBus = { prises: [], dire: function (login, nom, msg, couleur) {
+    var ligne = '@badges=;color=' + (couleur || '#8ab4f8') + ';display-name=' + nom + ' :' + login + '!' + login + '@' + login +
+                '.tmi.twitch.tv PRIVMSG #ganollum :' + msg + '\r\n';
+    this.prises.slice().forEach(function (s) { if (s.readyState === 1 && s.onmessage) { try { s.onmessage({ data: ligne }); } catch (e) { console.error(e); } } });
+  } };
   var WS = window.WebSocket;
   window.WebSocket = function (u, p) {
     if (String(u).indexOf('twitch.tv') >= 0) {
-      return { readyState: 3, send: function () {}, close: function () {}, addEventListener: function () {}, removeEventListener: function () {} };
+      var s = { readyState: 0, url: u, send: function () {}, close: function () { s.readyState = 3; },
+                addEventListener: function () {}, removeEventListener: function () {} };
+      haut.__tmBus.prises.push(s);
+      setTimeout(function () { s.readyState = 1; if (s.onopen) try { s.onopen({}); } catch (e) {} }, 30);
+      return s;
     }
     return p === undefined ? new WS(u) : new WS(u, p);
   };
@@ -195,6 +220,15 @@ addEventListener('orientationchange', () => setTimeout(ajuster, 300));
 
 // ---------- sauvegarde en ligne ----------
 let uid = null, minuterie = null, derniere = '';
+// Le joueur dans le faux tchat : un pseudo tiré de son nom Google (jamais celui du streamer).
+const TM = window.TM = { login: 'heros', nom: 'Héros',
+  dire(msg) { window.__tmBus.dire(TM.login, TM.nom, msg, '#f0c674'); } };
+function identite(u) {
+  const nom = (u.displayName || 'Héros').split(' ')[0].slice(0, 16) || 'Héros';
+  let login = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]/g, '') || 'heros';
+  if (login === 'ganollum' || login.startsWith('bot_')) login = 'j_' + login;
+  TM.login = login; TM.nom = nom;
+}
 function instantane() {
   const d = {};
   for (const c of B.cles()) if (SYNCHRO.test(c)) { const v = B.get(c); if (v !== null) d[c] = v; }
@@ -242,7 +276,7 @@ onAuthStateChanged(auth, async u => {
   if (!u) { uid = null; $('tm-google').disabled = false; msg(''); return; }
   if (jeuLance) return;
   $('tm-google').disabled = true;
-  try { await chargerSauvegarde(u); uid = u.uid; lancerJeu(); }
+  try { await chargerSauvegarde(u); uid = u.uid; identite(u); lancerJeu(); }
   catch (e) { console.error(e); msg('Impossible de charger ta sauvegarde. Vérifie ta connexion et réessaie.'); $('tm-google').disabled = false; }
 });
 
@@ -360,7 +394,6 @@ def construire(source, cible, version, compacter=True):
     # b) plus de clé, plus de tchat
     html = remplacer('<script src="taverne-cle.js"></script>   <!-- ta clé Twitch (facultatif) -->',
                      '<!-- version mobile : pas de taverne-cle.js -->', html)
-    html = remplacer('\nconnecterChat();\n', '\n// connecterChat();   (version mobile : pas de tchat Twitch)\n', html)
 
     # c) le gros script du jeu attend la connexion avant de démarrer
     debut = html.index('<!-- version mobile : pas de taverne-cle.js -->')
