@@ -75,7 +75,11 @@ PATCH = r"""(function () {
     };
     window.requestAnimationFrame = function (cb) {
       return rAF(function boucle(t) {
-        if (cache()) { setTimeout(function () { rAF(boucle); }, 300); return; }
+        if (cache()) {
+          // jeu caché : son moteur de son se met en pause (il reprend dès que le jeu rejoue un son)
+          (window.__tmSons || []).forEach(function (a) { if (a.state === 'running') a.suspend().catch(function () {}); });
+          setTimeout(function () { rAF(boucle); }, 300); return;
+        }
         if (!garder(t)) { rAF(boucle); return; }
         if (window.__tmNouvelleImage) window.__tmNouvelleImage(t);
         cb(t);
@@ -100,7 +104,7 @@ PATCH = r"""(function () {
       var x2 = m.a * (x + w) + m.c * (y + h) + m.e, y2 = m.b * (x + w) + m.d * (y + h) + m.f;
       zones.push({ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), cmd: cmd });
     };
-    window.__tmNouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; window.__tmZones = zones; zones = []; rangee = null; } };
+    window.__tmNouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__tmZones = zones; zones = []; rangee = null; } };   // image sans dessin : on garde les zones précédentes
     var moi = function () { try { return haut.TM && haut.TM.login; } catch (e) { return null; } };
     var joueurs = function () { var S = lireS(); return S ? [].concat(S.joueurs || [], S.inscrits || []) : []; };
     remplacer('rrect', function (o) { return function (x, y, w, h, r) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
@@ -130,6 +134,36 @@ PATCH = r"""(function () {
       if (v && SV && SV.vote) zone(x - 128, 222, 256, 660, str);                                // une carte d'instance (Donjon)
       if (str.indexOf('⚔ MODE HÉROÏQUE') === 0 && rr && SV && SV.vote) zone(rr[0], rr[1], rr[2], rr[3], '!hero');
       return r; }; });
+    // ⚡ La galerie des 10 classes (Donjon/Arène) : dessinée dans une image cachée, puis recopiée à chaque
+    // image (sur téléphone elle coûtait ~60 ms par image dans le Donjon).
+    remplacer('dessinerGrilleClasses', function (o) {
+      var off = null, cle = '', derniere = 0, enCours = false, M = 60, cout = 20;
+      window.__tmGalerie = { vraies: 0, total: 0 };
+      return function (x0, y0, W, H) {
+        var reel = lireCtx();
+        if (enCours || !reel || typeof W !== 'number' || !reel.canvas || !reel.canvas.isConnected) return o.apply(this, arguments);
+        // galerie FIGÉE (choix de Julien) : toujours le même instant (pose stable), redessinée quand
+        // un choix change (classes prises, compteurs) et une fois par seconde par sécurité
+        var args = Array.prototype.slice.call(arguments);
+        if (typeof args[4] === 'number') args[4] = 1000;
+        var SG = lireS(), etat = SG ? [].concat(SG.joueurs || [], SG.inscrits || []).map(function (p) { return p && (p.login + ':' + p.classe); }).join('|') : '';
+        var k = [x0, y0, W, H].join(',') + etat + JSON.stringify(args.slice(4).filter(function (a) { return typeof a !== 'number'; }));
+        var now = performance.now(), w = Math.ceil(W + 2 * M), h = Math.ceil(H + 2 * M);
+        if (!off) off = document.createElement('canvas');
+        window.__tmGalerie.total++;
+        if (k !== cle || now - derniere > 1000) {
+          window.__tmGalerie.vraies++; var debut = performance.now();
+          if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+          var oc = off.getContext('2d');
+          oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, w, h); oc.translate(M - x0, M - y0);
+          enCours = true; window.__tmCtxTmp = oc;
+          try { (0, eval)('ctx = window.__tmCtxTmp'); o.apply(this, args); }
+          finally { window.__tmCtxTmp = reel; (0, eval)('ctx = window.__tmCtxTmp'); enCours = false; }
+          cle = k; derniere = performance.now(); cout = cout * 0.7 + (derniere - debut) * 0.3;
+        }
+        reel.drawImage(off, x0 - M, y0 - M);
+      };
+    });
     var cartes = function (o, grille) { return function (x0, y0, W, H) {
       var r = o.apply(this, arguments);
       var R = lireRegles(); if (!R) return r;
@@ -177,11 +211,12 @@ PATCH = r"""(function () {
     var A = window[nom]; if (!A) return;
     var B = function (o) {
       var a = new A(Object.assign({ latencyHint: 'playback' }, o || {}));
+      (window.__tmSons = window.__tmSons || []).push(a);
       // limiteur : tous les sons passent par lui avant le haut-parleur (plus de saturation qui crépite)
       try {
         var lim = a.createDynamicsCompressor();
         lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2;
-        var vol = a.createGain(); vol.gain.value = 0.9;
+        var vol = a.createGain(); vol.gain.value = 0.5;   // le limiteur de Chrome remonte le volume : on compense
         lim.connect(vol); vol.connect(a.destination);
         Object.defineProperty(a, 'destination', { configurable: true, get: function () { return lim; } });
       } catch (e) {}
