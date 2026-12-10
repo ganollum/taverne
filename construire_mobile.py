@@ -164,16 +164,23 @@ function lancerJeu() {
   source.remove();
   document.body.appendChild(sc);
   ajuster(); addEventListener('resize', ajuster);
-  // Plein écran au premier toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
+  // Plein écran au toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
+  // Sur un écran tactile, le navigateur ne l'accepte que quand le doigt QUITTE l'écran
+  // (touchend / click), pas quand il le touche. Les jeux sont dans des cadres (iframes) :
+  // on écoute aussi à l'intérieur.
   const pleinEcran = () => {
     const d = document.documentElement;
-    if (!document.fullscreenElement && d.requestFullscreen) {
-      d.requestFullscreen({ navigationUI: 'hide' }).then(() => {
-        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
-      }).catch(() => {});
-    }
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const demande = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' })
+                  : d.webkitRequestFullscreen ? d.webkitRequestFullscreen() : null;
+    Promise.resolve(demande).then(() => {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    }).catch(() => {});
   };
-  document.addEventListener('pointerdown', pleinEcran, { once: true, capture: true });
+  const ecouter = cible => ['touchend', 'click'].forEach(t => cible.addEventListener(t, pleinEcran, true));
+  ecouter(document);
+  const ecouterCadre = f => { try { ecouter(f.contentDocument); } catch (e) {} };
+  document.querySelectorAll('iframe').forEach(f => { ecouterCadre(f); f.addEventListener('load', () => ecouterCadre(f)); });
 }
 // Le jeu est dessiné en 1920 x 1080 : on le réduit pour qu'il tienne dans l'écran,
 // centré, avec des bords brun sombre qui se fondent dans le jeu.
