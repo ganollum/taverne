@@ -130,7 +130,9 @@ PATCH = r"""(function () {
         for (var k = 0; proche && k < specs.length; k++) if (specs[k].nom === str) { zone(rr[0], rr[1], rr[2], rr[3], '!spe ' + (k + 1)); break; }
         if (str === '⏳ !ok') { var c = ctxVisible(); var w = c ? c.measureText(str).width : 60; zone(x - w - 30, y - 20, w + 60, 40, '!ok'); }
       }
-      if (str === '!ok' && rr) zone(rr[0], rr[1], rr[2], rr[3], '!ok');        // la case « !ok » de « Comment choisir ? »
+      if (str === '!ok' && rr) zone(rr[0], rr[1], rr[2], rr[3], '!ok');
+      var np = { 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 2, 'ARRIÈRE': 3 }[str];      // cases du panneau « placement »
+      if (np && ligne && ligne[3] === 56 && Math.abs(x - (ligne[0] + 32)) < 3) zone(ligne[0], ligne[1], ligne[2], ligne[3], '!pos ' + np);        // la case « !ok » de « Comment choisir ? »
       var v = /^!vote ([1-5])$/.exec(str);
       var SV = lireS();
       if (v && SV && SV.vote) zone(x - 128, 222, 256, 660, str);                                // une carte d'instance (Donjon)
@@ -166,6 +168,11 @@ PATCH = r"""(function () {
         reel.drawImage(off, x0 - M, y0 - M);
       };
     });
+    // Donjon : les positions (!pos 1 dos, 2 avant, 3 arrière) — plaques au sol et cases du panneau
+    remplacer('dessinerPlaquePos', function (o) { return function (n, x, y) {
+      var r = o.apply(this, arguments);
+      if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
+      return r; }; });
     var cartes = function (o, grille) { return function (x0, y0, W, H) {
       var r = o.apply(this, arguments);
       var R = lireRegles(); if (!R) return r;
@@ -344,6 +351,18 @@ PATCH = r"""(function () {
       var res = di.call(this, tmp, 0, 0, w, h, dx, dy, dw, dh);
       this.imageSmoothingEnabled = ism; return res;
     };
+  })();
+  // 🔎 Diagnostic : ?filtre=0 coupe les filtres de couleur (ctx.filter), ?ombre=0 coupe les ombres floues.
+  if (window.CanvasRenderingContext2D && (/[?&]filtre=0/.test(adr) || /[?&]ombre=0/.test(adr))) (function () {
+    var P = CanvasRenderingContext2D.prototype;
+    if (/[?&]filtre=0/.test(adr)) {
+      var fd2 = Object.getOwnPropertyDescriptor(P, 'filter');
+      Object.defineProperty(P, 'filter', { configurable: true, get: function () { return 'none'; }, set: function () { fd2.set.call(this, 'none'); } });
+    }
+    if (/[?&]ombre=0/.test(adr)) {
+      var sd = Object.getOwnPropertyDescriptor(P, 'shadowBlur');
+      Object.defineProperty(P, 'shadowBlur', { configurable: true, get: function () { return 0; }, set: function () { sd.set.call(this, 0); } });
+    }
   })();
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
@@ -539,7 +558,7 @@ function compteurImages() {
     const w = id ? document.querySelector('iframe[style*="block"]') : null;
     n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
     if (t - t0 >= 1000) {
-      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]cpu=2/.test(location.search) ? ' • cpu2' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]cpu=2/.test(location.search) ? ' • cpu2' : '') + (/[?&]filtre=0/.test(location.search) ? ' • sans filtre' : '') + (/[?&]ombre=0/.test(location.search) ? ' • sans ombre' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
       try {
         let tn = 0, tmo = 0;
