@@ -110,7 +110,11 @@ PATCH = r"""(function () {
       return o.apply(this, arguments); }; });
     remplacer('texte', function (o) { return function (str, x, y) {
       var r = o.apply(this, arguments);
-      if (typeof str !== 'string' || str.length > 60) return r;
+      if (typeof str !== 'string') return r;
+      if (str.length > 60) {                                                   // seul texte long utile : le bandeau héroïque
+        if (str.indexOf('⚔ MODE HÉROÏQUE') === 0 && rr) { var SH = lireS(); if (SH && SH.vote) zone(rr[0], rr[1], rr[2], rr[3], '!hero'); }
+        return r;
+      }
       var js = joueurs(), j = null;
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom === str) { j = js[i]; break; }
       if (j) rangee = j.login === moi() ? j : null;                            // la rangée du panneau qui est la mienne
@@ -167,6 +171,39 @@ PATCH = r"""(function () {
   };
   window.addEventListener('error', function (e) { noterErreur((e.message || 'erreur') + ' (ligne ' + (e.lineno || '?') + ')'); });
   window.addEventListener('unhandledrejection', function (e) { noterErreur('promesse : ' + String(e.reason && e.reason.message || e.reason)); });
+  // 🔊 Son sans crépitement : sur téléphone, une réserve de son plus grande (latencyHint « playback »).
+  ['AudioContext', 'webkitAudioContext'].forEach(function (nom) {
+    var A = window[nom]; if (!A) return;
+    var B = function (o) { return new A(Object.assign({ latencyHint: 'playback' }, o || {})); };
+    B.prototype = A.prototype; window[nom] = B;
+  });
+  // 🚀 Images relues (getImageData) : Chrome sur téléphone les sort de la puce graphique, et les recopier
+  // à l'écran à chaque image coûte très cher (Donjon à 8 images/s). On en garde une COPIE NEUVE, qui reste
+  // dans la puce graphique, refaite seulement si l'image d'origine change. (?gpu=0 pour comparer sans.)
+  if (!/[?&]gpu=0/.test(adr) && window.CanvasRenderingContext2D) (function () {
+    var P = CanvasRenderingContext2D.prototype, lire = P.getImageData, dessiner = P.drawImage;
+    var change = function (c) { if (c && c.__lu) c.__gen = (c.__gen || 0) + 1; };
+    P.getImageData = function () { var c = this.canvas; if (c) { c.__lu = true; c.__gen = (c.__gen || 0) + 1; } return lire.apply(this, arguments); };
+    ['fillRect', 'clearRect', 'strokeRect', 'putImageData', 'fill', 'stroke', 'fillText', 'strokeText'].forEach(function (m) {
+      var o = P[m]; if (!o) return;
+      P[m] = function () { change(this.canvas); return o.apply(this, arguments); };
+    });
+    P.drawImage = function (src) {
+      change(this.canvas);
+      if (src && src.__lu && src !== this.canvas && src.width * src.height >= 400000 && src.getContext) {
+        var k = src.__copie;
+        if (!k || k.__genSrc !== src.__gen || k.width !== src.width || k.height !== src.height) {
+          k = src.__copie = document.createElement('canvas');
+          k.width = src.width; k.height = src.height;
+          dessiner.call(k.getContext('2d'), src, 0, 0);
+          k.__genSrc = src.__gen;
+        }
+        var a = Array.prototype.slice.call(arguments); a[0] = k;
+        return dessiner.apply(this, a);
+      }
+      return dessiner.apply(this, arguments);
+    };
+  })();
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
   var F = window.fetch && window.fetch.bind(window);
@@ -283,7 +320,10 @@ const msg = t => { $('tm-msg').textContent = t; };
 let jeuLance = false;
 function lancerJeu() {
   if (jeuLance) return; jeuLance = true;
-  $('tm-accueil').style.display = 'none';
+  // le parchemin reste affiché (« Ouverture de la Taverne… ») tant que les trois jeux se préparent
+  $('tm-google').style.display = 'none';
+  msg('Ouverture de la Taverne…');
+  document.documentElement.appendChild($('tm-accueil'));
   $('tm-compte').style.display = 'block';
   document.body.classList.add('tm-jeu');
   document.documentElement.classList.add('tm-actif');
@@ -293,6 +333,12 @@ function lancerJeu() {
   sc.textContent = source.textContent;
   source.remove();
   document.body.appendChild(sc);
+  const prets = [...document.querySelectorAll('iframe')].map(f => new Promise(ok => {
+    try { if (f.contentWindow.__taverneMobile && f.contentDocument.readyState === 'complete') return ok(); } catch (e) {}
+    f.addEventListener('load', ok, { once: true });
+  }));
+  Promise.race([Promise.all(prets), new Promise(ok => setTimeout(ok, 30000))])
+    .then(() => requestAnimationFrame(() => requestAnimationFrame(() => { $('tm-accueil').style.display = 'none'; })));
   ajuster(); addEventListener('resize', ajuster);
   zonesEnseignes();
   if (/[?&]mesure=1/.test(location.search)) compteurImages();
