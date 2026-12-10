@@ -13841,6 +13841,23 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     color: #f3c9a5; font: bold 23px Georgia, serif; display: flex; align-items: center; justify-content: center; }
   body.tm-jeu::after { content: ''; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 9999; pointer-events: none;
     background: linear-gradient(90deg, #1b1410, rgba(27,20,16,0) 4%, rgba(27,20,16,0) 96%, #1b1410); }
+  /* Message « Tourne ton téléphone » quand le jeu est tenu en hauteur */
+  #tm-tourner { display: none; position: fixed; inset: 0; z-index: 100000; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 45%, #6b4a2e, #2b1b10 75%); font-family: Georgia, 'Times New Roman', serif; }
+  @media (orientation: portrait) { html.tm-actif #tm-tourner { display: flex; } }
+  #tm-tourner .tm-carte { position: relative; box-sizing: border-box; width: min(78vw, 300px); padding: 34px 20px 30px; text-align: center;
+    background: linear-gradient(#f4e4bf, #e6cf9c); border-radius: 6px; color: #3d2a14;
+    box-shadow: 0 12px 28px rgba(0,0,0,.6), inset 0 0 30px rgba(150,100,40,.35); }
+  #tm-tourner .tm-carte::before, #tm-tourner .tm-carte::after { content: ''; position: absolute; left: -12px; right: -12px; height: 22px;
+    border-radius: 11px; background: linear-gradient(#cdb07a, #a7864c); box-shadow: 0 3px 6px rgba(0,0,0,.4); }
+  #tm-tourner .tm-carte::before { top: -11px; } #tm-tourner .tm-carte::after { bottom: -11px; }
+  #tm-tourner .tm-tel { width: 38px; height: 66px; margin: 6px auto 22px; border: 4px solid #6e1f12; border-radius: 8px;
+    position: relative; animation: tm-pivot 2.4s ease-in-out infinite; }
+  #tm-tourner .tm-tel::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 8px; margin-left: -4px;
+    border-radius: 50%; background: #6e1f12; }
+  @keyframes tm-pivot { 0%, 25% { transform: rotate(0deg); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+  #tm-tourner .tm-titre { font-size: 22px; font-weight: bold; color: #6e1f12; }
+  #tm-tourner .tm-texte { margin-top: 8px; font-size: 14px; }
   #tm-version { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: #f4e4bf; opacity: .5; }
   #tm-compte { position: fixed; top: 8px; right: 8px; z-index: 99998; display: none; padding: 6px 12px; font-size: 13px;
     border: 1px solid #8b6a3a; border-radius: 999px; background: rgba(27,20,16,.85); color: #f4e4bf; font-family: Georgia, serif; cursor: pointer; }
@@ -13857,6 +13874,8 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   <div id="tm-version">version mobile 1.71</div>
 </div>
 <button id="tm-compte" title="Se déconnecter">Déconnexion</button>
+<div id="tm-tourner"><div class="tm-carte"><div class="tm-tel"></div>
+  <div class="tm-titre">Tourne ton téléphone</div><div class="tm-texte">La Taverne se joue en largeur.</div></div></div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -13885,12 +13904,24 @@ function lancerJeu() {
   $('tm-accueil').style.display = 'none';
   $('tm-compte').style.display = 'block';
   document.body.classList.add('tm-jeu');
+  document.documentElement.classList.add('tm-actif');
+  document.documentElement.appendChild($('tm-tourner'));
   const source = $('taverne-jeu');
   const sc = document.createElement('script');
   sc.textContent = source.textContent;
   source.remove();
   document.body.appendChild(sc);
   ajuster(); addEventListener('resize', ajuster);
+  // Plein écran au premier toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
+  const pleinEcran = () => {
+    const d = document.documentElement;
+    if (!document.fullscreenElement && d.requestFullscreen) {
+      d.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      }).catch(() => {});
+    }
+  };
+  document.addEventListener('pointerdown', pleinEcran, { once: true, capture: true });
 }
 // Le jeu est dessiné en 1920 x 1080 : on le réduit pour qu'il tienne dans l'écran,
 // centré, avec des bords brun sombre qui se fondent dans le jeu.
