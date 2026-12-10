@@ -57,15 +57,25 @@ PATCH = r"""(function () {
     window.__taverneBrut = { get: function (x) { return g.call(L, P + x); }, set: function (x, v) { s.call(L, P + x, v); },
       suppr: function (x) { r.call(L, P + x); }, cles: function () { return cles(L); }, prefixe: P };
   }
-  // 🔋 Économie de batterie : 30 images/s au lieu de 60, et un jeu caché (cadre masqué) ne se redessine plus.
+  // 🔋 Économie de batterie : un jeu caché (cadre masqué) ne se redessine plus.
+  // (Limite à 30 images/s seulement si l'adresse contient ?ips=30 : toutes les boucles d'une même
+  //  image sont gardées ou sautées ENSEMBLE, sinon l'une efface et l'autre ne redessine pas = clignotement.)
   var rAF = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
+  var adr = ''; try { adr = (window.top || window).location.search; } catch (e) {}
+  var limite30 = /[?&]ips=30/.test(adr);
   if (rAF) {
     var cache = function () { try { var fe = window.frameElement; return !!fe && fe.style.display === 'none'; } catch (e) { return false; } };
+    var tGarde = -1, creneau = -1;
+    var garder = function (t) {
+      if (!limite30 || t === tGarde) return true;          // même image qu'une boucle déjà gardée : on garde aussi
+      var c = Math.floor(t / 33.3);
+      if (c !== creneau) { creneau = c; tGarde = t; return true; }
+      return false;
+    };
     window.requestAnimationFrame = function (cb) {
-      var depart = Math.floor(performance.now() / 33.3);
       return rAF(function boucle(t) {
         if (cache()) { setTimeout(function () { rAF(boucle); }, 300); return; }
-        if (Math.floor(t / 33.3) === depart) { rAF(boucle); return; }
+        if (!garder(t)) { rAF(boucle); return; }
         cb(t);
       });
     };
@@ -197,6 +207,7 @@ function lancerJeu() {
   document.body.appendChild(sc);
   ajuster(); addEventListener('resize', ajuster);
   zonesEnseignes();
+  if (/[?&]mesure=1/.test(location.search)) compteurImages();
   // Plein écran au toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
   // Sur un écran tactile, le navigateur ne l'accepte que quand le doigt QUITTE l'écran
   // (touchend / click), pas quand il le touche. Les jeux sont dans des cadres (iframes) :
@@ -225,6 +236,25 @@ function ajuster() {
   document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')';
 }
 addEventListener('orientationchange', () => setTimeout(ajuster, 300));
+
+// Diagnostic (adresse avec ?mesure=1) : images par seconde réellement affichées par le jeu visible.
+function compteurImages() {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:6px;top:6px;z-index:100001;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.75);color:#7f7;font:bold 14px monospace;pointer-events:none';
+  document.documentElement.appendChild(d);
+  let n = 0, pire = 0, prec = performance.now(), t0 = prec;
+  const compter = () => {
+    const id = window.JEU_ACTIF && window.JEU_ACTIF();
+    const w = id ? document.querySelector('iframe[style*="block"]') : null;
+    n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
+    if (t - t0 >= 1000) {
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + ' • ' + (id || 'taverne');
+      n = 0; pire = 0; t0 = t;
+    }
+    (w ? w.contentWindow : window).requestAnimationFrame(compter);
+  };
+  requestAnimationFrame(compter);
+}
 
 // À la Taverne, toucher une enseigne lance ce jeu tout de suite (pas d'attente de vote en solo).
 // Zones invisibles posées sur les trois enseignes (mêmes positions que dans dessinerMenu).
