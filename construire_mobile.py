@@ -76,8 +76,10 @@ PATCH = r"""(function () {
     window.requestAnimationFrame = function (cb) {
       return rAF(function boucle(t) {
         if (cache()) {
-          // jeu caché : son moteur de son se met en pause (il reprend dès que le jeu rejoue un son)
-          (window.__tmSons || []).forEach(function (a) { if (a.state === 'running') a.suspend().catch(function () {}); });
+          // jeu caché : son moteur de son se met en pause s'il n'a rien joué depuis 5 s (il reprend dès qu'un son est joué)
+          (window.__tmSons || []).forEach(function (a) {
+            if (a.state === 'running' && performance.now() - (a.__tmJoue || 0) > 5000) a.suspend().catch(function () {});
+          });
           setTimeout(function () { rAF(boucle); }, 300); return;
         }
         if (!garder(t)) { rAF(boucle); return; }
@@ -212,6 +214,11 @@ PATCH = r"""(function () {
     var B = function (o) {
       var a = new A(Object.assign({ latencyHint: 'playback' }, o || {}));
       (window.__tmSons = window.__tmSons || []).push(a);
+      // on note quand ce moteur joue un son (la Bataille joue aussi avec celui du Donjon)
+      a.__tmJoue = performance.now();
+      ['createOscillator', 'createBufferSource'].forEach(function (m) {
+        var o = a[m]; if (o) a[m] = function () { a.__tmJoue = performance.now(); return o.apply(a, arguments); };
+      });
       // limiteur : tous les sons passent par lui avant le haut-parleur (plus de saturation qui crépite)
       try {
         var lim = a.createDynamicsCompressor();
@@ -274,6 +281,18 @@ PATCH = r"""(function () {
       try { window[n] = w; } catch (e) {}
     });
   });
+  // 🧯 Toile perdue (mémoire graphique pleine sur téléphone) : on l'écrit en rouge à l'écran.
+  if (window.HTMLCanvasElement) {
+    var gc = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type) {
+      if (!this.__tmSurveille && String(type).indexOf('2d') === 0) {
+        this.__tmSurveille = true; var c = this;
+        c.addEventListener('contextlost', function () { noterErreur('toile perdue ' + c.width + '×' + c.height + (c.isConnected ? ' (ÉCRAN)' : ' (cache)')); });
+        c.addEventListener('contextrestored', function () { noterErreur('toile revenue ' + c.width + '×' + c.height); });
+      }
+      return gc.apply(this, arguments);
+    };
+  }
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
   var F = window.fetch && window.fetch.bind(window);
