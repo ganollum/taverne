@@ -91,7 +91,7 @@ PATCH = r"""(function () {
     var lecteur = function (n) { try { return (0, eval)('(function(){ try { return ' + n + '; } catch (e) { return undefined; } })'); } catch (e) { return function () {}; } };
     var lireS = lecteur('S'), lireCtx = lecteur('ctx'), lireRegles = lecteur('REGLES');
     var remplacer = function (n, f) { var o = G(n); if (typeof o !== 'function') return; window.__tmFn = f(o); try { (0, eval)(n + ' = window.__tmFn'); } catch (e) {} };
-    var zones = [], dernierT = -1, rr = null, ligne = null, rangee = null;
+    var zones = [], dernierT = -1, rr = null, ligne = null, rangee = null, rangeeY = 0;
     window.__tmZones = [];
     var ctxVisible = function () { var c = lireCtx(); return c && c.canvas && c.canvas.isConnected ? c : null; };
     var zone = function (x, y, w, h, cmd) {
@@ -117,10 +117,11 @@ PATCH = r"""(function () {
       }
       var js = joueurs(), j = null;
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom === str) { j = js[i]; break; }
-      if (j) rangee = j.login === moi() ? j : null;                            // la rangée du panneau qui est la mienne
+      if (j) { rangee = j.login === moi() ? j : null; rangeeY = y; }                            // la rangée du panneau qui est la mienne
       else if (rangee && rr && rangee.classe) {                                // bouton de spé de MA rangée
         var R = lireRegles(), specs = R && R.CLASSES[rangee.classe] ? R.CLASSES[rangee.classe].specs : [];
-        for (var k = 0; k < specs.length; k++) if (specs[k].nom === str) { zone(rr[0], rr[1], rr[2], rr[3], '!spe ' + (k + 1)); break; }
+        var proche = rr[1] >= rangeeY - 25 && rr[1] <= rangeeY + 70;            // juste sous MON pseudo
+        for (var k = 0; proche && k < specs.length; k++) if (specs[k].nom === str) { zone(rr[0], rr[1], rr[2], rr[3], '!spe ' + (k + 1)); break; }
         if (str === '⏳ !ok') { var c = ctxVisible(); var w = c ? c.measureText(str).width : 60; zone(x - w - 30, y - 20, w + 60, 40, '!ok'); }
       }
       if (str === '!ok' && rr) zone(rr[0], rr[1], rr[2], rr[3], '!ok');        // la case « !ok » de « Comment choisir ? »
@@ -174,7 +175,18 @@ PATCH = r"""(function () {
   // 🔊 Son sans crépitement : sur téléphone, une réserve de son plus grande (latencyHint « playback »).
   ['AudioContext', 'webkitAudioContext'].forEach(function (nom) {
     var A = window[nom]; if (!A) return;
-    var B = function (o) { return new A(Object.assign({ latencyHint: 'playback' }, o || {})); };
+    var B = function (o) {
+      var a = new A(Object.assign({ latencyHint: 'playback' }, o || {}));
+      // limiteur : tous les sons passent par lui avant le haut-parleur (plus de saturation qui crépite)
+      try {
+        var lim = a.createDynamicsCompressor();
+        lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2;
+        var vol = a.createGain(); vol.gain.value = 0.9;
+        lim.connect(vol); vol.connect(a.destination);
+        Object.defineProperty(a, 'destination', { configurable: true, get: function () { return lim; } });
+      } catch (e) {}
+      return a;
+    };
     B.prototype = A.prototype; window[nom] = B;
   });
   // 🚀 Images relues (getImageData) : Chrome sur téléphone les sort de la puce graphique, et les recopier
@@ -204,6 +216,29 @@ PATCH = r"""(function () {
       return dessiner.apply(this, arguments);
     };
   })();
+  // 🔬 ?mesure=2 : dans chaque jeu, on chronomètre les fonctions du jeu (temps inclusif par image).
+  if (/[?&]mesure=2/.test(adr) && window !== haut) window.addEventListener('load', function () {
+    var stats = {}, prof = 0, nImg = 0, dernierT = -1;
+    var pics = [];
+    window.__tmProf = { stats: stats, pics: pics, images: function () { return nImg; }, raz: function () { for (var k in stats) delete stats[k]; nImg = 0; } };
+    var oR = window.requestAnimationFrame;
+    window.requestAnimationFrame = function (cb) { return oR(function (t) { if (t !== dernierT) { dernierT = t; nImg++; } cb(t); }); };
+    Object.getOwnPropertyNames(window).forEach(function (n) {
+      var f; try { f = window[n]; } catch (e) { return; }
+      if (typeof f !== 'function' || /^(__|webkit|on|requestAnimationFrame$)/.test(n) || /^[A-Z]/.test(n)) return;
+      var src; try { src = Function.prototype.toString.call(f); } catch (e) { return; }
+      if (src.indexOf('[native code]') >= 0) return;
+      var enCours = 0;
+      var w = function () {
+        if (enCours) return f.apply(this, arguments);
+        enCours = 1; var a = performance.now();
+        try { return f.apply(this, arguments); }
+        finally { enCours = 0; var d = performance.now() - a; var st = stats[n] || (stats[n] = [0, 0]); st[0] += d; st[1]++;
+          if (d > 40 && !/^(image|dessinerImage|boucle)$/.test(n)) { pics.push(Math.round(d) + ' ms  ' + n); if (pics.length > 6) pics.shift(); } }
+      };
+      try { window[n] = w; } catch (e) {}
+    });
+  });
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
   var F = window.fetch && window.fetch.bind(window);
@@ -341,7 +376,8 @@ function lancerJeu() {
     .then(() => requestAnimationFrame(() => requestAnimationFrame(() => { $('tm-accueil').style.display = 'none'; })));
   ajuster(); addEventListener('resize', ajuster);
   zonesEnseignes();
-  if (/[?&]mesure=1/.test(location.search)) compteurImages();
+  garderEcranAllume();
+  if (/[?&]mesure=[12]/.test(location.search)) compteurImages();
   // Plein écran au toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
   // Sur un écran tactile, le navigateur ne l'accepte que quand le doigt QUITTE l'écran
   // (touchend / click), pas quand il le touche. Les jeux sont dans des cadres (iframes) :
@@ -371,10 +407,24 @@ function ajuster() {
 }
 addEventListener('orientationchange', () => setTimeout(ajuster, 300));
 
+// L'écran ne se met pas en veille tant que la Taverne est ouverte (Wake Lock).
+function garderEcranAllume() {
+  let verrou = null;
+  const demander = async () => {
+    try { if (navigator.wakeLock && document.visibilityState === 'visible' && !verrou) {
+      verrou = await navigator.wakeLock.request('screen');
+      verrou.addEventListener('release', () => { verrou = null; });
+    } } catch (e) { verrou = null; }
+  };
+  demander();
+  document.addEventListener('visibilitychange', demander);
+  document.addEventListener('click', demander, true);
+}
+
 // Diagnostic (adresse avec ?mesure=1) : images par seconde réellement affichées par le jeu visible.
 function compteurImages() {
   const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;left:6px;top:6px;z-index:100001;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.75);color:#7f7;font:bold 14px monospace;pointer-events:none';
+  d.style.cssText = 'position:fixed;left:6px;top:6px;z-index:100001;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.75);color:#7f7;font:bold 14px monospace;pointer-events:none;white-space:pre';
   document.documentElement.appendChild(d);
   let n = 0, pire = 0, prec = performance.now(), t0 = prec;
   const compter = () => {
@@ -384,6 +434,13 @@ function compteurImages() {
     if (t - t0 >= 1000) {
       d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
+      const P = w && w.contentWindow.__tmProf;
+      if (P && P.images() > 0) {
+        const lignes = Object.entries(P.stats).map(([k, v]) => [k, v[0] / P.images()]).sort((a, b) => b[1] - a[1]).slice(0, 9);
+        d.textContent += '\n' + lignes.map(([k, v]) => v.toFixed(1).padStart(6) + ' ms  ' + k).join('\n');
+        if (P.pics.length) d.textContent += '\n— pics (blocages) —\n' + P.pics.join('\n');
+        P.raz();
+      }
     }
     (w ? w.contentWindow : window).requestAnimationFrame(compter);
   };
