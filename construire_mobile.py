@@ -223,7 +223,7 @@ PATCH = r"""(function () {
       try {
         var lim = a.createDynamicsCompressor();
         lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2;
-        var vol = a.createGain(); vol.gain.value = 0.5;   // le limiteur de Chrome remonte le volume : on compense
+        var vol = a.createGain(); vol.gain.value = 0.4;   // le limiteur de Chrome remonte le volume : on compense
         lim.connect(vol); vol.connect(a.destination);
         Object.defineProperty(a, 'destination', { configurable: true, get: function () { return lim; } });
       } catch (e) {}
@@ -302,6 +302,36 @@ PATCH = r"""(function () {
       return gc.apply(this, arguments);
     };
   }
+  // 🌫 ?flou=1 : les gros flous (blur ≥ 4 px) sont faits « à la manière des jeux vidéo » (image réduite
+  // puis ré-agrandie) au lieu du filtre de Chrome, très lourd pour la puce graphique d'un téléphone.
+  if (/[?&]flou=1/.test(adr) && window.CanvasRenderingContext2D) (function () {
+    var P = CanvasRenderingContext2D.prototype, fd = Object.getOwnPropertyDescriptor(P, 'filter');
+    var sv = P.save, rs = P.restore, di = P.drawImage, tmp = null;
+    Object.defineProperty(P, 'filter', { configurable: true,
+      get: function () { return this.__tmFiltre !== undefined ? this.__tmFiltre : fd.get.call(this); },
+      set: function (v) {
+        var m = /blur\(\s*([\d.]+)px\s*\)/.exec(String(v));
+        if (m && +m[1] >= 4) { this.__tmFlou = +m[1]; this.__tmFiltre = v; fd.set.call(this, String(v).replace(/blur\([^)]*\)/, '').trim() || 'none'); }
+        else { this.__tmFlou = 0; this.__tmFiltre = undefined; fd.set.call(this, v); }
+      } });
+    P.save = function () { (this.__tmPile = this.__tmPile || []).push([this.__tmFlou, this.__tmFiltre]); return sv.call(this); };
+    P.restore = function () { var e = (this.__tmPile || []).pop(); if (e) { this.__tmFlou = e[0]; this.__tmFiltre = e[1]; } return rs.call(this); };
+    P.drawImage = function (src) {
+      var r = this.__tmFlou;
+      if (!r || !src || !src.width) return di.apply(this, arguments);
+      var a = arguments, sx = 0, sy = 0, sw = src.width, sh = src.height, dx, dy, dw, dh;
+      if (a.length >= 9) { sx = a[1]; sy = a[2]; sw = a[3]; sh = a[4]; dx = a[5]; dy = a[6]; dw = a[7]; dh = a[8]; }
+      else if (a.length >= 5) { dx = a[1]; dy = a[2]; dw = a[3]; dh = a[4]; }
+      else { dx = a[1]; dy = a[2]; dw = sw; dh = sh; }
+      var k = Math.max(2, r / 1.5), w = Math.max(1, Math.round(dw / k)), h = Math.max(1, Math.round(dh / k));
+      tmp = tmp || document.createElement('canvas'); if (tmp.width < w) tmp.width = w; if (tmp.height < h) tmp.height = h;
+      var t = tmp.getContext('2d'); t.clearRect(0, 0, w, h); t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
+      di.call(t, src, sx, sy, sw, sh, 0, 0, w, h);
+      var ism = this.imageSmoothingEnabled; this.imageSmoothingEnabled = true;
+      var res = di.call(this, tmp, 0, 0, w, h, dx, dy, dw, dh);
+      this.imageSmoothingEnabled = ism; return res;
+    };
+  })();
   // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
   // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
   var F = window.fetch && window.fetch.bind(window);
@@ -495,7 +525,7 @@ function compteurImages() {
     const w = id ? document.querySelector('iframe[style*="block"]') : null;
     n++; const t = performance.now(); pire = Math.max(pire, t - prec); prec = t;
     if (t - t0 >= 1000) {
-      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
+      d.textContent = Math.round(n * 1000 / (t - t0)) + ' img/s • pire ' + Math.round(pire) + ' ms' + (/[?&]ips=30/.test(location.search) ? ' • 30' : ' • 60') + (/[?&]cpu=1/.test(location.search) ? ' • cpu' : '') + (/[?&]flou=1/.test(location.search) ? ' • flou' : '') + (/[?&]gpu=0/.test(location.search) ? ' • gpu0' : '') + ((/[?&]leger=([12])/.exec(location.search) || [])[1] ? ' • léger ' + /[?&]leger=([12])/.exec(location.search)[1] : '') + ' • ' + (id || 'taverne');
       n = 0; pire = 0; t0 = t;
       const P = w && w.contentWindow.__tmProf;
       if (P && P.images() > 0) {
