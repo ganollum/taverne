@@ -70,6 +70,13 @@ PATCH = r"""(function () {
       });
     };
   }
+  // Pas d'avatar Twitch sur mobile : le pseudo d'un joueur mobile n'est pas son compte Twitch
+  // (on afficherait la photo d'un inconnu). Le jeu garde son avatar par défaut.
+  var F = window.fetch && window.fetch.bind(window);
+  if (F) window.fetch = function (u, o) {
+    if (String(u && u.url || u).indexOf('decapi.me') >= 0) return Promise.resolve(new Response(''));
+    return F(u, o);
+  };
   // Pas de vrai tchat Twitch dans la version mobile : un FAUX TCHAT LOCAL le remplace.
   // Les jeux s'y connectent comme à Twitch ; les boutons tactiles et les bots y écrivent
   // leurs commandes (window.top.__tmBus.dire), et chaque jeu les reçoit comme sur le stream.
@@ -189,6 +196,7 @@ function lancerJeu() {
   source.remove();
   document.body.appendChild(sc);
   ajuster(); addEventListener('resize', ajuster);
+  zonesEnseignes();
   // Plein écran au toucher (cache la barre du navigateur : le jeu gagne de la hauteur).
   // Sur un écran tactile, le navigateur ne l'accepte que quand le doigt QUITTE l'écran
   // (touchend / click), pas quand il le touche. Les jeux sont dans des cadres (iframes) :
@@ -217,6 +225,27 @@ function ajuster() {
   document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')';
 }
 addEventListener('orientationchange', () => setTimeout(ajuster, 300));
+
+// À la Taverne, toucher une enseigne lance ce jeu tout de suite (pas d'attente de vote en solo).
+// Zones invisibles posées sur les trois enseignes (mêmes positions que dans dessinerMenu).
+function zonesEnseignes() {
+  const zones = (window.CONFIG && CONFIG.ORDRE || ['bataille', 'arene', 'donjon']).map((id, i) => {
+    const z = document.createElement('div');
+    z.className = 'tm-zone';
+    z.style.cssText = 'position:absolute;left:' + (100 + i * 590) + 'px;top:340px;width:540px;height:570px;z-index:9000;cursor:pointer;';
+    z.addEventListener('click', () => {
+      if (window.JEU_ACTIF && window.JEU_ACTIF()) return;
+      TM.dire('!' + id);
+      try { window.basculer(id); } catch (e) { console.warn(e); }
+    });
+    document.body.appendChild(z);
+    return z;
+  });
+  setInterval(() => {
+    const auMenu = !(window.JEU_ACTIF && window.JEU_ACTIF());
+    zones.forEach(z => { z.style.display = auMenu ? 'block' : 'none'; });
+  }, 250);
+}
 
 // ---------- sauvegarde en ligne ----------
 let uid = null, minuterie = null, derniere = '';
@@ -403,6 +432,10 @@ def construire(source, cible, version, compacter=True):
     # d) chaque jeu (iframe) reçoit le même patch, avant son propre code
     html = remplacer('f.srcdoc = HTML[id];',
                      "f.srcdoc = HTML[id].replace('<head>', '<head><script>' + '" + patch_js + "' + '<\\/script>');", html)
+
+    # d2) en solo sur mobile, les bots arrivent au bout de 5 s (au lieu de 60 s)
+    html = remplacer('const REMPLIR_SECONDES = 60;', 'const REMPLIR_SECONDES = 5;', html)
+    html = remplacer('REMPLIR_SECONDES: 60,', 'REMPLIR_SECONDES: 5,', html, 2)
 
     # e) numéro de version affiché
     html = re.sub(r"(VERSION_SCENE = |VERSION_JEU = |const v = )'\d+\.\d+(\.\d+)?'", r"\1'%s'" % version, html)
