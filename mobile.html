@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script>
 (function () {
   if (window.__taverneMobile) return; window.__taverneMobile = true;
@@ -13815,7 +13815,9 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 
 <style>
   /* Écran d'accueil « parchemin » (choix C) et bords brun sombre fondus (choix 3) */
-  html { background: #1b1410; }
+  html { background: #1b1410; overflow: hidden; width: 100%; height: 100%; }
+  /* Le jeu (1920 px) ne doit pas élargir la page du téléphone : il est « posé » en position fixe. */
+  body.tm-jeu { position: fixed; left: 0; top: 0; margin: 0; }
   #tm-accueil { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(ellipse at 50% 45%, #6b4a2e, #2b1b10 75%); font-family: Georgia, 'Times New Roman', serif; }
   #tm-parch { position: relative; box-sizing: border-box; width: min(82vw, 330px); padding: 44px 22px 52px; text-align: center;
@@ -13893,11 +13895,13 @@ function lancerJeu() {
 // Le jeu est dessiné en 1920 x 1080 : on le réduit pour qu'il tienne dans l'écran,
 // centré, avec des bords brun sombre qui se fondent dans le jeu.
 function ajuster() {
-  const e = Math.min(innerWidth / 1920, innerHeight / 1080);
-  const x = (innerWidth - 1920 * e) / 2, y = (innerHeight - 1080 * e) / 2;
+  const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
+  const e = Math.min(W / 1920, H / 1080);
+  const x = (W - 1920 * e) / 2, y = (H - 1080 * e) / 2;
   document.body.style.transformOrigin = '0 0';
   document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')';
 }
+addEventListener('orientationchange', () => setTimeout(ajuster, 300));
 
 // ---------- sauvegarde en ligne ----------
 let uid = null, minuterie = null, derniere = '';
