@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.7.2 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.7.3 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -754,7 +754,7 @@
 </head>
 <body>
 <aside class="tchat" id="tchat" aria-label="Tchat de la Taverne">
-  <div class="tchat-tete"><button id="fermerTchat" title="Réduire le tchat" aria-label="Réduire le tchat">⇥</button>TCHAT DE LA TAVERNE<a id="lienChaine" href="jouer.html">Jouer ↗</a></div>
+  <div class="tchat-tete"><button id="fermerTchat" title="Réduire le tchat" aria-label="Réduire le tchat">⇥</button>TCHAT DE LA TAVERNE<a id="lienChaine" href="jouer.html" target="_blank" rel="noopener">Jouer ↗</a></div>
 </aside>
 <button class="ouvrir-tchat" id="ouvrirTchat" title="Afficher le tchat" aria-label="Afficher le tchat"><span class="fleche">⇤ </span>💬<span class="mot"> Tchat</span></button>
 <div class="page">
@@ -766,7 +766,7 @@
     </div></div>
     <div class="sous">Le jeu de <b id="chaine">ganollum</b> : joue à plusieurs, directement dans ton navigateur</div>
     <div class="actions-tete">
-      <a class="live jouer-site" id="lienLive" href="jouer.html">⚔ Jouer à la Taverne</a><a class="btn-jouer soutien" href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>
+      <a class="live jouer-site" id="lienLive" href="jouer.html" target="_blank" rel="noopener">⚔ Jouer à la Taverne</a><a class="btn-jouer soutien" href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>
       <button class="btn-jouer btn-direct" id="btnDirect" type="button" style="display:none" aria-expanded="false" aria-controls="direct">📺 Regarder ici</button>
       <span class="compte" id="compte"></span>
     </div>
@@ -782,12 +782,12 @@
         <span class="video-lecture" aria-hidden="true"></span><span class="video-duree" aria-hidden="true">1:09</span>
       </button>
     </div>
-    <p class="video-pied">Ça te tente ? <a href="jouer.html" id="lienLiveVideo">Viens jouer</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/1NYCP7Wf8AY" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
+    <p class="video-pied">Ça te tente ? <a href="jouer.html" id="lienLiveVideo" target="_blank" rel="noopener">Viens jouer</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/1NYCP7Wf8AY" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
   </section>
   <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
   <section class="jouer" id="jouer">
     <h2>🎮 Comment jouer</h2>
-    <p class="jouer-intro">Tout se passe <b>sur le site</b> : <a href="jouer.html">ouvre le jeu</a>, connecte-toi, puis crée ou rejoins une partie. On joue à la souris : clique sur sa classe, ses sorts, et sur un monstre pour le viser. Pendant les lives de ganollum, les commandes du tchat Twitch marchent aussi :</p>
+    <p class="jouer-intro">Tout se passe <b>sur le site</b> : <a href="jouer.html" target="_blank" rel="noopener">ouvre le jeu</a>, connecte-toi, puis crée ou rejoins une partie. On joue à la souris : clique sur sa classe, ses sorts, et sur un monstre pour le viser. Pendant les lives de ganollum, les commandes du tchat Twitch marchent aussi :</p>
     <div class="jouer-jeux">
       <div class="jouer-jeu"><h3>⚔ Bataille</h3><p>Tape <code>!bataille</code>. Ton héros se bat tout seul : le dernier debout gagne. Rien d'autre à faire !</p></div>
       <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p><code>!arene</code> pour t'inscrire, puis <code>!classe 2</code> (numéro de la classe), <code>!spé 1</code> à <code>3</code> et <code>!ok</code>. En combat : <code>!1</code> à <code>!12</code> pour lancer un sort, avec une cible si besoin (<code>!1 5</code>).</p></div>
@@ -830,7 +830,7 @@
 
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
-    <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris">⚙ Gérer mon héros</a><br>
+    <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a> (ou tape <b>!bug</b> dans le tchat).
   </footer>
 </div>
@@ -2797,7 +2797,7 @@ async function charger() {
   function poser() {   // (site 1.5) le tchat de la Taverne et le compteur de joueurs (remplis par Firebase)
     if (pose) return; pose = true;
     boite.insertAdjacentHTML('beforeend', '<div class="tv-compteur" id="tvCompteur">…</div><div class="tv-fil" id="tvFil"><div class="tchat-info">Chargement du tchat…</div></div>'
-      + '<a class="tv-ecrire" href="jouer.html">✍ Écrire dans le tchat : ouvre le jeu</a>');
+      + '<a class="tv-ecrire" href="jouer.html" target="_blank" rel="noopener">✍ Écrire dans le tchat : ouvre le jeu</a>');
     if (window.majTchatTaverne) window.majTchatTaverne();
   }
   function montrer(oui) {
