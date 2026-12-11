@@ -14480,7 +14480,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 1.8.2</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 1.8.3</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14506,7 +14506,7 @@ import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDo
 
 const VERSION = '1.75.1';
 const TWITCH_ID = 'mf0luoe32j9nb26h86hrwc74p60p5w';
-const ADMIN_UID = 'eu594EoRVdXvgB9E6FH3EY8oK8N2';   // compte de Julien : seul « ganollum » possible, pouvoirs du streamer partout
+const ADMIN_UID = 'eu594EoRVdXvgB9E6FH3EY8oK8N2';   // compte de ganollum : seul « ganollum » possible, pouvoirs du streamer partout
 // Retour de Twitch après « Lier mon compte Twitch » : le jeton arrive dans l'adresse ; on l'enlève tout de suite.
 // 🛒 (site 1.4) achat envoyé par la page de classement : jouer.html#achat=!acheter… (gardé le temps de la connexion)
 (() => {   // (site 1.5) jouer.html#gerer : ouvre « Gérer mon héros » (lien discret du classement)
@@ -14580,7 +14580,7 @@ function demarrerJeu() {
   souris();
   setTimeout(majPresence, 500);
   preparerTchatTwitch();
-  // 🗓 (site 1.3) nouveau mois : c'est le compte de Julien qui fait passer la saison (archive + nouveau départ), au chargement du jeu
+  // 🗓 (site 1.3) nouveau mois : c'est le compte de ganollum qui fait passer la saison (archive + nouveau départ), au chargement du jeu
   if (ADMIN()) setTimeout(() => { try { if (typeof verifierSaison === 'function') verifierSaison(); } catch (e) { console.warn('[Taverne] saison', e); } }, 3000);
   return Promise.race([Promise.all(prets), new Promise(ok => setTimeout(ok, 30000))])
     .then(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { $('tm-accueil').style.display = 'none'; ok(); }))));
@@ -14765,10 +14765,10 @@ function souris() {
 }
 
 // ===================================================================================
-// 📺 (site 1.1) Lire le tchat Twitch de ganollum : seulement pour le compte de Julien, quand il fait
+// 📺 (site 1.1) Lire le tchat Twitch de ganollum : seulement pour le compte de ganollum, quand il fait
 // tourner la partie. Connexion anonyme (lecture seule, aucune clé) ; seuls les messages qui commencent
 // par « ! » sont envoyés dans la partie, tels quels, comme sur le stream. Le site n'écrit jamais dans
-// le tchat Twitch. Les viewers venus du tchat jouent dans la sauvegarde de Julien (comme sur le stream).
+// le tchat Twitch. Les viewers venus du tchat jouent dans la sauvegarde de ganollum (comme sur le stream).
 // ===================================================================================
 const TT = { ws: null, actif: false, essais: 0, nb: 0, cle: 'taverneLireTchatTwitch' };
 window.__depuisTwitch = {};
@@ -14826,7 +14826,7 @@ function preparerTchatTwitch() {
 // ===================================================================================
 let uid = null, minuterie = null, derniere = '';
 // Le joueur dans le faux tchat : son prénom Google, comme un pseudo Twitch (jamais celui du streamer).
-// Dans un salon, l'hôte départage deux « Julien » (julien, julien2) le temps de la partie.
+// Dans un salon, l'hôte départage deux « Alex » (alex, alex2) le temps de la partie.
 const TM = window.TM = { login: 'heros', nom: 'Heros',
   dire(msg) { window.__tchat.dire(TM.login, TM.nom, msg, '#f0c674'); } };
 const propreNom = t => String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 16);
@@ -14898,7 +14898,7 @@ function majTwitch() {
 // Un document par héros : heros/{login} = { nom, json, maj, par } (json = tout ce qui le concerne : profil,
 // victoires, points de la saison). Un document commun : taverne/commun (saisons, exploits, file de Câlinette…).
 // Au démarrage, le jeu reçoit tout ça dans sa mémoire habituelle (localStorage) ; ce qui change repart dans
-// Firebase. Chacun n'écrit que son propre héros (réservé par comptes/{login}) ; le compte de Julien écrit tout,
+// Firebase. Chacun n'écrit que son propre héros (réservé par comptes/{login}) ; le compte de ganollum écrit tout,
 // y compris les viewers venus de son tchat Twitch.
 // ===================================================================================
 const ADMIN = () => uid === ADMIN_UID;
@@ -14961,7 +14961,7 @@ async function envoyer() {
   if (!uid || !TWITCH || !peutSauver) return;
   const T = decouper(lireLocal), ops = [], faits = [];
   for (const l in T.heros) {
-    if (!(ADMIN() || l === TM.login)) continue;   // chacun son héros ; Julien, tout le monde
+    if (!(ADMIN() || l === TM.login)) continue;   // chacun son héros ; ganollum, tout le monde
     const j = JSON.stringify(T.heros[l]);
     if (j === envoyeH[l]) continue;
     if (j.length > 900000) { console.warn('[Taverne] héros trop gros, non envoyé :', l); continue; }
@@ -15383,7 +15383,7 @@ addEventListener('pagehide', () => { envoyer(); if (H.ref) deleteDoc(H.ref).catc
 // pseudo et identifiant libres dans ce salon (sa progression reste rangée sous son vrai pseudo chez lui)
 function placeLibre(login, nom, uidInvite) {
   const pris = new Set([TM.login, ...[...H.invites.values()].map(j => j.login)]);
-  if (uidInvite !== ADMIN_UID) pris.add('ganollum');   // le pseudo du streamer (et ses pouvoirs) : seulement le vrai compte de Julien
+  if (uidInvite !== ADMIN_UID) pris.add('ganollum');   // le pseudo du streamer (et ses pouvoirs) : seulement le vrai compte de ganollum
   const noms = new Set([TM.nom.toLowerCase(), ...[...H.invites.values()].map(j => j.nom.toLowerCase())]);
   if (!pris.has(login) && !noms.has(nom.toLowerCase())) return { login, nom };
   for (let k = 2; ; k++) if (!pris.has(login + k) && !noms.has((nom + k).toLowerCase())) return { login: login + k, nom: nom + k };
@@ -15471,7 +15471,7 @@ function retirer(j, texte) {
   setTimeout(() => { try { j.pc && j.pc.close(); } catch (e) {} }, 200);
   H.invites.delete(j.uid);
   deleteDoc(j.ref).catch(() => {});
-  // son héros ne reste pas chez l'hôte (sauf chez Julien : c'est sa copie de toute la Taverne)
+  // son héros ne reste pas chez l'hôte (sauf chez ganollum : c'est sa copie de toute la Taverne)
   if (!ADMIN()) poserHeros(j.login, null);
   rafraichirJeux();
   majBouton(); majSalon(true);
@@ -15682,7 +15682,7 @@ function demarrerTchat() {
     const envoyerMsg = async () => {
       const texte = $(s).value.replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!texte) return;
-      // 🧹 /clear : Julien vide le tchat de la Taverne
+      // 🧹 /clear : ganollum vide le tchat de la Taverne
       if (texte === '/clear') {
         $(s).value = '';
         if (!ADMIN()) { info('Commande réservée à ganollum.'); return; }
