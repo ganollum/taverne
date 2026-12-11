@@ -2,8 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30 : page installée et mise à jour automatiquement par le jeu, ne pas modifier à la main -->
+<!-- taverne-page v30, site 1.3 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2772,7 +2773,7 @@ function annoncerMaj() {
 }
 async function charger() {
   try {
-    const r = await fetch('classement.json?t=' + Date.now(), { cache: 'no-store' });
+    const r = await window.lireFirebase();   // (site 1.3) les héros viennent de Firebase
     if (!r.ok) throw new Error(r.status);
     const nouveau = await r.json();
     if (D && nouveau.maj === D.maj) { majRelative(); return; }   // rien de neuf : on ne redessine pas la page
@@ -3294,6 +3295,94 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermer(); });
 })();
+</script>
+
+<script type="module">
+// (site 1.3) Les héros sont lus dans Firebase, en direct, à la place de classement.json.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getFirestore, collection, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const db = getFirestore(initializeApp({
+  apiKey: "AIzaSyDG6PYy0AdF2IShVVyfc3E8fiTHRb71S2M",
+  authDomain: "taverne-des-heros-e014c.firebaseapp.com",
+  projectId: "taverne-des-heros-e014c",
+  storageBucket: "taverne-des-heros-e014c.firebasestorage.app",
+  messagingSenderId: "503967098588",
+  appId: "1:503967098588:web:00b527d3ab20427a1b7619"
+}));
+const COMPTEURS = ['bossVictoires', 'battleVictoires', 'bataille_victoires_ganollum'];   // rangés par pseudo affiché
+const COMMUNES = ['taverneSaisonDebut', 'taverneSaisonsPassees', 'taverneExploits', 'taverne-calinette-file', 'battleEchelleXp'];
+const ID_OK = l => /^[a-z0-9_]{1,30}$/.test(l);
+// toutes les données du jeu → { heros: { login: {...} }, commun: {...} }
+function decouper(get) {
+  const J = k => { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } };
+  const profils = J('battleProfils') || {}, heros = {}, parNom = {}, orphelins = {};
+  const h = l => heros[l] || (heros[l] = {});
+  for (const l in profils) { if (!ID_OK(l)) continue; h(l).profil = profils[l]; parNom[String((profils[l] && profils[l].nom) || l).toLowerCase()] = l; }
+  const proprio = k => profils[k] && ID_OK(k) ? k : (parNom[String(k).toLowerCase()] || String(k).toLowerCase());
+  for (const c of COMPTEURS) {
+    const o = J(c) || {};
+    for (const k in o) { const l = proprio(k); const x = ID_OK(l) ? h(l) : orphelins; (x[c] = x[c] || {})[k] = o[k]; }
+  }
+  const sp = J('taverneSaisonPoints');
+  if (sp && sp.parLogin) for (const l in sp.parLogin) { if (ID_OK(l)) h(l).saison = sp.parLogin[l]; else (orphelins.saison = orphelins.saison || {})[l] = sp.parLogin[l]; }
+  const commun = {};
+  for (const k of COMMUNES) { const v = get(k); if (v != null) commun[k] = v; }
+  if (sp) { const { parLogin, ...reste } = sp; commun.saisonPoints = reste; }
+  if (Object.keys(orphelins).length) commun.orphelins = orphelins;
+  return { heros, commun };
+}
+// l'inverse : { heros, commun } → les clés habituelles du jeu
+function recomposer(T, set) {
+  const profils = {}, cpt = {}, parLogin = {}, orph = (T.commun && T.commun.orphelins) || {};
+  for (const c of COMPTEURS) cpt[c] = Object.assign({}, orph[c] || {});
+  Object.assign(parLogin, orph.saison || {});
+  for (const l in T.heros) {
+    const x = T.heros[l] || {};
+    if (x.profil) profils[l] = x.profil;
+    for (const c of COMPTEURS) Object.assign(cpt[c], x[c] || {});
+    if (x.saison) parLogin[l] = x.saison;
+  }
+  set('battleProfils', JSON.stringify(profils));
+  for (const c of COMPTEURS) set(c, JSON.stringify(cpt[c]));
+  const C = T.commun || {};
+  if (C.saisonPoints) set('taverneSaisonPoints', JSON.stringify(Object.assign({}, C.saisonPoints, { parLogin })));
+  for (const k of COMMUNES) if (C[k] != null) set(k, C[k]);
+}
+
+// les calculs du classement, repris tels quels du jeu
+const CALCUL = new Function('localStorage', 'CONFIG', "const xpTotale = h => Object.values(h.classes || {}).reduce((a, b) => a + (+b || 0), 0);\nfunction totauxHeros() {\n  const lire = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };\n  const profils = lire('battleProfils'), parNom = {}, heros = {};\n  for (const login in profils) {\n    const p = profils[login];\n    heros[login] = { login, nom: p.nom || login, classes: p.xp || {}, bataille: 0, donjon: 0, arene: 0, or: p.or || 0, cuivre: p.cuivre || 0, equip: p.equip || {}, bijouxHero: p.bijouxHero || {}, spe: p.spe || {}, honneur: p.honneur || 0, equipArene: p.equipArene || {}, maitre: p.maitre || {},\n                     cote: p.cote, coteMatchs: p.coteMatchs || 0, coteV: p.coteV || 0, coteD: p.coteD || 0, cotePic: p.cotePic,   // \u265f cote d'Ar\u00e8ne (Elo)\n                     coteBat: p.coteBat, coteBatMatchs: p.coteBatMatchs || 0, coteBatV: p.coteBatV || 0, coteBatPic: p.coteBatPic };   // \u265f cote Bataille (Elo, v10.46)\n    parNom[(p.nom || login).toLowerCase()] = login;\n  }\n  const ajouter = (cle, nomOuLogin, n, parLogin) => {\n    let login = parLogin ? nomOuLogin : (parNom[String(nomOuLogin).toLowerCase()] || String(nomOuLogin).toLowerCase());\n    if (String(login).startsWith('bot_')) return;\n    if (!heros[login]) heros[login] = { login, nom: nomOuLogin, classes: {}, bataille: 0, donjon: 0, arene: 0 };\n    heros[login][cle] += n;\n  };\n  for (const [l, v] of Object.entries(lire('bataille_victoires_' + CONFIG.CHAINE))) ajouter('bataille', l, v, true);\n  for (const [n, v] of Object.entries(lire('bossVictoires'))) ajouter('donjon', n, v);\n  for (const [n, v] of Object.entries(lire('battleVictoires'))) ajouter('arene', n, v);\n  return Object.values(heros);\n}\nfunction gainsSaison(debut, points) {   // ce que chacun a fait depuis le d\u00e9but de la saison\n  const res = [];\n  for (const h of totauxHeros()) {\n    const g = { login: h.login, nom: h.nom,\n      bataille: Math.max(0, h.bataille - (debut.bataille[h.login] || 0)),\n      arene: Math.max(0, h.arene - (debut.arene[h.login] || 0)),\n      points: (points.parLogin[h.login] || {}).points || 0,\n      coteBat: h.coteBatMatchs ? h.coteBat : null, coteBatMatchs: h.coteBatMatchs || 0, coteBatV: h.coteBatV || 0,\n      cote: h.coteMatchs ? h.cote : null, coteMatchs: h.coteMatchs || 0 };\n    if (g.bataille || g.arene || g.points || g.coteBatMatchs || g.coteMatchs) res.push(g);\n  }\n  for (const [login, p] of Object.entries(points.parLogin)) if (!res.some(g => g.login === login) && p.points)   // a d\u00e9pens\u00e9 des points sans jouer\n    res.push({ login, nom: p.nom, bataille: 0, arene: 0, points: p.points, coteBat: null, coteBatMatchs: 0, coteBatV: 0, cote: null, coteMatchs: 0 });\n  return res;\n}" + '\nreturn { totauxHeros, gainsSaison };');
+const T = { heros: {}, commun: {} }, maj = { h: 0, c: 0 };
+let recus = 0;
+const ms = m => (m && m.toMillis ? m.toMillis() : 0);
+function donnees() {
+  const M = {}; recomposer(T, (k, v) => { M[k] = v; });
+  const ls = { getItem: k => (k in M ? M[k] : null) }, J = (k, d) => { try { const v = JSON.parse(M[k]); return v == null ? d : v; } catch (e) { return d; } };
+  const C = CALCUL(ls, { CHAINE: 'ganollum' });
+  const debut = J('taverneSaisonDebut', null), points = J('taverneSaisonPoints', null) || { parLogin: {} };
+  points.parLogin = points.parLogin || {};
+  let exploits = J('taverneExploits', []);
+  return { v: 2, chaine: 'ganollum', heros: C.totauxHeros(), exploits: exploits.slice(0, 15),
+           twitchClientId: '7crzstl0kc97rrj2kt7wtg2tlwp2ow', marchand: { prix: [0, 0, 5, 15, 40, 0] },
+           saison: debut ? { mois: debut.mois, debut: debut.t, heros: C.gainsSaison(debut, points) } : { mois: '', debut: 0, heros: [] },
+           saisons: J('taverneSaisonsPassees', []),
+           maj: new Date(Math.max(maj.h, maj.c) || Date.now()).toISOString() };
+}
+const pret = () => {
+  if (recus < 2) return;
+  if (window.__fbPret) { window.__fbPret(() => Promise.resolve({ ok: true, json: async () => donnees() })); window.__fbPret = null; }
+  else if (typeof charger === 'function') charger();   // une partie vient de finir : la page se met à jour tout de suite
+};
+const erreur = e => { console.warn('[Taverne] classement', e); if (window.__fbPret) { window.__fbPret(() => Promise.resolve({ ok: false })); window.__fbPret = null; } };
+let h1 = false, c1 = false;
+onSnapshot(collection(db, 'heros'), snap => {
+  T.heros = {}; maj.h = 0;
+  snap.forEach(d => { try { T.heros[d.id] = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.h = Math.max(maj.h, ms(d.data().maj)); });
+  if (!h1) { h1 = true; recus++; } pret();
+}, erreur);
+onSnapshot(doc(db, 'taverne', 'commun'), d => {
+  T.commun = {}; if (d.exists()) { try { T.commun = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.c = ms(d.data().maj); }
+  if (!c1) { c1 = true; recus++; } pret();
+}, erreur);
 </script>
 </body>
 </html>
