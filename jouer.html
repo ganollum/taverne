@@ -53,11 +53,12 @@
     var B = function (o) {
       var a = o === undefined ? new A() : new A(o);
       try {
-        var sortie = a.createGain(), copie = a.createMediaStreamDestination();
-        sortie.connect(a.destination); sortie.connect(copie);
+        var sortie = a.createGain();
+        sortie.connect(a.destination);
         Object.defineProperty(a, 'destination', { configurable: true, get: function () { return sortie; } });
-        (haut.__fluxSon = haut.__fluxSon || []).push(copie.stream);
-        if (haut.__nouveauSon) haut.__nouveauSon(copie.stream);
+        var ent = { a: a, sortie: sortie, flux: null };   // la copie (flux) n'est créée qu'à l'arrivée d'un invité
+        (haut.__sorties = haut.__sorties || []).push(ent);
+        if (haut.__nouveauSon) haut.__nouveauSon(ent);
       } catch (e) {}
       return a;
     };
@@ -124,7 +125,7 @@
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom) parNom[js[i].nom] = js[i];
     };
     // une image sans dessin (le jeu dessine à 30 images/s) garde les endroits de la précédente
-    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (traces) { window.__zones = zones; window.__bulles = bulles; } zones = []; bulles = []; traces = 0; rangee = null; relire(); } };
+    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (traces) { window.__zones = zones; window.__bulles = bulles; window.__imagesDessinees = (window.__imagesDessinees || 0) + 1; } zones = []; bulles = []; traces = 0; rangee = null; relire(); } };
     var UTILES = { '⏳ !ok': 1, '!ok': 1, 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 1, 'ARRIÈRE': 1 };
     suivre('rrect', function (o) { return function (x, y, w, h) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
@@ -179,15 +180,43 @@
     };
     suivre('dessinerIconesEffets', function (o) { return function (e, x, y, opt) {
       var res = o.apply(this, arguments);
-      try {
-        var f = lireListe(), cx = lireCtx(); if (typeof f !== 'function' || !e || !cx || !cx.canvas || !cx.canvas.isConnected) return res;
-        var L = f(e, opt) || [], pas = 42, x0 = x - (L.length - 1) * pas / 2, m = cx.getTransform();
-        for (var i = 0; i < L.length; i++) {
-          var px = x0 + i * pas, X = m.a * px + m.c * y + m.e, Y = m.b * px + m.d * y + m.f, R = 20 * Math.abs(m.a);
-          bulles.push({ x: X - R, y: Y - R, w: 2 * R, h: 2 * R, e: e, l: L[i] });
-        }
-      } catch (er) {}
+      var cx = lireCtx(); if (e && cx && cx.canvas && cx.canvas.isConnected) bulles.push({ e: e, x: x, y: y, opt: opt, m: cx.getTransform() });
       return res; }; });
+    // les icônes d'une rangée, avec leur place à l'écran (calculées seulement quand on en a besoin)
+    window.__icones = function () {
+      var f = lireListe(), res = []; if (typeof f !== 'function') return res;
+      window.__bulles.forEach(function (g) {
+        var L = []; try { L = f(g.e, g.opt) || []; } catch (er) {}
+        var pas = 42, x0 = g.x - (L.length - 1) * pas / 2, m = g.m;
+        for (var i = 0; i < L.length; i++) {
+          var px = x0 + i * pas, X = m.a * px + m.c * g.y + m.e, Y = m.b * px + m.d * g.y + m.f, R = 20 * Math.abs(m.a);
+          res.push({ x: X - R, y: Y - R, w: 2 * R, h: 2 * R, e: g.e, l: L[i] });
+        }
+      });
+      return res;
+    };
+    // 🎯 Cibles cliquables : monstres (lettre a-e) et héros (numéro) au Donjon, joueurs (numéro) en Arène.
+    //    Lues dans l'état du jeu au moment du clic (rien n'est ajouté au dessin du jeu).
+    var lireKP = lire('kPerso'), lireTP = lire('taillePerso'), lireMON = lire('MONSTRES');
+    window.__cibles = function () {
+      var E = lireS(), res = []; if (!E) return res;
+      var kP = lireKP(), tP = lireTP(), MON = lireMON();
+      var kDe = function (p) { try { return typeof kP === 'function' ? kP(p) : typeof tP === 'function' ? tP(p.y) : 1; } catch (er) { return 1; } };
+      var heros = function (p, arg) { if (!p || p.mort || typeof p.x !== 'number') return; var k = kDe(p); res.push({ x: p.x - 75 * k, y: p.y - 330 * k, w: 150 * k, h: 345 * k, arg: arg, nom: p.nom, pied: [p.x, p.y, k] }); };
+      if (window.__jeu === 'donjon') {
+        (E.ennemis || []).forEach(function (e) {
+          if (!e || e.mort || !e.lettre) return;
+          var arg = String(e.lettre).toLowerCase();
+          if (typeof e.x !== 'number') { res.push({ x: 80, y: 260, w: 620, h: 760, arg: arg, nom: e.nom, pied: [390, 990, 2.2] }); return; }   // un boss (grand, à gauche)
+          var k = 1; try { k = (typeof tP === 'function' ? tP(e.y) : 1) * ((MON && MON[e.type] && MON[e.type].taille) || 1) * (e.echelleGroupe || 1); } catch (er) {}
+          res.push({ x: e.x - 130 * k, y: e.y - 230 * k, w: 260 * k, h: 250 * k, arg: arg, nom: e.nom, pied: [e.x, e.y, k * 1.4] });
+        });
+        (E.joueurs || []).forEach(function (p, i) { heros(p, String(i + 1)); });
+      } else if (window.__jeu === 'arene') {
+        (E.joueurs || []).forEach(function (p) { if (p && p.num) heros(p, String(p.num)); });
+      }
+      return res;
+    };
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -10711,11 +10740,12 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
     var B = function (o) {
       var a = o === undefined ? new A() : new A(o);
       try {
-        var sortie = a.createGain(), copie = a.createMediaStreamDestination();
-        sortie.connect(a.destination); sortie.connect(copie);
+        var sortie = a.createGain();
+        sortie.connect(a.destination);
         Object.defineProperty(a, 'destination', { configurable: true, get: function () { return sortie; } });
-        (haut.__fluxSon = haut.__fluxSon || []).push(copie.stream);
-        if (haut.__nouveauSon) haut.__nouveauSon(copie.stream);
+        var ent = { a: a, sortie: sortie, flux: null };   // la copie (flux) n'est créée qu'à l'arrivée d'un invité
+        (haut.__sorties = haut.__sorties || []).push(ent);
+        if (haut.__nouveauSon) haut.__nouveauSon(ent);
       } catch (e) {}
       return a;
     };
@@ -10782,7 +10812,7 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom) parNom[js[i].nom] = js[i];
     };
     // une image sans dessin (le jeu dessine à 30 images/s) garde les endroits de la précédente
-    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (traces) { window.__zones = zones; window.__bulles = bulles; } zones = []; bulles = []; traces = 0; rangee = null; relire(); } };
+    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (traces) { window.__zones = zones; window.__bulles = bulles; window.__imagesDessinees = (window.__imagesDessinees || 0) + 1; } zones = []; bulles = []; traces = 0; rangee = null; relire(); } };
     var UTILES = { '⏳ !ok': 1, '!ok': 1, 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 1, 'ARRIÈRE': 1 };
     suivre('rrect', function (o) { return function (x, y, w, h) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
@@ -10837,15 +10867,43 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
     };
     suivre('dessinerIconesEffets', function (o) { return function (e, x, y, opt) {
       var res = o.apply(this, arguments);
-      try {
-        var f = lireListe(), cx = lireCtx(); if (typeof f !== 'function' || !e || !cx || !cx.canvas || !cx.canvas.isConnected) return res;
-        var L = f(e, opt) || [], pas = 42, x0 = x - (L.length - 1) * pas / 2, m = cx.getTransform();
-        for (var i = 0; i < L.length; i++) {
-          var px = x0 + i * pas, X = m.a * px + m.c * y + m.e, Y = m.b * px + m.d * y + m.f, R = 20 * Math.abs(m.a);
-          bulles.push({ x: X - R, y: Y - R, w: 2 * R, h: 2 * R, e: e, l: L[i] });
-        }
-      } catch (er) {}
+      var cx = lireCtx(); if (e && cx && cx.canvas && cx.canvas.isConnected) bulles.push({ e: e, x: x, y: y, opt: opt, m: cx.getTransform() });
       return res; }; });
+    // les icônes d'une rangée, avec leur place à l'écran (calculées seulement quand on en a besoin)
+    window.__icones = function () {
+      var f = lireListe(), res = []; if (typeof f !== 'function') return res;
+      window.__bulles.forEach(function (g) {
+        var L = []; try { L = f(g.e, g.opt) || []; } catch (er) {}
+        var pas = 42, x0 = g.x - (L.length - 1) * pas / 2, m = g.m;
+        for (var i = 0; i < L.length; i++) {
+          var px = x0 + i * pas, X = m.a * px + m.c * g.y + m.e, Y = m.b * px + m.d * g.y + m.f, R = 20 * Math.abs(m.a);
+          res.push({ x: X - R, y: Y - R, w: 2 * R, h: 2 * R, e: g.e, l: L[i] });
+        }
+      });
+      return res;
+    };
+    // 🎯 Cibles cliquables : monstres (lettre a-e) et héros (numéro) au Donjon, joueurs (numéro) en Arène.
+    //    Lues dans l'état du jeu au moment du clic (rien n'est ajouté au dessin du jeu).
+    var lireKP = lire('kPerso'), lireTP = lire('taillePerso'), lireMON = lire('MONSTRES');
+    window.__cibles = function () {
+      var E = lireS(), res = []; if (!E) return res;
+      var kP = lireKP(), tP = lireTP(), MON = lireMON();
+      var kDe = function (p) { try { return typeof kP === 'function' ? kP(p) : typeof tP === 'function' ? tP(p.y) : 1; } catch (er) { return 1; } };
+      var heros = function (p, arg) { if (!p || p.mort || typeof p.x !== 'number') return; var k = kDe(p); res.push({ x: p.x - 75 * k, y: p.y - 330 * k, w: 150 * k, h: 345 * k, arg: arg, nom: p.nom, pied: [p.x, p.y, k] }); };
+      if (window.__jeu === 'donjon') {
+        (E.ennemis || []).forEach(function (e) {
+          if (!e || e.mort || !e.lettre) return;
+          var arg = String(e.lettre).toLowerCase();
+          if (typeof e.x !== 'number') { res.push({ x: 80, y: 260, w: 620, h: 760, arg: arg, nom: e.nom, pied: [390, 990, 2.2] }); return; }   // un boss (grand, à gauche)
+          var k = 1; try { k = (typeof tP === 'function' ? tP(e.y) : 1) * ((MON && MON[e.type] && MON[e.type].taille) || 1) * (e.echelleGroupe || 1); } catch (er) {}
+          res.push({ x: e.x - 130 * k, y: e.y - 230 * k, w: 260 * k, h: 250 * k, arg: arg, nom: e.nom, pied: [e.x, e.y, k * 1.4] });
+        });
+        (E.joueurs || []).forEach(function (p, i) { heros(p, String(i + 1)); });
+      } else if (window.__jeu === 'arene') {
+        (E.joueurs || []).forEach(function (p) { if (p && p.num) heros(p, String(p.num)); });
+      }
+      return res;
+    };
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -14240,6 +14298,12 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     background: rgba(244,228,191,.96); border: 1px solid #8b6a3a; box-shadow: 0 8px 20px rgba(0,0,0,.5); font-family: Georgia, serif; color: #3d2a14; }
   #tm-panneau .tm-fil { height: 46vh; }
   #tm-panneau .tm-titre2 { margin: 0 0 6px; }
+  /* anneau de la cible choisie (posé dans le jeu, en coordonnées 1920 x 1080) */
+  .tm-anneau { position: absolute; z-index: 9100; display: none; pointer-events: none; border: 4px dashed #ffd76a; border-radius: 50%;
+    box-shadow: 0 0 12px #ffcc33, inset 0 0 10px rgba(255,204,51,.6); animation: tm-pulse 1.2s ease-in-out infinite; }
+  .tm-anneau.ennemi { border-color: #ff6a4a; box-shadow: 0 0 12px #ff4a2a, inset 0 0 10px rgba(255,80,40,.6); }
+  @keyframes tm-pulse { 50% { opacity: .55; } }
+  #tm-vue .tm-anneau { position: fixed; }
   /* bulle des buffs / debuffs */
   #tm-bulle { position: fixed; z-index: 99996; display: none; max-width: 280px; padding: 8px 11px; border-radius: 8px; pointer-events: none;
     background: linear-gradient(#f4e4bf, #e6cf9c); border: 1px solid #8b6a3a; box-shadow: 0 6px 16px rgba(0,0,0,.55);
@@ -14297,7 +14361,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 <div id="tm-info"></div>
 <div id="tm-bulle"></div>
 <div id="tm-panneau"><div class="tm-titre2">Tchat de la Taverne</div><div class="tm-fil" id="tm-fil-j"></div>
-  <div class="tm-ligne"><input class="tm-saisie" id="tm-saisie-j" maxlength="200" placeholder="Écris un message… (Entrée)" autocomplete="off"><button class="tm-bouton tm-petit" id="tm-envoi-j">Envoyer</button></div></div>
+  <div class="tm-ligne"><input class="tm-saisie" id="tm-saisie-j" maxlength="200" placeholder="Message, ou commande du jeu (!1 b)…" autocomplete="off"><button class="tm-bouton tm-petit" id="tm-envoi-j">Envoyer</button></div></div>
 <div id="tm-vue"><video id="tm-video" autoplay playsinline></video><div id="tm-attente">Connexion au salon…</div></div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
@@ -14434,16 +14498,73 @@ function bulleSous(ev) {
   if (!(window.JEU_ACTIF && window.JEU_ACTIF())) return null;
   const f = cadreVisible(); if (!f) return null;
   const W = f.contentWindow, cv = W.document.querySelector('canvas');
-  if (!cv || !W.__bulles || !W.__bulles.length) return null;
+  if (!cv || !W.__bulles || !W.__bulles.length || !W.__icones) return null;
+  const icones = W.__icones();
   const rf = f.getBoundingClientRect(), k = rf.width / f.offsetWidth, rc = cv.getBoundingClientRect();
   const px = ((ev.clientX - rf.left) / k - rc.left) * cv.width / rc.width, py = ((ev.clientY - rf.top) / k - rc.top) * cv.height / rc.height;
-  for (let i = W.__bulles.length - 1; i >= 0; i--) {
-    const a = W.__bulles[i];
+  for (let i = icones.length - 1; i >= 0; i--) {
+    const a = icones[i];
     if (px >= a.x && px <= a.x + a.w && py >= a.y && py <= a.y + a.h) { try { return W.__decrire(a); } catch (e) { return null; } }
   }
   return null;
 }
+// F8 : compteur d'images par seconde dessinées par le jeu affiché (pour repérer un ralentissement)
+let compteur = null;
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'F8') return;
+  ev.preventDefault();
+  if (compteur) { clearInterval(compteur.t); compteur.d.remove(); compteur = null; return; }
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:100000;padding:5px 10px;border-radius:6px;background:rgba(0,0,0,.8);color:#7f7;font:bold 15px monospace;pointer-events:none';
+  document.documentElement.appendChild(d);
+  let avant = null, t0 = performance.now();
+  compteur = { d, t: setInterval(() => {
+    const f = cadreVisible(), w = f && f.contentWindow, n = w ? (w.__imagesDessinees || 0) : 0, t = performance.now();
+    if (avant !== null && w === avant.w) d.textContent = Math.round((n - avant.n) * 1000 / (t - t0)) + ' images/s (' + (window.JEU_ACTIF && window.JEU_ACTIF() || 'taverne') + ')';
+    else d.textContent = '… images/s';
+    avant = { w, n }; t0 = t;
+  }, 1000) };
+});
+// ---------- 🎯 cible choisie à la souris ----------
+// un clic sur un monstre ou un héros le prend pour cible ; les sorts (clic ou touche) partent alors sur lui : « !3 b », « !3 2 »
+let cible = null;   // { arg, nom }
+const anneau = document.createElement('div'); anneau.className = 'tm-anneau';
+function cibleSous(liste, x, y) {   // la cible la plus proche du clic parmi celles qui le contiennent
+  let mieux = null, dmin = 1e9;
+  for (const c of liste || []) {
+    if (x < c.x || x > c.x + c.w || y < c.y || y > c.y + c.h) continue;
+    const d = Math.hypot(x - (c.x + c.w / 2), y - (c.y + c.h / 2)) / Math.max(c.w, 1);
+    if (d < dmin) { dmin = d; mieux = c; }
+  }
+  return mieux;
+}
+function choisirCible(c) {
+  if (!c) return false;
+  if (cible && cible.arg === c.arg && cible.nom === c.nom) { cible = null; info('Cible retirée.'); }
+  else { cible = { arg: c.arg, nom: c.nom }; info('🎯 Cible : ' + c.nom + ' — tes sorts partent sur elle (clic à nouveau pour la retirer).'); }
+  return true;
+}
+// un sort (!1 à !12) part sur la cible choisie, si elle est encore là
+function avecCible(cmd, liste) {
+  if (!cible || !/^!([1-9]|1[0-2])$/.test(cmd)) return cmd;
+  if (!(liste || []).some(c => c.arg === cible.arg && c.nom === cible.nom)) { cible = null; return cmd; }
+  return cmd + ' ' + cible.arg;
+}
+function placerAnneau(c, versEcran) {
+  if (!c) { anneau.style.display = 'none'; return; }
+  const [x, y, k] = c.pied, w = 150 * k, h = 46 * k, p = versEcran ? versEcran(x - w / 2, y - h / 2, w, h) : [x - w / 2, y - h / 2, w, h];
+  anneau.className = 'tm-anneau' + (/^[a-e]$/.test(c.arg) ? ' ennemi' : '');
+  Object.assign(anneau.style, { display: 'block', left: p[0] + 'px', top: p[1] + 'px', width: p[2] + 'px', height: p[3] + 'px' });
+}
+function ciblesHote() { const f = cadreVisible(); try { return f && f.contentWindow.__cibles ? f.contentWindow.__cibles() : []; } catch (e) { return []; } }
+function pointHote(ev) {   // le point du jeu (1920 x 1080) sous la souris
+  const f = cadreVisible(); if (!f) return null;
+  const cv = f.contentDocument.querySelector('canvas'); if (!cv) return null;
+  const rf = f.getBoundingClientRect(), k = rf.width / f.offsetWidth, rc = cv.getBoundingClientRect();
+  return { x: ((ev.clientX - rf.left) / k - rc.left) * cv.width / rc.width, y: ((ev.clientY - rf.top) / k - rc.top) * cv.height / rc.height };
+}
 function souris() {
+  document.body.appendChild(anneau);
   const enseignes = ORDRE().map((id, i) => {
     const r = ENSEIGNES(i), z = document.createElement('div');
     z.className = 'tm-zone';
@@ -14454,7 +14575,10 @@ function souris() {
   });
   document.addEventListener('click', ev => {
     if (I.actif || (ev.target.closest && ev.target.closest('#tm-barre, .tm-zone, #tm-accueil'))) return;
-    const a = zoneSous(ev); if (a) TM.dire(a.cmd);
+    const a = zoneSous(ev);
+    if (a) { TM.dire(avecCible(a.cmd, ciblesHote())); return; }
+    const p = (window.JEU_ACTIF && window.JEU_ACTIF()) && pointHote(ev);
+    if (p) choisirCible(cibleSous(ciblesHote(), p.x, p.y));
   });
   // curseur « main » sur tout ce qui est cliquable
   let dernier = null;
@@ -14463,13 +14587,19 @@ function souris() {
     if (!I.actif && dernier) montrerBulle(dernier, bulleSous(dernier));
     const auMenu = !(window.JEU_ACTIF && window.JEU_ACTIF());
     enseignes.forEach(z => { z.style.display = auMenu ? 'block' : 'none'; });
-    document.body.classList.toggle('tm-main', !auMenu && !!dernier && !!zoneSous(dernier));
+    const pt = !auMenu && dernier && pointHote(dernier), cs = auMenu ? [] : ciblesHote();
+    document.body.classList.toggle('tm-main', !auMenu && !!dernier && (!!zoneSous(dernier) || !!(pt && cibleSous(cs, pt.x, pt.y))));
+    if (auMenu) cible = null;
+    const c = cible && cs.find(x => x.arg === cible.arg && x.nom === cible.nom);
+    if (cible && !c && !auMenu) cible = null;   // la cible est morte ou partie
+    placerAnneau(!I.actif && c);
   }, 120);
   // ⌨ touches 1 à 9 : le sort du même numéro (comme taper !1 à !9 dans le tchat)
   document.addEventListener('keydown', ev => {
     if (I.actif || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
     if (!(window.JEU_ACTIF && window.JEU_ACTIF())) return;
-    if (/^[1-9]$/.test(ev.key)) TM.dire('!' + ev.key);
+    if (/^[1-9]$/.test(ev.key)) TM.dire(avecCible('!' + ev.key, ciblesHote()));
+    if (ev.key === 'Escape' && cible) { cible = null; info('Cible retirée.'); }
   });
 }
 
@@ -14695,8 +14825,13 @@ function demarrerCapture() {
   try { image.contentHint = 'detail'; } catch (e) {}
   // le son : tous les moteurs de son du jeu sont mélangés en une seule piste
   const A = window.__sonOrig || window.AudioContext, mix = new A(), dest = mix.createMediaStreamDestination();
-  const brancher = s => { try { if (s.getAudioTracks().length) mix.createMediaStreamSource(s).connect(dest); } catch (e) {} };
-  (window.__fluxSon || []).forEach(brancher);
+  const brancher = ent => {
+    try {
+      if (!ent.flux) { const c = ent.a.createMediaStreamDestination(); ent.sortie.connect(c); ent.flux = c.stream; }
+      mix.createMediaStreamSource(ent.flux).connect(dest);
+    } catch (e) {}
+  };
+  (window.__sorties || []).forEach(brancher);
   window.__nouveauSon = brancher;
   mix.resume().catch(() => {});
   H.capture = { flux: new MediaStream([image, dest.stream.getAudioTracks()[0]]), mix };
@@ -14880,8 +15015,10 @@ function envoyerEtat() {
   const f = a && cadreVisible();
   if (f && f.contentWindow.__zones) z = f.contentWindow.__zones.map(o => [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), o.cmd, o.qui]);
   let bl = [];
-  if (f && f.contentWindow.__bulles) bl = f.contentWindow.__bulles.map(o => { let d = null; try { d = f.contentWindow.__decrire(o); } catch (e) {} return d ? [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), d.titre, d.texte, d.neg ? 1 : 0] : null; }).filter(Boolean);
-  const s = JSON.stringify({ t: 'e', a, z, b: bl, o: ORDRE() });
+  if (f && f.contentWindow.__icones) bl = f.contentWindow.__icones().map(o => { let d = null; try { d = f.contentWindow.__decrire(o); } catch (e) {} return d ? [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), d.titre, d.texte, d.neg ? 1 : 0] : null; }).filter(Boolean);
+  let cs = [];
+  try { if (f && f.contentWindow.__cibles) cs = f.contentWindow.__cibles().map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), c.arg, c.nom, c.pied.map(v => Math.round(v * 100) / 100)]); } catch (e) {}
+  const s = JSON.stringify({ t: 'e', a, z, b: bl, c: cs, o: ORDRE() });
   const now = Date.now();
   if (s === dernierEtat && now - dernierEtatT < 2000) return;
   dernierEtat = s; dernierEtatT = now;
@@ -15001,9 +15138,28 @@ function commandeSous(ev) {
   }
   return null;
 }
-$('tm-vue').addEventListener('click', ev => { if (!I.connecte) return; const c = commandeSous(ev); if (c) envoyerHote({ t: 'cmd', c }); });
+const ciblesInvite = () => ((I.etat && I.etat.c) || []).map(([x, y, w, h, arg, nom, pied]) => ({ x, y, w, h, arg, nom, pied }));
+$('tm-vue').addEventListener('click', ev => {
+  if (!I.connecte) return;
+  const c = commandeSous(ev);
+  if (c) { envoyerHote({ t: 'cmd', c: avecCible(c, ciblesInvite()) }); return; }
+  const p = pointJeu(ev); if (p && I.etat && I.etat.a) choisirCible(cibleSous(ciblesInvite(), p.x, p.y));
+});
+// l'anneau de la cible, posé sur l'image de l'hôte
+const versVideo = (x, y, w, h) => {
+  const r = $('tm-video').getBoundingClientRect(), k = Math.min(r.width / 1920, r.height / 1080);
+  return [r.left + (r.width - 1920 * k) / 2 + x * k, r.top + (r.height - 1080 * k) / 2 + y * k, w * k, h * k];
+};
+setInterval(() => {
+  if (!I.connecte) { if (I.actif === false && anneau.parentNode === $('tm-vue')) placerAnneau(null); return; }
+  if (anneau.parentNode !== $('tm-vue')) $('tm-vue').appendChild(anneau);
+  const cs = ciblesInvite(), c = cible && cs.find(x => x.arg === cible.arg && x.nom === cible.nom);
+  if (cible && !c && I.etat) cible = null;
+  placerAnneau(c, versVideo);
+}, 120);
 $('tm-vue').addEventListener('mousemove', ev => {
-  $('tm-vue').classList.toggle('tm-main', !!(I.connecte && commandeSous(ev)));
+  const pv = pointJeu(ev);
+  $('tm-vue').classList.toggle('tm-main', !!(I.connecte && (commandeSous(ev) || (pv && I.etat && I.etat.a && cibleSous(ciblesInvite(), pv.x, pv.y)))));
   const p = pointJeu(ev), e = I.etat; let d = null;
   if (I.connecte && p && e && e.a && e.b) for (let i = e.b.length - 1; i >= 0; i--) {
     const [x, y, w, h, titre, texte, neg] = e.b[i];
@@ -15013,7 +15169,8 @@ $('tm-vue').addEventListener('mousemove', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (!I.connecte || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
-  if (I.etat && I.etat.a && /^[1-9]$/.test(ev.key)) envoyerHote({ t: 'cmd', c: '!' + ev.key });
+  if (I.etat && I.etat.a && /^[1-9]$/.test(ev.key)) envoyerHote({ t: 'cmd', c: avecCible('!' + ev.key, ciblesInvite()) });
+  if (ev.key === 'Escape' && cible) { cible = null; info('Cible retirée.'); }
 });
 function finInvite(texte) {
   if (I.fini) return; I.fini = true;
@@ -15059,6 +15216,15 @@ function demarrerTchat() {
     const envoyerMsg = async () => {
       const texte = $(s).value.replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!texte) return;
+      // une commande du jeu (!1 b, !classe 5 3…) part dans la partie, comme dans le tchat Twitch, pas dans le tchat de la Taverne
+      if (texte.startsWith('!')) {
+        const c = texte.slice(0, 60);
+        if (I.connecte) envoyerHote({ t: 'cmd', c });
+        else if (jeuLance) TM.dire(c);
+        else { info('Les commandes du jeu (!…) marchent pendant une partie.'); return; }
+        $(s).value = ''; info('Commande envoyée : ' + c);
+        return;
+      }
       if (Date.now() - dernierEnvoi < 3000) { info('Doucement : un message toutes les 3 secondes.'); return; }
       dernierEnvoi = Date.now(); $(s).value = '';
       try { await addDoc(collection(db, 'tchat'), { uid, nom: TM.nom, texte, t: serverTimestamp() }); }
