@@ -14450,7 +14450,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7</div>
+  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7.1</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -15105,7 +15105,7 @@ async function sessionPrise(nouvelle) {
     peutSauver = false;   // plus aucune écriture depuis cette page
     await updateDoc(doc(db, 'sessions', uid), { rendu: true }).catch(() => {});
   } catch (e) { console.warn('[Taverne] session', e); }
-  sessionStorage.setItem('taverneMsgAccueil', 'Ta Taverne a été ouverte dans une autre fenêtre : ta partie a été sauvegardée et continue là-bas.');
+  sessionStorage.setItem('taverneMsgAccueil', 'Ta Taverne a été ouverte dans une autre fenêtre. Ta progression (XP, équipement, or) est sauvegardée, mais le combat en cours s\'est arrêté. Tu peux continuer dans l\'autre fenêtre.');
   location.reload();
 }
 addEventListener('pagehide', () => {   // page fermée : la place est libre tout de suite
