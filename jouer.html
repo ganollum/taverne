@@ -7,6 +7,19 @@
   if (window.__taverneSite) return; window.__taverneSite = true;
   var haut = window; try { if (window.top && window.top.document) haut = window.top; } catch (e) {}
 
+  // 0) (site 1.7.4) Raccourcis clavier de test du stream coupés sur le site. Le lanceur renvoie chaque touche au jeu
+  // ouvert, et les jeux gardent leurs raccourcis OBS (1 à 5 = sort du joueur dont c'est le tour, R = remise à zéro,
+  // B/S = bots/départ, G/P = tests d'achat…). Sur le site, les touches passent seulement par la page (1 à 9, Échap, F8…).
+  if (window !== haut) {   // dans un jeu : on ignore les touches renvoyées par le lanceur (fausses touches)
+    window.addEventListener('keydown', function (e) { if (!e.isTrusted) e.stopImmediatePropagation(); }, true);
+  } else {                 // le lanceur : M (menu), D/A/B (choix du jeu), E/I (export/import de sauvegarde) coupés
+    window.addEventListener('keydown', function (e) {
+      var t = e.target && e.target.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA' || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (/^[mdabei]$/i.test(e.key)) e.stopImmediatePropagation();
+    }, true);
+  }
+
   // 1) Sauvegardes du site rangées à part (préfixe) : celles du stream ne sont jamais touchées.
   var P = 'taverneWeb:';
   var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, c = S.clear;
@@ -10716,6 +10729,19 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
   if (window.__taverneSite) return; window.__taverneSite = true;
   var haut = window; try { if (window.top && window.top.document) haut = window.top; } catch (e) {}
 
+  // 0) (site 1.7.4) Raccourcis clavier de test du stream coupés sur le site. Le lanceur renvoie chaque touche au jeu
+  // ouvert, et les jeux gardent leurs raccourcis OBS (1 à 5 = sort du joueur dont c'est le tour, R = remise à zéro,
+  // B/S = bots/départ, G/P = tests d'achat…). Sur le site, les touches passent seulement par la page (1 à 9, Échap, F8…).
+  if (window !== haut) {   // dans un jeu : on ignore les touches renvoyées par le lanceur (fausses touches)
+    window.addEventListener('keydown', function (e) { if (!e.isTrusted) e.stopImmediatePropagation(); }, true);
+  } else {                 // le lanceur : M (menu), D/A/B (choix du jeu), E/I (export/import de sauvegarde) coupés
+    window.addEventListener('keydown', function (e) {
+      var t = e.target && e.target.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA' || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (/^[mdabei]$/i.test(e.key)) e.stopImmediatePropagation();
+    }, true);
+  }
+
   // 1) Sauvegardes du site rangées à part (préfixe) : celles du stream ne sont jamais touchées.
   var P = 'taverneWeb:';
   var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, c = S.clear;
@@ -14450,7 +14476,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7.3</div>
+  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7.4</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
