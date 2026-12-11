@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.8.3 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.9.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -750,6 +750,19 @@
   .tv-fil .tv-m { margin: 4px 0; word-wrap: break-word; } .tv-fil .tv-h { color: #8a8a92; font-size: 11px; margin-right: 4px; } .tv-fil b { color: #ffcf6a; }
   .tv-ecrire { flex: none; display: block; margin: 8px; padding: 10px; border-radius: 8px; text-align: center; font-weight: 700; text-decoration: none;
                color: #2a1404; background: linear-gradient(180deg, #ffd86a, #e0a43a); }
+
+  /* (site 1.9) rubrique Coulisses */
+  .coulisses h2 { margin: 0 0 8px; text-align: center; font-family: "Cinzel", Georgia, serif; color: var(--or); font-size: 24px; }
+  .cl-intro { max-width: 720px; margin: 0 auto 18px; text-align: center; color: var(--doux); font-size: 16px; line-height: 1.5; } .cl-intro b { color: var(--texte); }
+  .cl-date { margin: -8px 0 16px; text-align: center; color: #ffe08a; font-size: 15px; } .cl-date b { color: #ffd86a; }
+  .cl-chiffres { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+  .cl-chiffres div { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,210,150,0.22); border-radius: 10px; padding: 12px 6px; text-align: center; }
+  .cl-chiffres b { display: block; font: 700 30px "Cinzel", Georgia, serif; color: #ffd86a; } .cl-chiffres span { font-size: 13px; color: var(--doux); }
+  .cl-blocs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .cl-bloc { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,210,150,0.18); border-radius: 8px; padding: 12px 16px 14px; }
+  .cl-bloc h3 { margin: 0 0 6px; color: #ffe08a; font: 700 17px "Cinzel", Georgia, serif; } .cl-bloc p { margin: 0; font-size: 15px; line-height: 1.5; }
+  .cl-pied { margin: 18px 0 0; text-align: center; } .cl-pied a { text-decoration: none; margin: 0 6px; }
+  @media (max-width: 760px) { .cl-chiffres { grid-template-columns: repeat(2, 1fr); } .cl-blocs { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -816,6 +829,7 @@
     <button data-rubrique="grimoire"><span class="ico">📖</span><span class="lib">Grimoire</span></button>
     <button data-rubrique="armurerie"><span class="ico">🛡</span><span class="lib">Armurerie</span></button>
     <button data-rubrique="decouvrir"><span class="ico">🎮</span><span class="lib">Découvrir</span></button>
+    <button data-rubrique="coulisses"><span class="ico">🛠</span><span class="lib">Coulisses</span></button>
   </nav>
   <div class="sous-nav" id="sousNav">
     <button data-onglet="saison" class="actif">🗓 Saison du mois</button>
@@ -831,7 +845,7 @@
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 1.8.3</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 1.9.1</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -1996,7 +2010,7 @@ const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLow
 
 let ficheOuverte = null;
 // 🧭 (bêta 1.14) la rubrique du menu : classements, mesheros, grimoire, armurerie, decouvrir. Première visite : Découvrir (la bande-annonce).
-const RUBRIQUES = ['classements', 'mesheros', 'grimoire', 'armurerie', 'decouvrir'];
+const RUBRIQUES = ['classements', 'mesheros', 'grimoire', 'armurerie', 'decouvrir', 'coulisses'];
 let rubrique = (() => {
   const h = location.hash.replace('#', '');
   if (RUBRIQUES.includes(h)) return h;
@@ -2082,6 +2096,7 @@ function afficher() {
   const C = document.getElementById('contenu');
   rangerReserve();
   if (rubrique === 'decouvrir') return afficherDecouvrir(C);
+  if (rubrique === 'coulisses') return (C.innerHTML = "<section class=\"coulisses\">\n  <h2>\ud83d\udee0 Les coulisses de la Taverne<\/h2>\n  <p class=\"cl-intro\">La Taverne des H\u00e9ros est un jeu <b>fait maison<\/b>, par une seule personne : <b>ganollum<\/b>. Pas de studio, pas d'\u00e9quipe : tout est fait \u00e0 la maison.<\/p>\n  <p class=\"cl-date\">Commenc\u00e9 le <b>27 novembre 2026<\/b> \u00b7 plus de 350 versions depuis<\/p>\n  <div class=\"cl-chiffres\">\n    <div><b>44 000<\/b><span>lignes de code<\/span><\/div>\n    <div><b>350+<\/b><span>mises \u00e0 jour<\/span><\/div>\n    <div><b>267<\/b><span>sorts diff\u00e9rents<\/span><\/div>\n    <div><b>10<\/b><span>classes, 31 sp\u00e9cialisations<\/span><\/div>\n    <div><b>34<\/b><span>monstres et boss<\/span><\/div>\n    <div><b>10<\/b><span>donjons, dont 5 h\u00e9ro\u00efques<\/span><\/div>\n  <\/div>\n  <div class=\"cl-blocs\">\n    <div class=\"cl-bloc\"><h3>\ud83e\udde0 Comment il est fait<\/h3><p>Je ne suis pas d\u00e9veloppeur. J'imagine le jeu, je fixe les r\u00e8gles, je teste chaque version et je r\u00e8gle l'\u00e9quilibre des classes. Le code, lui, est \u00e9crit avec l'aide d'une intelligence artificielle (Claude), une version apr\u00e8s l'autre.<\/p><\/div>\n    <div class=\"cl-bloc\"><h3>\ud83c\udfa8 Tout est dessin\u00e9 par le jeu<\/h3><p>Les h\u00e9ros, leurs armures, les monstres et les boss ne sont pas des images achet\u00e9es : chacun est dessin\u00e9 trait par trait par le code du jeu. C'est ce qui permet \u00e0 chaque pi\u00e8ce d'\u00e9quipement de se voir sur ton h\u00e9ros.<\/p><\/div>\n    <div class=\"cl-bloc\"><h3>\ud83d\udd01 Une version, c'est quoi ?<\/h3><p>Une id\u00e9e ou un bug signal\u00e9, une maquette, la correction, des tests en vraie partie, puis la mise en ligne. Certains jours, plusieurs versions sortent \u00e0 la suite.<\/p><\/div>\n    <div class=\"cl-bloc\"><h3>\ud83d\udc9b Ce que \u00e7a co\u00fbte<\/h3><p>Aujourd'hui, le site tient sur des services gratuits. Si la Taverne grandit, il faudra un nom de domaine, puis un vrai serveur. Si le jeu te pla\u00eet, un petit soutien aide \u00e0 le faire durer.<\/p><\/div>\n  <\/div>\n  <p class=\"cl-pied\"><a class=\"btn-jouer soutien\" href=\"https://ko-fi.com/ganollum\" target=\"_blank\" rel=\"noopener\">\ud83d\udc9b Soutenir le jeu<\/a> <a class=\"btn-jouer\" href=\"jouer.html\" target=\"_blank\" rel=\"noopener\">\u2694 Jouer<\/a><\/p>\n<\/section>");
   if (!D) return;
   const filtre = sansAccent(document.getElementById('recherche').value.trim());
   const garde = h => !filtre || sansAccent(h.nom).includes(filtre) || sansAccent(h.login || '').includes(filtre);
