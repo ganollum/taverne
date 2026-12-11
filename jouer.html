@@ -14450,7 +14450,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://www.twitch.tv/subs/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.6</div>
+  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14525,6 +14525,11 @@ function lancerJeu() {
   // le parchemin reste affiché (« Ouverture de la Taverne… ») tant que les trois jeux se préparent
   $('tm-lobby').style.display = 'none'; $('tm-parch').classList.remove('tm-large');
   msg('Ouverture de la Taverne…');
+  // 🔒 (site 1.7) une seule page de jeu par compte : on prend la place (l'autre page sauvegarde et s'arrête) avant de lancer
+  jeuLance = prendreSession().then(demarrerJeu);
+  return jeuLance;
+}
+function demarrerJeu() {
   document.documentElement.appendChild($('tm-accueil'));
   document.documentElement.appendChild($('tm-barre'));
   document.documentElement.appendChild($('tm-info'));
@@ -14547,9 +14552,8 @@ function lancerJeu() {
   preparerTchatTwitch();
   // 🗓 (site 1.3) nouveau mois : c'est le compte de Julien qui fait passer la saison (archive + nouveau départ), au chargement du jeu
   if (ADMIN()) setTimeout(() => { try { if (typeof verifierSaison === 'function') verifierSaison(); } catch (e) { console.warn('[Taverne] saison', e); } }, 3000);
-  jeuLance = Promise.race([Promise.all(prets), new Promise(ok => setTimeout(ok, 30000))])
+  return Promise.race([Promise.all(prets), new Promise(ok => setTimeout(ok, 30000))])
     .then(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { $('tm-accueil').style.display = 'none'; ok(); }))));
-  return jeuLance;
 }
 // Le jeu est dessiné en 1920 x 1080 : on le met à la taille de la fenêtre, centré.
 function ajuster() {
@@ -14931,7 +14935,7 @@ async function envoyer() {
     const j = JSON.stringify(T.heros[l]);
     if (j === envoyeH[l]) continue;
     if (j.length > 900000) { console.warn('[Taverne] héros trop gros, non envoyé :', l); continue; }
-    ops.push([doc(db, 'heros', l), { nom: String((T.heros[l].profil && T.heros[l].profil.nom) || l).slice(0, 40), json: j, maj: serverTimestamp(), par: uid }]);
+    ops.push([doc(db, 'heros', l), { nom: String((T.heros[l].profil && T.heros[l].profil.nom) || l).slice(0, 40), json: j, maj: serverTimestamp(), par: uid, page: PAGE_ID }]);
     faits.push(['h', l, j]);
   }
   if (ADMIN()) { const j = JSON.stringify(T.commun); if (j !== envoyeC) { ops.push([doc(db, 'taverne', 'commun'), { json: j, maj: serverTimestamp() }]); faits.push(['c', null, j]); } }
@@ -14973,7 +14977,7 @@ function ecouterTaverne() {
     snap.docChanges().forEach(c => {
       if (c.type === 'removed') return;
       const d = c.doc.data(), l = c.doc.id;
-      if (!d || d.json === envoyeH[l] || d.par === uid) return;   // rien de neuf, ou c'est notre propre envoi
+      if (!d || d.json === envoyeH[l] || (d.page ? d.page === PAGE_ID : d.par === uid)) return;   // rien de neuf, ou c'est l'envoi de cette page
       let x; try { x = JSON.parse(d.json || '{}'); } catch (e) { return; }
       envoyeH[l] = d.json; poserHeros(l, x); change = true;
     });
@@ -15066,6 +15070,47 @@ async function faireAchat(cmd) {
   info(txt, 12000);
   return r;
 }
+// 🔒 (site 1.7) UNE SEULE PAGE DE JEU PAR COMPTE
+// sessions/{uid} = { id, maj, rendu }. La page qui lance le jeu (ou rejoint une partie) y met son id. Une autre page
+// de jeu du même compte le voit : elle ferme sa partie, sauvegarde, écrit « rendu » puis revient à l'accueil.
+// La nouvelle page attend ce « rendu » (4 s au plus) pour partir de la dernière sauvegarde. La dernière ouverte gagne toujours.
+const PAGE_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+let sessionArret = null, sessionPerdue = false;
+async function prendreSession() {
+  if (!uid || !TWITCH) return;
+  try {
+    const ref = doc(db, 'sessions', uid), avant = await getDoc(ref);
+    const autre = avant.exists() && avant.data().id && avant.data().id !== PAGE_ID && !avant.data().rendu;
+    await setDoc(ref, { id: PAGE_ID, maj: serverTimestamp(), rendu: false });
+    if (autre) {   // une autre page joue peut-être encore : on lui laisse le temps de sauvegarder
+      msg('Ta Taverne est ouverte ailleurs : on récupère ta partie…');
+      await new Promise(ok => {
+        const fin = setTimeout(() => { arret(); ok(); }, 4000);
+        const arret = onSnapshot(ref, d => { const x = d.data(); if (x && x.id === PAGE_ID && x.rendu) { clearTimeout(fin); arret(); setTimeout(ok, 600); } });
+      });
+      msg('Ouverture de la Taverne…');
+    }
+    if (!sessionArret) sessionArret = onSnapshot(ref, d => {
+      const x = d.data();
+      if (x && x.id && x.id !== PAGE_ID && !sessionPerdue) sessionPrise(x.id);
+    }, e => console.warn('[Taverne] session', e));
+  } catch (e) { console.warn('[Taverne] session', e); }   // règles pas encore publiées : on joue quand même
+}
+async function sessionPrise(nouvelle) {
+  sessionPerdue = true;
+  try {
+    if (H.code) fermerSalon();
+    if (I.actif) envoyerHote({ t: 'bye' });
+    await envoyer();
+    peutSauver = false;   // plus aucune écriture depuis cette page
+    await updateDoc(doc(db, 'sessions', uid), { rendu: true }).catch(() => {});
+  } catch (e) { console.warn('[Taverne] session', e); }
+  sessionStorage.setItem('taverneMsgAccueil', 'Ta Taverne a été ouverte dans une autre fenêtre : ta partie a été sauvegardée et continue là-bas.');
+  location.reload();
+}
+addEventListener('pagehide', () => {   // page fermée : la place est libre tout de suite
+  if (uid && sessionArret && !sessionPerdue) { envoyer(); updateDoc(doc(db, 'sessions', uid), { rendu: true }).catch(() => {}); }
+});
 // 🟢 (site 1.5) PRÉSENCE : pour le compteur du classement (connectés, en partie). Une mise à jour par minute.
 let presenceT = null;
 const etatPresence = () => (jeuLance || I.connecte) ? 'partie' : 'accueil';
@@ -15132,6 +15177,7 @@ function afficherLobby(texte) {
   $('tm-jouer').style.display = TWITCH ? '' : 'none'; $('tm-cadre-tchat').style.display = TWITCH ? '' : 'none';
   ['tm-creer', 'tm-rejoindre'].forEach(id => { $(id).disabled = false; });
   $('tm-admin').style.display = ADMIN() && TWITCH ? '' : 'none';
+  const mA = sessionStorage.getItem('taverneMsgAccueil'); if (mA) { sessionStorage.removeItem('taverneMsgAccueil'); if (!texte) texte = mA; }
   msgL(texte || (TWITCH && !peutSauver ? 'Le pseudo ' + TM.nom + ' est déjà rattaché à un autre compte : ta progression ne sera pas enregistrée. Préviens ganollum.' : ''));
   majAchat();
   if (TWITCH) demarrerPresence();
@@ -15434,6 +15480,7 @@ async function rejoindre(saisi) {
     if (!d || !vivant(d)) return afficherLobby('Salon introuvable ou fermé.');
     if (d.hote === uid) return afficherLobby('C\'est ton propre salon.');
     if ((d.joueurs || 1) >= (d.max || 5)) return afficherLobby('Ce salon est complet.');
+    await prendreSession();
     Object.assign(I, { actif: true, fini: false, code, ref: doc(db, 'salons', code, 'invites', uid), pc: null, canal: null, etat: null });
     await setDoc(I.ref, { login: TM.login, nom: TM.nom, avatar: window.__avatars[TM.login] || '', t: serverTimestamp() });
     msgL('En attente de l\'hôte…');
