@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.7.4 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.7.5 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2248,7 +2248,7 @@ const BONUS_SETS = {
 const RARETES = [null, ['Commun', '#b4b4b4'], ['Inhabituel', '#1eff00'], ['Rare', '#3d8eff'], ['Épique', '#b354ff'], ['Légendaire', '#ff8000'], ['Relique', '#e0182c']];   // comme WoW
 // 💗 bijoux héroïques (bêta 1.55) : rang I à IV, au-dessus du légendaire
 const HERO_MULT = [1, 1.25, 1.5, 1.75, 2], HERO_RANGS = ['', 'I', 'II', 'III', 'IV'], COULEUR_HERO = '#ff5aa8';
-const FACTEUR_SET = [0, 0, 1, 1.5, 2, 3], SEUILS_SET = [4, 8], PUISSANCE_SET = [0, 0, 1, 2, 3, 5], BONUS_PAR_POINT = 0.0025;
+const FACTEUR_SET = [0, 0, 1, 1.5, 2, 3, 3.15], SEUILS_SET = [4, 8], PUISSANCE_SET = [0, 0, 1, 2, 3, 5], BONUS_PAR_POINT = 0.0025;
 const NOMS_STATS = { crit: 'critique', esq: 'esquive', reduc: 'réduction des dégâts', hate: 'hâte', pv: 'PV', degats: 'dégâts', soins: 'soins', degsoins: 'dégâts et soins' };
 const COULEURS_CLASSES = { guerrier: '#c79c6e', paladin: '#f58cba', chasseur: '#abd473', voleur: '#fff569', pretre: '#ffffff', dk: '#4fa3ff', chaman: '#0070de', mage: '#69ccf0', demoniste: '#9482c9', druide: '#ff7d0a' };
 // emplacements : [clé, nom, icône, colonne] — gauche et droite comme la fiche de personnage de WoW, armes en bas
@@ -2406,9 +2406,9 @@ function caseEquip(classe, eq, [k, nom, icone]) {
     const bulleH = '<div class="bulle"><div class="nomp" style="color:' + ch + '">' + nh + '</div><div>Héroïque · rang ' + HERO_RANGS[rangH] + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' ' + (NOMS_ROLES[role] || '') + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, 5, role, rangH)) + '</div><div class="gris">Donné par le boss final d\'une instance héroïque. Compte comme une pièce légendaire pour les bonus de set. Sans effet en Arène.</div></div>';
     return '<div class="slot' + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + ch + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + ch + '">' + nh + '</b><small>Bijou héroïque</small></span>' + bulleH + '</div>';
   }
-  const [rar, col] = RARETES[s], nset = SETS[classe][s - 1], n = Object.values(eq).filter(x => x === s).length;
+  const [rar, col] = RARETES[s], nset = s === 6 ? 'Relique' : SETS[classe][s - 1], n = Object.values(eq).filter(x => x === s || (s === 5 && x === 6)).length;
   const bulle = '<div class="bulle"><div class="nomp" style="color:' + col + '">' + nom + ' — ' + echap(nset) + '</div><div>' + rar + '</div><div class="gris">' + nom + ' · ' + CLASSES[classe][1] + ' ' + (NOMS_ROLES[role] || '') + ' seulement</div><div class="bonus-piece">' + echap(decrirePiece(classe, k, s, role)) + '</div>'
-    + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n, role) : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
+    + (s > 1 ? '<div class="ens" style="color:' + col + '">' + echap(nset) + ' (' + n + '/16)</div>' + lignesSet(classe, s, n, role) + (s === 6 ? '<div class="gris">Les pièces Relique comptent aussi pour le set Légendaire.</div>' : '') : '<div class="gris">Tenue de départ. Les sets Inhabituel à Légendaire tombent dans le Donjon.</div>') + '</div>';
   return '<div class="slot' + (s === 1 ? ' commun' : '') + (empChoisi === k ? ' choisi' : '') + '" data-emp="' + k + '" tabindex="0" style="--c:' + col + '"><span class="ico">' + icone + '</span><span class="txt"><b style="color:' + col + '">' + nom + '</b><small>' + echap(nset) + '</small></span>' + bulle + '</div>';
 }
 // ===== 🏅 L'ARÈNE : points d'honneur et set d'arène (porté seulement en Arène, à la place de la pièce du Donjon) =====
@@ -2624,9 +2624,9 @@ function panneauEquip(h) {
   try { Object.defineProperty(eq, 'hero', { value: Object.assign({}, (h.bijouxHero || {})[classeEquip] || {}), enumerable: false, configurable: true }); } catch (e) {}   // 💗 rangs des bijoux héroïques
   const niv = niveau((h.classes || {})[c] || 0);
   // sets portés (du meilleur au moins bon) avec leurs bonus 4 et 8 pièces
-  const ens = [5, 4, 3, 2].filter(s => Object.values(eq).some(x => x === s)).map(s => {
-    const n = Object.values(eq).filter(x => x === s).length, [rar, cr] = RARETES[s];
-    return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(SETS[c][s - 1]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n, role) + '</div>';
+  const ens = [6, 5, 4, 3, 2].filter(s => Object.values(eq).some(x => x === s)).map(s => {
+    const n = Object.values(eq).filter(x => x === s || (s === 5 && x === 6)).length, [rar, cr] = RARETES[s];
+    return '<div class="setbloc"><div style="color:' + cr + '"><b>' + echap(s === 6 ? 'Relique' : SETS[c][s - 1]) + '</b> <span class="gris">· ' + rar + ' · ' + n + '/16</span></div>' + lignesSet(c, s, n, role) + '</div>';
   }).join('');
   const arene = vueEquip === 'arene', eqA = equipAreneDe(h, classeEquip), nA = nbPieces(eqA);
   const col_ = side => EMPL.filter(e => e[3] === side).map(e => arene ? caseEquipArene(c, eqA, eq, e) : caseEquip(c, eq, e)).join('');
