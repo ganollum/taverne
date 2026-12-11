@@ -14278,29 +14278,34 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   /* les clics passent tous par la page (qui sait quoi cliquer dans le jeu affiché) */
   body.tm-jeu iframe { pointer-events: none !important; }
   body.tm-main, body.tm-main *, #tm-vue.tm-main video { cursor: pointer !important; }
-  #tm-accueil { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at 50% 45%, #6b4a2e, #2b1b10 75%); font-family: Georgia, 'Times New Roman', serif; }
-  #tm-parch { position: relative; box-sizing: border-box; width: min(82vw, 330px); padding: 44px 22px 52px; text-align: center;
-    background: linear-gradient(#f4e4bf, #e6cf9c); border-radius: 6px; color: #3d2a14;
-    box-shadow: 0 12px 28px rgba(0,0,0,.6), inset 0 0 30px rgba(150,100,40,.35); }
-  #tm-parch.tm-large { width: min(92vw, 440px); }
-  #tm-parch::before, #tm-parch::after { content: ''; position: absolute; left: -12px; right: -12px; height: 24px; border-radius: 12px;
-    background: linear-gradient(#cdb07a, #a7864c); box-shadow: 0 3px 6px rgba(0,0,0,.4); }
-  #tm-parch::before { top: -12px; } #tm-parch::after { bottom: -12px; }
-  #tm-parch h1 { margin: 0; font-size: 32px; line-height: 1.15; color: #6e1f12; font-weight: bold; }
-  #tm-parch .tm-trait { margin: 12px auto; width: 130px; border-top: 2px solid #8b6a3a; }
-  #tm-parch .tm-sous { font-size: 14px; letter-spacing: 1px; }
-  #tm-google { margin-top: 24px; display: inline-flex; align-items: center; gap: 9px; padding: 12px 18px; white-space: nowrap;
-    font: 16px Georgia, serif; border: 0; border-radius: 999px; background: #6e1f12; color: #f4e4bf; cursor: pointer;
-    box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  /* (site 1.6) accueil : le fond de la Taverne, l'enseigne, puis les cadres « Jouer » et « Tchat » */
+  #tm-accueil { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; overflow-y: auto;
+    background: #1a0f08 url(fond-taverne.jpg) center / cover no-repeat; font-family: Georgia, 'Times New Roman', serif; color: #f6e6c8; }
+  #tm-accueil::before { content: ''; position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(0,0,0,.15), rgba(0,0,0,.6)); }
+  #tm-enseigne { position: relative; flex: none; margin-top: clamp(24px, 9vh, 110px); padding: 14px 56px 16px; border-radius: 18px; text-align: center;
+    background: linear-gradient(180deg, #14394a, #0b2230); border: 5px solid #e0b55a;
+    box-shadow: 0 0 0 3px #6a4518, 0 12px 30px rgba(0,0,0,.7), inset 0 0 30px rgba(0,0,0,.5); }
+  #tm-enseigne h1 { margin: 0; font-size: clamp(30px, 4.4vw, 52px); color: #ffcf6a; letter-spacing: 1px;
+    text-shadow: 0 3px 0 #6b3d12, 0 0 18px rgba(255,190,60,.4); }
+  #tm-enseigne div { margin-top: 2px; font-size: 15px; letter-spacing: 6px; color: #e8c070; }
+  #tm-parch { position: relative; flex: none; margin: clamp(18px, 4vh, 34px) 0 60px; }
+  .tm-cadre { box-sizing: border-box; width: min(94vw, 440px); border-radius: 16px; background: rgba(18,11,7,.86); border: 3px solid #c9963f;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6); overflow: hidden; }
+  .tm-cadre h2 { margin: 0; padding: 10px 16px; font-size: 20px; color: #ffe3a0; letter-spacing: .5px;
+    background: linear-gradient(180deg, #6e3e14, #3a1f08); border-bottom: 2px solid #c9963f; }
+  .tm-contenu { padding: 16px 18px; }
+  #tm-cadre-co { text-align: center; }
+  #tm-parch.tm-large #tm-cadre-co { display: none; }
+  #tm-google { display: inline-flex; align-items: center; gap: 9px; padding: 12px 20px; white-space: nowrap;
+    font: 700 17px Georgia, serif; border: 0; border-radius: 12px; cursor: pointer; color: #2a1404;
+    background: linear-gradient(180deg, #ffe08a, #e8a83a 55%, #a8661a); box-shadow: 0 4px 0 #6a3a0c; }
   #tm-google:disabled { opacity: .55; cursor: default; }
-  #tm-google .tm-g { width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #4285f4; font: bold 14px Arial, sans-serif;
+  #tm-google .tm-g { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #4285f4; font: bold 14px Arial, sans-serif;
     display: inline-flex; align-items: center; justify-content: center; }
-  #tm-msg { min-height: 20px; margin: 14px 0 0; font-size: 14px; color: #8e2b18; }
-  #tm-sceau { position: absolute; right: 18px; bottom: -6px; z-index: 1; width: 54px; height: 54px; border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #d04a38, #8e1f14 70%); box-shadow: 0 3px 6px rgba(0,0,0,.5);
-    color: #f3c9a5; font: bold 23px Georgia, serif; display: flex; align-items: center; justify-content: center; }
-  #tm-version { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: #f4e4bf; opacity: .5; }
+  #tm-msg { min-height: 20px; margin: 14px 0 0; font-size: 15px; color: #ffcf6a; }
+  #tm-msg:empty { display: none; }
+  #tm-version { position: fixed; right: 14px; bottom: 10px; font-size: 12px; color: #c9a982; opacity: .6; }
   /* accueil après connexion : jouer seul, créer ou rejoindre un salon */
   #tm-lobby { display: none; margin-top: 18px; }
   #tm-lobby .tm-bonjour { margin: 0 0 14px; font-size: 15px; }
@@ -14324,6 +14329,40 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   #tm-gerer .tm-classe { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; margin: 4px 0; border-radius: 6px; background: rgba(139,106,58,.15); }
   #tm-gerer .tm-raz { padding: 4px 10px; font: 12px Georgia, serif; border: 1px solid #8e2b18; border-radius: 999px; background: transparent; color: #8e2b18; cursor: pointer; }
   #tm-gerer .tm-raz:hover { background: #8e2b18; color: #f4e4bf; }
+  /* (site 1.6) accueil en sombre */
+  #tm-lobby { margin-top: 0; }
+  .tm-salle { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; align-items: stretch; }
+  #tm-accueil .tm-bonjour { margin: 0 0 4px; font-size: 16px; } #tm-accueil .tm-bonjour b { color: #ffcf6a; }
+  #tm-accueil .tm-tw { margin: 0 0 14px; font-size: 13px; color: #c9a982; } #tm-accueil .tm-tw b { color: #c9a982; font-weight: normal; }
+  #tm-accueil .tm-tw a { color: #ffcf6a; }
+  #tm-accueil .tm-bouton { padding: 10px 16px; font: 700 15px Georgia, serif; border-radius: 10px; border: 2px solid #c9963f; background: #3a2210; color: #ffe3a0; box-shadow: none; }
+  #tm-accueil .tm-bouton:hover { background: #573318; }
+  #tm-accueil .tm-bouton.tm-violet { border-color: #9b7be0; background: #6441a5; color: #fff; } #tm-accueil .tm-bouton.tm-violet:hover { background: #7a55c0; }
+  #tm-accueil #tm-creer, #tm-accueil #tm-achat-ok { display: block; width: 100%; padding: 14px; font-size: 20px; border: 0; border-radius: 12px; color: #2a1404;
+    background: linear-gradient(180deg, #ffe08a, #e8a83a 55%, #a8661a); box-shadow: 0 4px 0 #6a3a0c; }
+  #tm-accueil #tm-creer:hover, #tm-accueil #tm-achat-ok:hover { filter: brightness(1.08); }
+  #tm-accueil .tm-case { margin: 8px 0 14px; color: #c9a982; }
+  #tm-accueil .tm-bloc { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(201,150,63,.4); }
+  #tm-accueil .tm-ligne.tm-rej { margin: 0; padding: 0; border: 0; }
+  #tm-accueil #tm-code { flex: 1; width: auto; padding: 10px; font: 17px Georgia, serif; letter-spacing: 2px; border-radius: 10px; border: 2px solid #8b6a3a; background: #120b07; color: #f6e6c8; }
+  #tm-accueil .tm-titre2 { margin: 18px 0 8px; font-weight: normal; font-size: 15px; color: #ffcf6a; }
+  #tm-accueil #tm-liste { max-height: 200px; font-size: 14px; } #tm-accueil #tm-liste i { color: #c9a982; }
+  #tm-accueil #tm-liste .tm-salon { padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: rgba(255,255,255,.05); }
+  #tm-accueil #tm-liste .tm-salon b { color: #ffcf6a; } #tm-accueil #tm-liste .tm-salon small { color: #c9a982; }
+  #tm-accueil #tm-lmsg { color: #ffb08a; } #tm-accueil #tm-lmsg:empty { display: none; }
+  #tm-accueil #tm-achat-non { color: #c9a982 !important; }
+  #tm-accueil #tm-gerer .tm-classe { background: rgba(255,255,255,.05); }
+  #tm-accueil #tm-gerer .tm-raz { border-color: #ff8a6a; color: #ff8a6a; } #tm-accueil #tm-gerer .tm-raz:hover { background: #8e2b18; color: #fff; }
+  #tm-cadre-tchat { display: flex; flex-direction: column; }
+  #tm-compteur { padding: 10px 16px; font-size: 14px; line-height: 1.7; border-bottom: 1px solid rgba(201,150,63,.4); }
+  #tm-compteur b { color: #ffcf6a; }
+  #tm-accueil .tm-fil { flex: 1; height: auto; min-height: 250px; max-height: 46vh; margin: 0; padding: 10px 16px; border-radius: 0; background: none; font-size: 14px; line-height: 1.5; }
+  #tm-accueil .tm-fil .tm-h { color: #8a7a62; opacity: 1; margin-right: 2px; } #tm-accueil .tm-fil b { color: #ffcf6a; }
+  #tm-accueil .tm-ecrire { padding: 10px 16px 16px; }
+  #tm-accueil .tm-saisie { padding: 9px 12px; border-radius: 10px; border: 2px solid #8b6a3a; background: #120b07; color: #f6e6c8; }
+  .tm-pied { margin-top: 18px; text-align: center; font-size: 13px; color: #c9a982; }
+  .tm-pied a { margin: 0 8px; color: #c9a982; text-decoration: none; cursor: pointer; } .tm-pied a:hover { color: #ffcf6a; text-decoration: underline; }
+  #tm-accueil #tm-deco, #tm-accueil .tm-discret { display: inline; margin: 0 8px; font-size: 13px; color: #c9a982; text-decoration: none; }
   /* barre du haut pendant le jeu */
   #tm-barre { position: fixed; top: 8px; right: 8px; z-index: 99998; display: none; flex-direction: column; align-items: flex-end; gap: 4px; }
   #tm-deroulant { display: none; flex-direction: column; align-items: stretch; gap: 4px; min-width: 210px; padding: 6px; border-radius: 10px;
@@ -14368,47 +14407,50 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     font: 20px Georgia, serif; pointer-events: none; }
 </style>
 <div id="tm-accueil">
+  <div id="tm-enseigne"><h1>Taverne des Héros</h1><div>BATAILLE ◆ ARÈNE ◆ DONJON</div></div>
   <div id="tm-parch">
-    <h1>Taverne<br>des Héros</h1>
-    <div class="tm-trait"></div>
-    <div class="tm-sous">Bataille · Arène · Donjon</div>
-    <button id="tm-google" disabled><span class="tm-g">G</span>Se connecter avec Google</button>
-    <p id="tm-msg">Chargement…</p>
+    <div class="tm-cadre" id="tm-cadre-co"><h2>🍺 Entrer dans la Taverne</h2><div class="tm-contenu">
+      <button id="tm-google" disabled><span class="tm-g">G</span>Se connecter avec Google</button>
+      <p id="tm-msg">Chargement…</p>
+    </div></div>
     <div id="tm-lobby">
-      <p class="tm-bonjour">Bienvenue, <b id="tm-nom"></b> !</p>
-      <p id="tm-tw" class="tm-tw"></p>
-      <div id="tm-achat" class="tm-bloc" style="display:none">
-        <div class="tm-titre2" style="margin-top:0">🛒 Achat en attente</div>
-        <p id="tm-achat-txt" style="margin:0 0 10px;font-size:14px"></p>
-        <button class="tm-bouton" id="tm-achat-ok">Confirmer l'achat</button>
-        <a id="tm-achat-non" style="display:inline-block;margin-left:10px;font-size:13px;color:#6b4a2e;text-decoration:underline;cursor:pointer">Annuler</a>
+      <div class="tm-salle">
+        <div class="tm-cadre"><h2>⚔ Jouer</h2><div class="tm-contenu">
+          <p class="tm-bonjour">Bienvenue, <b id="tm-nom"></b> !</p>
+          <p id="tm-tw" class="tm-tw"></p>
+          <div id="tm-achat" class="tm-bloc" style="display:none;margin:0 0 14px;padding:0;border:0">
+            <div class="tm-titre2" style="margin-top:0">🛒 Achat en attente</div>
+            <p id="tm-achat-txt" style="margin:0 0 10px;font-size:14px"></p>
+            <button class="tm-bouton" id="tm-achat-ok">Confirmer l'achat</button>
+            <a id="tm-achat-non" style="display:inline-block;margin-top:8px;font-size:13px;text-decoration:underline;cursor:pointer">Annuler</a>
+          </div>
+          <div id="tm-jouer">
+            <button class="tm-bouton" id="tm-creer">Créer une partie</button>
+            <label class="tm-case"><input type="checkbox" id="tm-public" checked> ouverte à tous (sinon, seulement avec le code)</label>
+            <div class="tm-ligne tm-rej">
+              <input id="tm-code" maxlength="8" placeholder="TAV-0000" autocomplete="off">
+              <button class="tm-bouton" id="tm-rejoindre">Rejoindre</button>
+            </div>
+            <div class="tm-titre2">Parties ouvertes</div>
+            <div id="tm-liste"><i>Aucune partie ouverte pour le moment.</i></div>
+          </div>
+          <div id="tm-admin" class="tm-bloc" style="display:none">
+            <button class="tm-bouton tm-petit" id="tm-importer">📥 Importer la sauvegarde du stream</button>
+            <input type="file" id="tm-fichier" accept=".txt,.json,text/plain,application/json" style="display:none">
+          </div>
+          <p id="tm-lmsg"></p>
+          <div id="tm-gerer" class="tm-bloc" style="display:none"></div>
+        </div></div>
+        <div class="tm-cadre" id="tm-cadre-tchat"><h2>💬 Tchat de la Taverne</h2>
+          <div id="tm-compteur">🟢 <b>…</b> connectés</div>
+          <div class="tm-fil" id="tm-fil-a"></div>
+          <div class="tm-ligne tm-ecrire"><input class="tm-saisie" id="tm-saisie-a" maxlength="200" placeholder="Écris un message…" autocomplete="off"><button class="tm-bouton" id="tm-envoi-a">Envoyer</button></div>
+        </div>
       </div>
-      <div id="tm-jouer">
-      <div>
-        <button class="tm-bouton" id="tm-creer">Créer une partie</button>
-        <label class="tm-case"><input type="checkbox" id="tm-public" checked> ouverte à tous (sinon, seulement avec le code)</label>
-      </div>
-      <div class="tm-bloc tm-ligne">
-        <input id="tm-code" maxlength="8" placeholder="TAV-0000" autocomplete="off">
-        <button class="tm-bouton tm-petit" id="tm-rejoindre">Rejoindre</button>
-      </div>
-      <div class="tm-titre2">Parties ouvertes</div>
-      <div id="tm-liste"><i>Aucune partie ouverte pour le moment.</i></div>
-      <div class="tm-titre2">Tchat de la Taverne</div>
-      <div class="tm-fil" id="tm-fil-a"></div>
-      <div class="tm-ligne"><input class="tm-saisie" id="tm-saisie-a" maxlength="200" placeholder="Écris un message…" autocomplete="off"><button class="tm-bouton tm-petit" id="tm-envoi-a">Envoyer</button></div>
-      </div>
-      <div id="tm-admin" class="tm-bloc" style="display:none">
-        <button class="tm-bouton tm-petit" id="tm-importer">📥 Importer la sauvegarde du stream</button>
-        <input type="file" id="tm-fichier" accept=".txt,.json,text/plain,application/json" style="display:none">
-      </div>
-      <p id="tm-lmsg"></p>
-      <a id="tm-deco">Se déconnecter</a><span class="tm-sep"> · </span><a id="tm-gerer-lien" class="tm-discret">Gérer mon héros</a>
-      <div id="tm-gerer" class="tm-bloc" style="display:none"></div>
+      <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://www.twitch.tv/subs/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
-    <div id="tm-sceau">T</div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.5</div>
+  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.6</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -15087,7 +15129,7 @@ function afficherLobby(texte) {
   $('tm-parch').classList.add('tm-large');
   $('tm-lobby').style.display = 'block';
   $('tm-nom').textContent = TWITCH ? TM.nom : ((auth.currentUser && auth.currentUser.displayName) || '').split(' ')[0]; majTwitch();
-  $('tm-jouer').style.display = TWITCH ? '' : 'none';
+  $('tm-jouer').style.display = TWITCH ? '' : 'none'; $('tm-cadre-tchat').style.display = TWITCH ? '' : 'none';
   ['tm-creer', 'tm-rejoindre'].forEach(id => { $(id).disabled = false; });
   $('tm-admin').style.display = ADMIN() && TWITCH ? '' : 'none';
   msgL(texte || (TWITCH && !peutSauver ? 'Le pseudo ' + TM.nom + ' est déjà rattaché à un autre compte : ta progression ne sera pas enregistrée. Préviens ganollum.' : ''));
@@ -15096,11 +15138,28 @@ function afficherLobby(texte) {
   if (sessionStorage.getItem('taverneGerer') && TWITCH) { sessionStorage.removeItem('taverneGerer'); ouvrirGerer(); }
   if (!TWITCH) return;
   demarrerTchat();
-  ecouterListe();
+  ecouterListe(); ecouterPresence(); majCompteurAccueil();
 }
 function quitterLobby() {
   dansLobby = false;
   if (arretListe) { arretListe(); arretListe = null; }
+  if (arretPresence) { arretPresence(); arretPresence = null; }
+}
+// 🟢 (site 1.6) compteur de l'accueil : connectés, en partie (présence des 3 dernières minutes), parties qui attendent
+let arretPresence = null;
+const CPT = { co: null, partie: 0, attente: 0 };
+function majCompteurAccueil() {
+  const z = $('tm-compteur'); if (!z) return;
+  const co = CPT.co == null ? '…' : CPT.co, s = n => (n > 1 ? 's' : '');
+  z.innerHTML = '🟢 <b>' + co + '</b> connecté' + s(CPT.co) + ' · ⚔ <b>' + CPT.partie + '</b> en partie<br>🚪 <b>' + CPT.attente + '</b> partie' + s(CPT.attente) + ' qui attend' + (CPT.attente > 1 ? 'ent' : '') + ' des joueurs';
+}
+function ecouterPresence() {
+  if (arretPresence) return;
+  arretPresence = onSnapshot(collection(db, 'presence'), snap => {
+    CPT.co = 0; CPT.partie = 0;
+    snap.forEach(d => { const x = d.data(); if (vivant(x)) { CPT.co++; if (x.etat === 'partie') CPT.partie++; } });
+    majCompteurAccueil();
+  }, e => console.warn('[Taverne] présence', e));
 }
 const vivant = s => { const m = s.maj && s.maj.toMillis ? s.maj.toMillis() : 0; return Date.now() - m < 3 * 60000; };
 const NOMS_JEUX = { bataille: 'Bataille', arene: 'Arène', donjon: 'Donjon', taverne: 'à la Taverne' };
@@ -15109,12 +15168,14 @@ function ecouterListe() {
   arretListe = onSnapshot(query(collection(db, 'salons'), where('public', '==', true)), snap => {
     const l = $('tm-liste'); l.textContent = '';
     const salons = snap.docs.map(d => ({ code: d.id, ...d.data() })).filter(s => vivant(s) && s.hote !== uid);
+    CPT.attente = salons.filter(s => (s.joueurs || 1) < (s.max || 5)).length; majCompteurAccueil();
     if (!salons.length) { l.innerHTML = '<i>Aucune partie ouverte pour le moment.</i>'; return; }
     for (const s of salons) {
       const ligne = document.createElement('div'); ligne.className = 'tm-salon';
-      const t = document.createElement('span');
-      t.textContent = 'Partie de ' + (s.nomHote || '?') + ' · ' + (NOMS_JEUX[s.jeu] || '') + ' · ' + (s.joueurs || 1) + '/' + (s.max || 5);
-      const b = document.createElement('button'); b.className = 'tm-bouton tm-petit'; b.textContent = 'Rejoindre';
+      const t = document.createElement('span'), nh = document.createElement('b'), pt = document.createElement('small');
+      nh.textContent = s.nomHote || '?'; pt.textContent = (s.joueurs || 1) + ' / ' + (s.max || 5) + ' joueurs';
+      t.append('Partie de ', nh, ' · ' + (NOMS_JEUX[s.jeu] || ''), document.createElement('br'), pt);
+      const b = document.createElement('button'); b.className = 'tm-bouton'; b.textContent = 'Rejoindre';
       b.disabled = (s.joueurs || 1) >= (s.max || 5);
       b.onclick = () => rejoindre(s.code);
       ligne.append(t, b); l.appendChild(ligne);
