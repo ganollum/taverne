@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.8.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.8.2 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -777,12 +777,12 @@
   <section class="video" id="video">
     <div class="video-tete"><h2>🎬 Le jeu en une minute</h2></div>
     <div class="video-cadre" id="videoCadre">
-      <button class="video-affiche" id="lireVideo" type="button" aria-label="Lire la bande-annonce de Taverne des Héros (1 min 09)">
-        <img src="https://i.ytimg.com/vi/1NYCP7Wf8AY/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">
-        <span class="video-lecture" aria-hidden="true"></span><span class="video-duree" aria-hidden="true">1:09</span>
+      <button class="video-affiche" id="lireVideo" type="button" aria-label="Lire la bande-annonce de Taverne des Héros (1 min 12)">
+        <img src="https://i.ytimg.com/vi/9XLxbsX138U/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">
+        <span class="video-lecture" aria-hidden="true"></span><span class="video-duree" aria-hidden="true">1:12</span>
       </button>
     </div>
-    <p class="video-pied">Ça te tente ? <a href="jouer.html" id="lienLiveVideo" target="_blank" rel="noopener">Viens jouer</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/1NYCP7Wf8AY" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
+    <p class="video-pied">Ça te tente ? <a href="jouer.html" id="lienLiveVideo" target="_blank" rel="noopener">Viens jouer</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/9XLxbsX138U" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
   </section>
   <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
   <section class="jouer" id="jouer">
@@ -831,7 +831,7 @@
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 1.8.1</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 1.8.2</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2849,7 +2849,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   document.addEventListener('click', e => { if (!e.target.closest('.recherche-boite') || e.target.closest('.suggestions [data-login]')) boite.hidden = true; });
   // 🎬 bande-annonce : ouverte à la première visite, repliée ensuite ; l'iframe YouTube n'est créée qu'au clic sur l'image
   (() => {
-    const ID = '1NYCP7Wf8AY', cadre = document.getElementById('videoCadre');
+    const ID = '9XLxbsX138U', cadre = document.getElementById('videoCadre');
     if (!cadre) return;
     const affiche = cadre.innerHTML;
     const brancher = () => { const b = document.getElementById('lireVideo'); if (b) b.addEventListener('click', () => {
