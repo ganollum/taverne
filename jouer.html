@@ -82,6 +82,15 @@
   if (dSrc && dSrc.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: dSrc.get,
     set: function (v) { if (String(v).indexOf('https://static-cdn.jtvnw.net/') === 0 && !this.crossOrigin) this.crossOrigin = 'anonymous'; dSrc.set.call(this, v); } });
 
+  // 🔧 Tests d'à-coups (F9 / F10 avec le compteur F8) : couper le flash des coups reçus ou les flous d'ombre,
+  //    pour savoir lequel fait peiner la carte graphique. Sans F9/F10, rien n'est changé.
+  var C2 = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  var dF = C2 && Object.getOwnPropertyDescriptor(C2, 'filter'), dS = C2 && Object.getOwnPropertyDescriptor(C2, 'shadowBlur');
+  if (dF && dF.set && window !== haut) Object.defineProperty(C2, 'filter', { configurable: true, get: dF.get,
+    set: function (v) { if (haut.__diag && haut.__diag.sansFlash && String(v).indexOf('brightness') === 0) v = 'none'; dF.set.call(this, v); } });
+  if (dS && dS.set && window !== haut) Object.defineProperty(C2, 'shadowBlur', { configurable: true, get: dS.get,
+    set: function (v) { if (haut.__diag && haut.__diag.sansFlou) v = 0; dS.set.call(this, v); } });
+
   // 6) + 5) Boucle d'images : la Bataille garde le rythme du stream ; à chaque nouvelle image,
   //    on repart d'une liste vide d'endroits cliquables.
   var rAF = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
@@ -10777,6 +10786,15 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
   if (dSrc && dSrc.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: dSrc.get,
     set: function (v) { if (String(v).indexOf('https://static-cdn.jtvnw.net/') === 0 && !this.crossOrigin) this.crossOrigin = 'anonymous'; dSrc.set.call(this, v); } });
 
+  // 🔧 Tests d'à-coups (F9 / F10 avec le compteur F8) : couper le flash des coups reçus ou les flous d'ombre,
+  //    pour savoir lequel fait peiner la carte graphique. Sans F9/F10, rien n'est changé.
+  var C2 = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  var dF = C2 && Object.getOwnPropertyDescriptor(C2, 'filter'), dS = C2 && Object.getOwnPropertyDescriptor(C2, 'shadowBlur');
+  if (dF && dF.set && window !== haut) Object.defineProperty(C2, 'filter', { configurable: true, get: dF.get,
+    set: function (v) { if (haut.__diag && haut.__diag.sansFlash && String(v).indexOf('brightness') === 0) v = 'none'; dF.set.call(this, v); } });
+  if (dS && dS.set && window !== haut) Object.defineProperty(C2, 'shadowBlur', { configurable: true, get: dS.get,
+    set: function (v) { if (haut.__diag && haut.__diag.sansFlou) v = 0; dS.set.call(this, v); } });
+
   // 6) + 5) Boucle d'images : la Bataille garde le rythme du stream ; à chaque nouvelle image,
   //    on repart d'une liste vide d'endroits cliquables.
   var rAF = window.requestAnimationFrame && window.requestAnimationFrame.bind(window);
@@ -14361,7 +14379,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     </div>
     <div id="tm-sceau">T</div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.71 · Site : 1.0.1</div>
+  <div id="tm-version">Jeu : bêta 1.71 · Site : 1.0.3</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14526,6 +14544,14 @@ function bulleSous(ev) {
 }
 // F8 : compteur d'images par seconde dessinées par le jeu affiché (pour repérer un ralentissement)
 let compteur = null;
+window.__diag = { sansFlash: false, sansFlou: false };
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'F9' || ev.key === 'F10') {
+    ev.preventDefault();
+    if (ev.key === 'F9') window.__diag.sansFlash = !window.__diag.sansFlash; else window.__diag.sansFlou = !window.__diag.sansFlou;
+    info('Test : flash des coups ' + (window.__diag.sansFlash ? 'COUPÉ' : 'actif') + ' · flous d\'ombre ' + (window.__diag.sansFlou ? 'COUPÉS' : 'actifs'));
+  }
+});
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'F8') return;
   ev.preventDefault();
@@ -14538,8 +14564,12 @@ document.addEventListener('keydown', ev => {
     const f = cadreVisible(), w = f && f.contentWindow, n = w ? (w.__imagesDessinees || 0) : 0, t = performance.now();
     if (avant !== null && w === avant.w) d.textContent = Math.round((n - avant.n) * 1000 / (t - t0)) + ' images/s (' + (window.JEU_ACTIF && window.JEU_ACTIF() || 'taverne') + ')';
     else d.textContent = '… images/s';
-    const pic = w && w.__pics && w.__pics[w.__pics.length - 1];   // le dernier à-coup : sa durée et ce qui venait de se passer
-    if (pic && Date.now() - pic.t < 20000) d.textContent += '\n⚠ pic ' + pic.ms + ' ms (il y a ' + Math.round((Date.now() - pic.t) / 1000) + ' s) après :\n  ' + pic.journal.join('\n  ');
+    // les 3 derniers à-coups restent affichés (jusqu'à F8) : durée, ancienneté, et ce qui venait de se passer
+    const pics = w && w.__pics ? w.__pics.slice(-3).reverse() : [];
+    const age = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+    d.textContent += '\nF9 flash des coups : ' + (window.__diag.sansFlash ? 'COUPÉ' : 'actif') + ' · F10 flous : ' + (window.__diag.sansFlou ? 'COUPÉS' : 'actifs');
+    if (!pics.length) d.textContent += '\naucun à-coup';
+    for (const pic of pics) d.textContent += '\n⚠ pic ' + pic.ms + ' ms (il y a ' + age(Date.now() - pic.t) + ') après :\n  ' + pic.journal.join('\n  ');
     avant = { w, n }; t0 = t;
   }, 1000) };
 });
