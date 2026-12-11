@@ -107,8 +107,8 @@
       if (typeof o !== 'function') return;
       window.__fn = f(o); try { (0, eval)(n + ' = window.__fn'); } catch (e) {}
     };
-    var zones = [], dernierT = -1, rr = null, ligne = null, rangee = null, rangeeY = 0;
-    window.__zones = [];
+    var zones = [], bulles = [], traces = 0, dernierT = -1, rr = null, ligne = null, rangee = null, rangeeY = 0;
+    window.__zones = []; window.__bulles = [];
     var zone = function (x, y, w, h, cmd, qui) {
       var cx = lireCtx(); if (!cx || !cx.canvas || !cx.canvas.isConnected) return;
       var m = cx.getTransform(), x1 = m.a * x + m.c * y + m.e, y1 = m.b * x + m.d * y + m.f;
@@ -123,7 +123,8 @@
       var js = E ? [].concat(E.joueurs || [], E.inscrits || []) : [];
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom) parNom[js[i].nom] = js[i];
     };
-    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__zones = zones; zones = []; rangee = null; relire(); } };
+    // une image sans dessin (le jeu dessine à 30 images/s) garde les endroits de la précédente
+    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (traces) { window.__zones = zones; window.__bulles = bulles; } zones = []; bulles = []; traces = 0; rangee = null; relire(); } };
     var UTILES = { '⏳ !ok': 1, '!ok': 1, 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 1, 'ARRIÈRE': 1 };
     suivre('rrect', function (o) { return function (x, y, w, h) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
@@ -132,6 +133,7 @@
       return o.apply(this, arguments); }; });
     suivre('texte', function (o) { return function (str, x, y) {
       var res = o.apply(this, arguments);
+      traces++;
       if (typeof str !== 'string') return res;
       // la plupart des textes (dégâts, journal, noms de sorts…) ne sont pas des boutons : on s'arrête tout de suite
       var j = parNom[str];
@@ -149,6 +151,42 @@
       var np = { 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 2, 'ARRIÈRE': 3 }[str];      // cases du panneau des places
       if (np && ligne && ligne[3] === 56 && Math.abs(x - (ligne[0] + 32)) < 3) zone(ligne[0], ligne[1], ligne[2], ligne[3], '!pos ' + np);
       if (/^!vote [1-5]$/.test(str) && E && E.vote) zone(x - 128, 222, 256, 660, str);   // une carte d'instance (Donjon)
+      return res; }; });
+    // 🛈 Icônes des buffs et debuffs (au-dessus des têtes) : au survol de la souris, une bulle donne le nom
+    //    du sort et son effet, avec la phrase que le jeu écrit déjà dans ses panneaux d'effets.
+    var lireListe = lire('listeIconesEffets'), lireEffH = lire('effetsHeros'), lireEffM = lire('effetsCourtsMonstre'), lireEffD = lire('effetsDe');
+    var NOMS = { '🐑': 'Mouton', '💤': 'Sommeil', '😱': 'Peur', '🌿': 'Racines', '🧊': 'Gel', '🌀': 'Banni', '💫': 'Étourdi', '🔇': 'Silence',
+      '🐌': 'Ralenti', '📢': 'Provocation', '🎯': 'Dégâts reçus augmentés', '🧪': 'Dégâts réduits', '☣': 'Soins reçus réduits',
+      '💪': 'Dégâts augmentés', '🪞': 'Miroir', '🛡': 'Bouclier', '💚': 'Soins sur la durée' };
+    var NEGATIFS = { '🐑': 1, '💤': 1, '😱': 1, '🌿': 1, '🧊': 1, '🌀': 1, '💫': 1, '🔇': 1, '🐌': 1, '🎯': 1, '🧪': 1, '☣': 1 };
+    window.__decrire = function (b) {
+      var e = b.e, l = b.l, nom = String(l.ic).charAt(0) === '§' ? l.ic.slice(1) : (NOMS[l.ic] || '');
+      var lignes = [];
+      try {
+        var fD = lireEffD(), fH = lireEffH(), fM = lireEffM();
+        lignes = (typeof fD === 'function' ? fD(e) : (e.classe && typeof fH === 'function') ? fH(e) : (typeof fM === 'function' ? fM(e) : [])) || [];
+      } catch (er) {}
+      var phrase = '';
+      for (var i = 0; i < lignes.length && !phrase; i++) if (nom && String(lignes[i]).indexOf(nom) >= 0) phrase = String(lignes[i]);
+      for (var q = 0; q < lignes.length && !phrase; q++) if (String(lignes[q]).indexOf(l.ic) === 0) phrase = String(lignes[q]);
+      phrase = phrase.replace(/^[^\p{L}\p{N}(]+/u, '');                       // l'emoji du début
+      if (nom && phrase.indexOf(nom) === 0) phrase = phrase.slice(nom.length).trim();
+      var par = /^(.*?)\s*\((.*)\)$/.exec(phrase);                           // « de Sanglier (-17 PV…) » → « -17 PV… (de Sanglier) »
+      if (par) phrase = par[2] + (par[1] ? ' (' + par[1] + ')' : '');
+      if (!nom) { nom = phrase || 'Effet'; phrase = ''; }
+      if (!phrase && l.n) phrase = 'encore ' + l.n + ' tour' + (l.n > 1 ? 's' : '');
+      return { titre: nom, texte: phrase, neg: l.c === '#ff4a4a' || !!NEGATIFS[l.ic] };
+    };
+    suivre('dessinerIconesEffets', function (o) { return function (e, x, y, opt) {
+      var res = o.apply(this, arguments);
+      try {
+        var f = lireListe(), cx = lireCtx(); if (typeof f !== 'function' || !e || !cx || !cx.canvas || !cx.canvas.isConnected) return res;
+        var L = f(e, opt) || [], pas = 42, x0 = x - (L.length - 1) * pas / 2, m = cx.getTransform();
+        for (var i = 0; i < L.length; i++) {
+          var px = x0 + i * pas, X = m.a * px + m.c * y + m.e, Y = m.b * px + m.d * y + m.f, R = 20 * Math.abs(m.a);
+          bulles.push({ x: X - R, y: Y - R, w: 2 * R, h: 2 * R, e: e, l: L[i] });
+        }
+      } catch (er) {}
       return res; }; });
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
@@ -10727,8 +10765,8 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       if (typeof o !== 'function') return;
       window.__fn = f(o); try { (0, eval)(n + ' = window.__fn'); } catch (e) {}
     };
-    var zones = [], dernierT = -1, rr = null, ligne = null, rangee = null, rangeeY = 0;
-    window.__zones = [];
+    var zones = [], bulles = [], traces = 0, dernierT = -1, rr = null, ligne = null, rangee = null, rangeeY = 0;
+    window.__zones = []; window.__bulles = [];
     var zone = function (x, y, w, h, cmd, qui) {
       var cx = lireCtx(); if (!cx || !cx.canvas || !cx.canvas.isConnected) return;
       var m = cx.getTransform(), x1 = m.a * x + m.c * y + m.e, y1 = m.b * x + m.d * y + m.f;
@@ -10743,7 +10781,8 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       var js = E ? [].concat(E.joueurs || [], E.inscrits || []) : [];
       for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom) parNom[js[i].nom] = js[i];
     };
-    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__zones = zones; zones = []; rangee = null; relire(); } };
+    // une image sans dessin (le jeu dessine à 30 images/s) garde les endroits de la précédente
+    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (traces) { window.__zones = zones; window.__bulles = bulles; } zones = []; bulles = []; traces = 0; rangee = null; relire(); } };
     var UTILES = { '⏳ !ok': 1, '!ok': 1, 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 1, 'ARRIÈRE': 1 };
     suivre('rrect', function (o) { return function (x, y, w, h) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
@@ -10752,6 +10791,7 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       return o.apply(this, arguments); }; });
     suivre('texte', function (o) { return function (str, x, y) {
       var res = o.apply(this, arguments);
+      traces++;
       if (typeof str !== 'string') return res;
       // la plupart des textes (dégâts, journal, noms de sorts…) ne sont pas des boutons : on s'arrête tout de suite
       var j = parNom[str];
@@ -10769,6 +10809,42 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       var np = { 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 2, 'ARRIÈRE': 3 }[str];      // cases du panneau des places
       if (np && ligne && ligne[3] === 56 && Math.abs(x - (ligne[0] + 32)) < 3) zone(ligne[0], ligne[1], ligne[2], ligne[3], '!pos ' + np);
       if (/^!vote [1-5]$/.test(str) && E && E.vote) zone(x - 128, 222, 256, 660, str);   // une carte d'instance (Donjon)
+      return res; }; });
+    // 🛈 Icônes des buffs et debuffs (au-dessus des têtes) : au survol de la souris, une bulle donne le nom
+    //    du sort et son effet, avec la phrase que le jeu écrit déjà dans ses panneaux d'effets.
+    var lireListe = lire('listeIconesEffets'), lireEffH = lire('effetsHeros'), lireEffM = lire('effetsCourtsMonstre'), lireEffD = lire('effetsDe');
+    var NOMS = { '🐑': 'Mouton', '💤': 'Sommeil', '😱': 'Peur', '🌿': 'Racines', '🧊': 'Gel', '🌀': 'Banni', '💫': 'Étourdi', '🔇': 'Silence',
+      '🐌': 'Ralenti', '📢': 'Provocation', '🎯': 'Dégâts reçus augmentés', '🧪': 'Dégâts réduits', '☣': 'Soins reçus réduits',
+      '💪': 'Dégâts augmentés', '🪞': 'Miroir', '🛡': 'Bouclier', '💚': 'Soins sur la durée' };
+    var NEGATIFS = { '🐑': 1, '💤': 1, '😱': 1, '🌿': 1, '🧊': 1, '🌀': 1, '💫': 1, '🔇': 1, '🐌': 1, '🎯': 1, '🧪': 1, '☣': 1 };
+    window.__decrire = function (b) {
+      var e = b.e, l = b.l, nom = String(l.ic).charAt(0) === '§' ? l.ic.slice(1) : (NOMS[l.ic] || '');
+      var lignes = [];
+      try {
+        var fD = lireEffD(), fH = lireEffH(), fM = lireEffM();
+        lignes = (typeof fD === 'function' ? fD(e) : (e.classe && typeof fH === 'function') ? fH(e) : (typeof fM === 'function' ? fM(e) : [])) || [];
+      } catch (er) {}
+      var phrase = '';
+      for (var i = 0; i < lignes.length && !phrase; i++) if (nom && String(lignes[i]).indexOf(nom) >= 0) phrase = String(lignes[i]);
+      for (var q = 0; q < lignes.length && !phrase; q++) if (String(lignes[q]).indexOf(l.ic) === 0) phrase = String(lignes[q]);
+      phrase = phrase.replace(/^[^\\p{L}\\p{N}(]+/u, '');                       // l'emoji du début
+      if (nom && phrase.indexOf(nom) === 0) phrase = phrase.slice(nom.length).trim();
+      var par = /^(.*?)\\s*\\((.*)\\)$/.exec(phrase);                           // « de Sanglier (-17 PV…) » → « -17 PV… (de Sanglier) »
+      if (par) phrase = par[2] + (par[1] ? ' (' + par[1] + ')' : '');
+      if (!nom) { nom = phrase || 'Effet'; phrase = ''; }
+      if (!phrase && l.n) phrase = 'encore ' + l.n + ' tour' + (l.n > 1 ? 's' : '');
+      return { titre: nom, texte: phrase, neg: l.c === '#ff4a4a' || !!NEGATIFS[l.ic] };
+    };
+    suivre('dessinerIconesEffets', function (o) { return function (e, x, y, opt) {
+      var res = o.apply(this, arguments);
+      try {
+        var f = lireListe(), cx = lireCtx(); if (typeof f !== 'function' || !e || !cx || !cx.canvas || !cx.canvas.isConnected) return res;
+        var L = f(e, opt) || [], pas = 42, x0 = x - (L.length - 1) * pas / 2, m = cx.getTransform();
+        for (var i = 0; i < L.length; i++) {
+          var px = x0 + i * pas, X = m.a * px + m.c * y + m.e, Y = m.b * px + m.d * y + m.f, R = 20 * Math.abs(m.a);
+          bulles.push({ x: X - R, y: Y - R, w: 2 * R, h: 2 * R, e: e, l: L[i] });
+        }
+      } catch (er) {}
       return res; }; });
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
@@ -14164,6 +14240,11 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     background: rgba(244,228,191,.96); border: 1px solid #8b6a3a; box-shadow: 0 8px 20px rgba(0,0,0,.5); font-family: Georgia, serif; color: #3d2a14; }
   #tm-panneau .tm-fil { height: 46vh; }
   #tm-panneau .tm-titre2 { margin: 0 0 6px; }
+  /* bulle des buffs / debuffs */
+  #tm-bulle { position: fixed; z-index: 99996; display: none; max-width: 280px; padding: 8px 11px; border-radius: 8px; pointer-events: none;
+    background: linear-gradient(#f4e4bf, #e6cf9c); border: 1px solid #8b6a3a; box-shadow: 0 6px 16px rgba(0,0,0,.55);
+    color: #3d2a14; font: 14px Georgia, serif; line-height: 1.35; }
+  #tm-bulle b { display: block; font-size: 15px; margin-bottom: 2px; color: #2f6b2a; } #tm-bulle.neg b { color: #a3271a; }
   /* vue d'un invité : la partie de l'hôte, en direct */
   #tm-vue { display: none; position: fixed; inset: 0; z-index: 9500; background: #1b1410; }
   #tm-vue video { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -14214,6 +14295,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   </div>
 </div>
 <div id="tm-info"></div>
+<div id="tm-bulle"></div>
 <div id="tm-panneau"><div class="tm-titre2">Tchat de la Taverne</div><div class="tm-fil" id="tm-fil-j"></div>
   <div class="tm-ligne"><input class="tm-saisie" id="tm-saisie-j" maxlength="200" placeholder="Écris un message… (Entrée)" autocomplete="off"><button class="tm-bouton tm-petit" id="tm-envoi-j">Envoyer</button></div></div>
 <div id="tm-vue"><video id="tm-video" autoplay playsinline></video><div id="tm-attente">Connexion au salon…</div></div>
@@ -14267,6 +14349,7 @@ function lancerJeu() {
   document.documentElement.appendChild($('tm-barre'));
   document.documentElement.appendChild($('tm-info'));
   document.documentElement.appendChild($('tm-panneau'));
+  document.documentElement.appendChild($('tm-bulle'));
   $('tm-barre').style.display = 'flex';
   document.body.classList.add('tm-jeu');
   const source = $('taverne-jeu');
@@ -14335,6 +14418,31 @@ function zoneSous(ev) {
   }
   return null;
 }
+// la bulle d'une icône de buff/debuff : nom du sort (rouge = négatif, vert = bonus) et son effet
+function montrerBulle(ev, d) {
+  const b = $('tm-bulle');
+  if (!d) { b.style.display = 'none'; return; }
+  b.className = d.neg ? 'neg' : ''; b.textContent = '';
+  const t = document.createElement('b'); t.textContent = d.titre; b.appendChild(t);
+  if (d.texte) b.appendChild(document.createTextNode(d.texte));
+  b.style.display = 'block';
+  const w = b.offsetWidth, h = b.offsetHeight;
+  b.style.left = Math.min(ev.clientX + 16, innerWidth - w - 8) + 'px';
+  b.style.top = Math.min(ev.clientY + 16, innerHeight - h - 8) + 'px';
+}
+function bulleSous(ev) {
+  if (!(window.JEU_ACTIF && window.JEU_ACTIF())) return null;
+  const f = cadreVisible(); if (!f) return null;
+  const W = f.contentWindow, cv = W.document.querySelector('canvas');
+  if (!cv || !W.__bulles || !W.__bulles.length) return null;
+  const rf = f.getBoundingClientRect(), k = rf.width / f.offsetWidth, rc = cv.getBoundingClientRect();
+  const px = ((ev.clientX - rf.left) / k - rc.left) * cv.width / rc.width, py = ((ev.clientY - rf.top) / k - rc.top) * cv.height / rc.height;
+  for (let i = W.__bulles.length - 1; i >= 0; i--) {
+    const a = W.__bulles[i];
+    if (px >= a.x && px <= a.x + a.w && py >= a.y && py <= a.y + a.h) { try { return W.__decrire(a); } catch (e) { return null; } }
+  }
+  return null;
+}
 function souris() {
   const enseignes = ORDRE().map((id, i) => {
     const r = ENSEIGNES(i), z = document.createElement('div');
@@ -14350,8 +14458,9 @@ function souris() {
   });
   // curseur « main » sur tout ce qui est cliquable
   let dernier = null;
-  document.addEventListener('mousemove', ev => { dernier = ev; });
+  document.addEventListener('mousemove', ev => { dernier = ev; if (!I.actif) montrerBulle(ev, bulleSous(ev)); });
   setInterval(() => {
+    if (!I.actif && dernier) montrerBulle(dernier, bulleSous(dernier));
     const auMenu = !(window.JEU_ACTIF && window.JEU_ACTIF());
     enseignes.forEach(z => { z.style.display = auMenu ? 'block' : 'none'; });
     document.body.classList.toggle('tm-main', !auMenu && !!dernier && !!zoneSous(dernier));
@@ -14770,7 +14879,9 @@ function envoyerEtat() {
   let z = [];
   const f = a && cadreVisible();
   if (f && f.contentWindow.__zones) z = f.contentWindow.__zones.map(o => [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), o.cmd, o.qui]);
-  const s = JSON.stringify({ t: 'e', a, z, o: ORDRE() });
+  let bl = [];
+  if (f && f.contentWindow.__bulles) bl = f.contentWindow.__bulles.map(o => { let d = null; try { d = f.contentWindow.__decrire(o); } catch (e) {} return d ? [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), d.titre, d.texte, d.neg ? 1 : 0] : null; }).filter(Boolean);
+  const s = JSON.stringify({ t: 'e', a, z, b: bl, o: ORDRE() });
   const now = Date.now();
   if (s === dernierEtat && now - dernierEtatT < 2000) return;
   dernierEtat = s; dernierEtatT = now;
@@ -14860,6 +14971,7 @@ function afficherVue() {
   document.documentElement.appendChild($('tm-barre'));
   document.documentElement.appendChild($('tm-info'));
   document.documentElement.appendChild($('tm-panneau'));
+  document.documentElement.appendChild($('tm-bulle'));
   $('tm-vue').style.display = 'block'; $('tm-accueil').style.display = 'none';
   $('tm-barre').style.display = 'flex';
   $('tm-salon').style.display = ''; $('tm-salon').textContent = '🔑 ' + I.code; $('tm-salon').onclick = () => {};
@@ -14890,7 +15002,15 @@ function commandeSous(ev) {
   return null;
 }
 $('tm-vue').addEventListener('click', ev => { if (!I.connecte) return; const c = commandeSous(ev); if (c) envoyerHote({ t: 'cmd', c }); });
-$('tm-vue').addEventListener('mousemove', ev => { $('tm-vue').classList.toggle('tm-main', !!(I.connecte && commandeSous(ev))); });
+$('tm-vue').addEventListener('mousemove', ev => {
+  $('tm-vue').classList.toggle('tm-main', !!(I.connecte && commandeSous(ev)));
+  const p = pointJeu(ev), e = I.etat; let d = null;
+  if (I.connecte && p && e && e.a && e.b) for (let i = e.b.length - 1; i >= 0; i--) {
+    const [x, y, w, h, titre, texte, neg] = e.b[i];
+    if (p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h) { d = { titre, texte, neg: !!neg }; break; }
+  }
+  montrerBulle(ev, d);
+});
 document.addEventListener('keydown', ev => {
   if (!I.connecte || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
   if (I.etat && I.etat.a && /^[1-9]$/.test(ev.key)) envoyerHote({ t: 'cmd', c: '!' + ev.key });
