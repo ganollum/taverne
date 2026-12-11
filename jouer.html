@@ -14450,7 +14450,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7.1</div>
+  <div id="tm-version">Jeu : bêta 1.73 · Site : 1.7.2</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -15202,18 +15202,29 @@ function majCompteurAccueil() {
 function ecouterPresence() {
   if (arretPresence) return;
   arretPresence = onSnapshot(collection(db, 'presence'), snap => {
-    CPT.co = 0; CPT.partie = 0;
-    snap.forEach(d => { const x = d.data(); if (vivant(x)) { CPT.co++; if (x.etat === 'partie') CPT.partie++; } });
-    majCompteurAccueil();
+    PRES_A = snap.docs.map(d => d.data()); compterPresence();
   }, e => console.warn('[Taverne] présence', e));
 }
+// (site 1.7.2) recompte toutes les 30 s : un joueur ou une partie disparus sans prévenir sortent après 3 minutes
+let PRES_A = [], SAL_A = null;
+function compterPresence() {
+  CPT.co = 0; CPT.partie = 0;
+  PRES_A.forEach(x => { if (vivant(x)) { CPT.co++; if (x.etat === 'partie') CPT.partie++; } });
+  majCompteurAccueil();
+}
+setInterval(() => { if (!dansLobby) return; compterPresence(); if (SAL_A) afficherListe(); }, 30000);
 const vivant = s => { const m = s.maj && s.maj.toMillis ? s.maj.toMillis() : 0; return Date.now() - m < 3 * 60000; };
 const NOMS_JEUX = { bataille: 'Bataille', arene: 'Arène', donjon: 'Donjon', taverne: 'à la Taverne' };
 function ecouterListe() {
   if (arretListe) return;
   arretListe = onSnapshot(query(collection(db, 'salons'), where('public', '==', true)), snap => {
+    SAL_A = snap.docs.map(d => ({ code: d.id, ...d.data() })); afficherListe();
+  }, e => { console.warn('[Taverne PC] liste des salons', e); $('tm-liste').innerHTML = '<i>Liste des salons indisponible.</i>'; });
+}
+function afficherListe() {
+  {
     const l = $('tm-liste'); l.textContent = '';
-    const salons = snap.docs.map(d => ({ code: d.id, ...d.data() })).filter(s => vivant(s) && s.hote !== uid);
+    const salons = SAL_A.filter(s => vivant(s) && s.hote !== uid);
     CPT.attente = salons.filter(s => (s.joueurs || 1) < (s.max || 5)).length; majCompteurAccueil();
     if (!salons.length) { l.innerHTML = '<i>Aucune partie ouverte pour le moment.</i>'; return; }
     for (const s of salons) {
@@ -15226,7 +15237,7 @@ function ecouterListe() {
       b.onclick = () => rejoindre(s.code);
       ligne.append(t, b); l.appendChild(ligne);
     }
-  }, e => { console.warn('[Taverne PC] liste des salons', e); $('tm-liste').innerHTML = '<i>Liste des salons indisponible.</i>'; });
+  }
 }
 $('tm-creer').onclick = async () => {
   quitterLobby();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.7.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.7.2 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3388,19 +3388,26 @@ function majFil() {
   if (enBas || !z.dataset.vu) { z.scrollTop = z.scrollHeight; z.dataset.vu = '1'; }
 }
 window.majTchatTaverne = () => { majCompteur(); majFil(); };
+// (site 1.7.2) on garde les documents reçus et on recompte chaque minute : une partie ou un joueur
+// qui a fermé son onglet sans prévenir sort du compteur après 3 minutes, même si rien d'autre ne bouge
+let PRES = [], SAL = [];
+function recompter() {
+  P.co = 0; P.partie = 0; P.attente = 0;
+  PRES.forEach(x => { if (recent(x.maj)) { P.co++; if (x.etat === 'partie') P.partie++; } });
+  SAL.forEach(x => { if (recent(x.maj) && (x.joueurs || 1) < (x.max || 5)) P.attente++; });
+  majCompteur();
+}
 onSnapshot(collection(db, 'presence'), snap => {
-  P.co = 0; P.partie = 0;
-  snap.forEach(d => { const x = d.data(); if (recent(x.maj)) { P.co++; if (x.etat === 'partie') P.partie++; } });
-  if (!P.v1) { P.v1 = 1; P.pret++; } majCompteur();
+  PRES = snap.docs.map(d => d.data());
+  if (!P.v1) { P.v1 = 1; P.pret++; } recompter();
 }, e => console.warn('[Taverne] présence', e));
 onSnapshot(query(collection(db, 'salons'), where('public', '==', true)), snap => {
-  P.attente = 0;
-  snap.forEach(d => { const x = d.data(); if (recent(x.maj) && (x.joueurs || 1) < (x.max || 5)) P.attente++; });
-  if (!P.v2) { P.v2 = 1; P.pret++; } majCompteur();
+  SAL = snap.docs.map(d => d.data());
+  if (!P.v2) { P.v2 = 1; P.pret++; } recompter();
 }, e => console.warn('[Taverne] salons', e));
 onSnapshot(query(collection(db, 'tchat'), orderBy('t', 'desc'), limit(40)), snap => { MSG = snap.docs.map(d => d.data()).reverse(); majFil(); },
   e => console.warn('[Taverne] tchat', e));
-setInterval(majCompteur, 60000);
+setInterval(recompter, 30000);
 onSnapshot(doc(db, 'taverne', 'commun'), d => {
   T.commun = {}; if (d.exists()) { try { T.commun = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.c = ms(d.data().maj); }
   if (!c1) { c1 = true; recus++; } pret();
