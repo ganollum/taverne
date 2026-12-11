@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.3 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.5 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -740,11 +740,21 @@
     .fiche-page h2 { font-size: 26px; }
   }
   @media (prefers-reduced-motion: reduce) { .enseigne, .lanterne i { animation: none; } }
+
+  /* (site 1.5) bouton principal : jouer sur le site ; soutien ; tchat de la Taverne à droite */
+  .live.jouer-site { background: linear-gradient(180deg, #ffd86a, #e0a43a 55%, #a8661a); color: #2a1404; box-shadow: 0 3px 0 #6a3a0c; }
+  .btn-jouer.soutien { text-decoration: none; }
+  .tv-compteur { flex: none; padding: 10px 14px; border-bottom: 1px solid #2f2f35; font-size: 13px; color: #efeff1; line-height: 1.6; }
+  .tv-compteur b { color: #ffd23f; }
+  .tv-fil { flex: 1; overflow-y: auto; padding: 8px 12px; font-size: 14px; line-height: 1.4; color: #efeff1; }
+  .tv-fil .tv-m { margin: 4px 0; word-wrap: break-word; } .tv-fil .tv-h { color: #8a8a92; font-size: 11px; margin-right: 4px; } .tv-fil b { color: #ffcf6a; }
+  .tv-ecrire { flex: none; display: block; margin: 8px; padding: 10px; border-radius: 8px; text-align: center; font-weight: 700; text-decoration: none;
+               color: #2a1404; background: linear-gradient(180deg, #ffd86a, #e0a43a); }
 </style>
 </head>
 <body>
-<aside class="tchat" id="tchat" aria-label="Tchat du stream">
-  <div class="tchat-tete"><button id="fermerTchat" title="Réduire le tchat" aria-label="Réduire le tchat">⇥</button>TCHAT DU STREAM<a id="lienChaine" target="_blank" rel="noopener">Twitch ↗</a></div>
+<aside class="tchat" id="tchat" aria-label="Tchat de la Taverne">
+  <div class="tchat-tete"><button id="fermerTchat" title="Réduire le tchat" aria-label="Réduire le tchat">⇥</button>TCHAT DE LA TAVERNE<a id="lienChaine" href="jouer.html">Jouer ↗</a></div>
 </aside>
 <button class="ouvrir-tchat" id="ouvrirTchat" title="Afficher le tchat" aria-label="Afficher le tchat"><span class="fleche">⇤ </span>💬<span class="mot"> Tchat</span></button>
 <div class="page">
@@ -754,10 +764,10 @@
       <h1>Taverne des Héros</h1>
       <div class="devise">Bataille<i aria-hidden="true">◆</i>Arène<i aria-hidden="true">◆</i>Donjon</div>
     </div></div>
-    <div class="sous">Les héros du tchat de <b id="chaine">ganollum</b></div>
+    <div class="sous">Le jeu de <b id="chaine">ganollum</b> : joue à plusieurs, directement dans ton navigateur</div>
     <div class="actions-tete">
-      <a class="live" id="lienLive" href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">Rejoindre la taverne en live</a>
-      <button class="btn-jouer btn-direct" id="btnDirect" type="button" aria-expanded="false" aria-controls="direct">📺 Regarder ici</button>
+      <a class="live jouer-site" id="lienLive" href="jouer.html">⚔ Jouer à la Taverne</a><a class="btn-jouer soutien" href="https://www.twitch.tv/subs/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>
+      <button class="btn-jouer btn-direct" id="btnDirect" type="button" style="display:none" aria-expanded="false" aria-controls="direct">📺 Regarder ici</button>
       <span class="compte" id="compte"></span>
     </div>
   </header>
@@ -772,12 +782,12 @@
         <span class="video-lecture" aria-hidden="true"></span><span class="video-duree" aria-hidden="true">1:09</span>
       </button>
     </div>
-    <p class="video-pied">Ça te tente ? <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener" id="lienLiveVideo">Viens jouer en live</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/1NYCP7Wf8AY" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
+    <p class="video-pied">Ça te tente ? <a href="jouer.html" id="lienLiveVideo">Viens jouer</a> ou regarde <a href="#" id="versJouer">comment jouer</a>. <a class="video-yt" href="https://youtu.be/1NYCP7Wf8AY" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></p>
   </section>
   <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
   <section class="jouer" id="jouer">
     <h2>🎮 Comment jouer</h2>
-    <p class="jouer-intro">Tout se passe dans le <b>tchat Twitch</b>, pendant le live : rien à installer. Au menu de la Taverne, tape le nom du jeu : tu votes pour lui et tu y es inscrit.</p>
+    <p class="jouer-intro">Tout se passe <b>sur le site</b> : <a href="jouer.html">ouvre le jeu</a>, connecte-toi, puis crée ou rejoins une partie. On joue à la souris : clique sur sa classe, ses sorts, et sur un monstre pour le viser. Pendant les lives de ganollum, les commandes du tchat Twitch marchent aussi :</p>
     <div class="jouer-jeux">
       <div class="jouer-jeu"><h3>⚔ Bataille</h3><p>Tape <code>!bataille</code>. Ton héros se bat tout seul : le dernier debout gagne. Rien d'autre à faire !</p></div>
       <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p><code>!arene</code> pour t'inscrire, puis <code>!classe 2</code> (numéro de la classe), <code>!spé 1</code> à <code>3</code> et <code>!ok</code>. En combat : <code>!1</code> à <code>!12</code> pour lancer un sort, avec une cible si besoin (<code>!1 5</code>).</p></div>
@@ -820,6 +830,7 @@
 
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
+    <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://www.twitch.tv/subs/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris">⚙ Gérer mon héros</a><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a> (ou tape <b>!bug</b> dans le tchat).
   </footer>
 </div>
@@ -2023,7 +2034,7 @@ function afficherMesHeros(C) {
   if (!s) return (C.innerHTML = '<div class="mes-heros-vide"><h2>🎒 Mes héros</h2><p>Connecte-toi avec ton compte Twitch pour retrouver tes héros : leurs niveaux, ton équipement, le marchand et le maître d\'armes.</p>' +
     '<button class="twitch" data-twitch="in">🟣 Se connecter avec Twitch</button><p class="gris">Rien n\'est publié sur ta chaîne : la connexion sert seulement à acheter pour ton héros. Pour regarder un autre joueur, cherche son pseudo dans Classements.</p></div>');
   const h = D.heros.find(x => x.login === s.login);
-  if (!h) return (C.innerHTML = '<div class="mes-heros-vide"><h2>🎒 Mes héros</h2><p>Pas encore de héros pour <b>' + echap(s.login) + '</b>. Joue une partie en live (<code>!bataille</code>, <code>!arene</code> ou <code>!donjon</code> dans le tchat) et ton héros apparaîtra ici.</p>' +
+  if (!h) return (C.innerHTML = '<div class="mes-heros-vide"><h2>🎒 Mes héros</h2><p>Pas encore de héros pour <b>' + echap(s.login) + '</b>. Joue une partie sur le site (<code>!bataille</code>, <code>!arene</code> ou <code>!donjon</code> dans le tchat) et ton héros apparaîtra ici.</p>' +
     '<p class="deco-bas"><button data-twitch="out">Se déconnecter de Twitch</button></p></div>');
   ficheOuverte = h.login;
   C.innerHTML = '<div class="fiche fiche-page">' + htmlFiche(h, true) + '</div>';
@@ -2053,7 +2064,7 @@ function aucunHeros() {
   const ex = ((D && D.heros) || []).filter(h => sansAccent(h.nom).includes(f) || sansAccent(h.login || '').includes(f)).slice(0, 5);
   return ex.length
     ? 'Pas dans ce classement. Voir la fiche de ' + ex.map(h => '<button type="button" class="lien-heros" data-login="' + echap(h.login) + '">' + echap(h.nom) + '</button>').join(' ')
-    : 'Aucun héros «\u00a0' + echap(q) + '\u00a0». On apparaît ici après sa première partie en live.';
+    : 'Aucun héros «\u00a0' + echap(q) + '\u00a0». On apparaît ici après sa première partie.';
 }
 function infos(h) {
   const niveaux = Object.entries(h.classes || {}).map(([c, xp]) => [c, niveau(xp), xp]).sort((a, b) => b[2] - a[2]);
@@ -2469,7 +2480,7 @@ function boutique(h, classe, eq) {
   else if (!S_) pied = connexion ? '<div class="gris petit">Pour acheter : <button class="twitch" data-twitch="in">Se connecter avec Twitch</button></div>'
                                  : '<div class="gris petit">Pour acheter, tape la commande dans le tchat du live (bouton 📋 pour la copier).</div>';
   else if (!moi) pied = '<div class="gris petit">Tu es connecté en tant que <b>' + echap(S_.login) + '</b> : seul ' + echap(h.nom) + ' peut acheter pour ce héros. <a href="#" data-mafiche="1">Voir ma fiche</a></div>';
-  else pied = '<div class="gris petit">L\'achat est envoyé dans le tchat à ton nom ; le jeu le traite pendant le live et ta fiche se met à jour peu après.</div>';
+  else pied = '<div class="gris petit">L\'achat s\'ouvre dans le jeu du site : confirme-le là-bas, ta fiche se met à jour ici toute seule.</div>';
   return '<div class="boutique"><div class="titre-boutique">🛒 Marchand · ' + E[1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + argentHtml(bourse) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
     + offres + '<div class="gris petit">Le Légendaire ne s\'achète pas : il ne tombe qu\'à la Forge des Braises (Ignar). Les monstres du Donjon donnent du cuivre, de l\'argent et un peu d\'or.</div>' + pied + '</div>';
 }
@@ -2495,7 +2506,7 @@ function boutiqueArene(h, classe, eqA, role) {
   else if (!S_) pied = connexion ? '<div class="gris petit">Pour acheter : <button class="twitch" data-twitch="in">Se connecter avec Twitch</button></div>'
                                  : '<div class="gris petit">Pour acheter, tape la commande dans le tchat du live (bouton 📋 pour la copier).</div>';
   else if (!moi) pied = '<div class="gris petit">Tu es connecté en tant que <b>' + echap(S_.login) + '</b> : seul ' + echap(h.nom) + ' peut acheter pour ce héros. <a href="#" data-mafiche="1">Voir ma fiche</a></div>';
-  else pied = '<div class="gris petit">L\'achat est envoyé dans le tchat à ton nom ; le jeu le traite pendant le live et ta fiche se met à jour peu après.</div>';
+  else pied = '<div class="gris petit">L\'achat s\'ouvre dans le jeu du site : confirme-le là-bas, ta fiche se met à jour ici toute seule.</div>';
   return '<div class="boutique arene"><div class="titre-boutique">🏅 Marchand de l\'Arène · ' + E[1] + ' ' + (ICONES_ROLES[role] || '') + ' ' + (NOMS_ROLES[role] || '') + ' <span class="gris">(' + (moi ? 'tu as ' : echap(h.nom) + ' a ') + honneurHtml(honneur) + ')</span><button class="fermer-boutique" data-fermerboutique="1" title="Fermer">×</button></div>'
     + offres + '<div class="gris petit">Points d\'honneur : +' + HONNEUR.COMBAT + ' par combat d\'Arène, +' + HONNEUR.VICTOIRE + ' de plus en cas de victoire (abonnés +25 %, non-followers -25 %, comme l\'XP). Le set d\'arène est le seul équipement porté en Arène (l\'équipement du Donjon ne sert qu\'au Donjon) et donne la Résilience : moins de dégâts reçus des autres joueurs. Ses bonus de set sont propres à l\'Arène : PV et puissance de soin pour les soigneurs, Blessure pour les DPS (moins de soins reçus par la cible), Riposte pour les tanks (une part des dégâts renvoyée à l\'attaquant).</div>' + pied + '</div>';
 }
@@ -2577,30 +2588,15 @@ function afficherCompte() {
   el.innerHTML = s ? '<button class="pseudo-tete" data-mafiche="1" title="Mes héros">🟣 ' + echap(s.login) + '</button>'
                    : '<button class="twitch" data-twitch="in" title="Pour acheter chez le marchand et le maître d\'armes">🟣 Se connecter avec Twitch</button>';
 }
-async function envoyerAchat(q, msgDirect) {   // msgDirect : une commande du maître d'armes (bêta 1.7)
+async function envoyerAchat(q, msgDirect) {   // (site 1.4) l'achat se fait dans le jeu du site (jouer.html), plus par le tchat Twitch
   const s = sessionTwitch(), h = D.heros.find(x => x.login === ficheOuverte);
   if (!s || !h || s.login !== h.login || (!empChoisi && !msgDirect)) return;
   const msg = msgDirect || (vueEquip === 'arene' ? commandeAchatArene(classeEquip, empChoisi, q) : commandeAchat(classeEquip, empChoisi, q));
-  const H = { 'Client-Id': D.twitchClientId, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
-  etatAchat = { type: 'attente', txt: '⏳ Envoi au marchand…' }; ouvrirFiche(ficheOuverte, true);
-  try {
-    let bid = sessionStorage.getItem('idChaine');
-    if (!bid) {
-      const u = await fetch('https://api.twitch.tv/helix/users?login=' + encodeURIComponent(D.chaine), { headers: H });
-      if (u.status === 401) throw new Error('session');
-      bid = ((await u.json()).data || [])[0]?.id; if (bid) sessionStorage.setItem('idChaine', bid);
-    }
-    const r = await fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST', headers: H, body: JSON.stringify({ broadcaster_id: bid, sender_id: s.id, message: msg }) });
-    if (r.status === 401) throw new Error('session');
-    const d = await r.json(), res = (d.data || [])[0];
-    if (!r.ok || !res || !res.is_sent) throw new Error((res && res.drop_reason && res.drop_reason.message) || d.message || ('erreur ' + r.status));
-    try { localStorage.setItem('taverneAchat', JSON.stringify({ login: s.login, t: Date.now(), maj: D.maj })); } catch (e) {}   // boutique verrouillée le temps que le site se mette à jour
-    etatAchat = { type: 'ok', txt: '✅ Commande envoyée dans le tchat : <code>' + echap(msg) + '</code><br>Le jeu la traite pendant le live (OBS lancé) et te répond dans le tchat ; ta fiche se met à jour dans quelques instants.' };
-    setTimeout(() => { charger().then(() => { if (ficheOuverte) ouvrirFiche(ficheOuverte, true); }); }, 25000);
-  } catch (e) {
-    if (e.message === 'session') { localStorage.removeItem('taverneTwitch'); afficherCompte(); etatAchat = { type: 'erreur', txt: '⚠ Ta connexion Twitch a expiré : reconnecte-toi.' }; }
-    else etatAchat = { type: 'erreur', txt: '⚠ Twitch a refusé le message (' + echap(e.message) + '). Tu peux copier la commande et la coller dans le tchat : <code>' + echap(msg) + '</code>' };
-  }
+  const lien = 'jouer.html#achat=' + encodeURIComponent(msg);
+  try { localStorage.setItem('taverneAchat', JSON.stringify({ login: s.login, t: Date.now(), maj: D.maj })); } catch (e) {}   // boutique verrouillée le temps que le héros se mette à jour
+  const w = window.open(lien, '_blank');
+  etatAchat = w ? { type: 'ok', txt: '🛒 Le jeu s\'ouvre dans un nouvel onglet : connecte-toi et clique sur <b>Confirmer l\'achat</b> (<code>' + echap(msg) + '</code>). Ta fiche se met à jour ici toute seule ensuite.' }
+                : { type: 'erreur', txt: '⚠ Ton navigateur a bloqué le nouvel onglet. <a href="' + lien + '" target="_blank">Ouvre le jeu ici</a> pour terminer l\'achat.' };
   ouvrirFiche(ficheOuverte, true);
 }
 // le total des bonus des pièces portées (sans les sets) : une ligne par bonus
@@ -2781,7 +2777,6 @@ async function charger() {
     if (!premier) annoncerMaj();
     if (D.chaine) {
       document.getElementById('chaine').textContent = D.chaine;
-      document.getElementById('lienLive').href = 'https://www.twitch.tv/' + encodeURIComponent(D.chaine);
     }
     majRelative();
     afficher();
@@ -2791,23 +2786,19 @@ async function charger() {
     if (window.__retourTwitch) { window.__retourTwitch = false; const s = sessionTwitch(); if (s && D.heros.some(x => x.login === s.login)) ouvrirFiche(s.login); }
   } catch (e) {
     document.getElementById('maj').textContent = 'Le classement arrive bientôt : il se remplit pendant les lives !';
-    document.getElementById('contenu').innerHTML = '<div class="vide">Pas encore de héros… viens jouer en live pour être le premier !</div>';
+    document.getElementById('contenu').innerHTML = '<div class="vide">Pas encore de héros… viens jouer pour être le premier !</div>';
     afficherExploits();
   }
 }
 // 💬 tchat Twitch sur le côté droit (replié ou non, mémorisé)
 (function () {
   const chaine = 'ganollum'.toLowerCase(), boite = document.getElementById('tchat');
-  document.getElementById('lienChaine').href = 'https://www.twitch.tv/' + chaine;
   let pose = false;
-  function poser() {
+  function poser() {   // (site 1.5) le tchat de la Taverne et le compteur de joueurs (remplis par Firebase)
     if (pose) return; pose = true;
-    const hote = location.hostname;
-    if (!hote) { boite.insertAdjacentHTML('beforeend', '<div class="tchat-info">Le tchat s\'affiche une fois la page en ligne.</div>'); return; }
-    const f = document.createElement('iframe');
-    f.title = 'Tchat Twitch de ' + chaine;
-    f.src = 'https://www.twitch.tv/embed/' + chaine + '/chat?darkpopout&parent=' + encodeURIComponent(hote);
-    boite.appendChild(f);
+    boite.insertAdjacentHTML('beforeend', '<div class="tv-compteur" id="tvCompteur">…</div><div class="tv-fil" id="tvFil"><div class="tchat-info">Chargement du tchat…</div></div>'
+      + '<a class="tv-ecrire" href="jouer.html">✍ Écrire dans le tchat : ouvre le jeu</a>');
+    if (window.majTchatTaverne) window.majTchatTaverne();
   }
   function montrer(oui) {
     document.body.classList.toggle('avec-tchat', oui);
@@ -2841,7 +2832,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     choix = -1;
     boite.innerHTML = L.length
       ? L.map(h => '<button type="button" role="option" data-login="' + echap(h.login) + '"><span>' + echap(h.nom) + '</span><small>' + echap(resume(h)) + '</small></button>').join('')
-      : '<div class="rien">Aucun héros « ' + echap(q) + ' » : on apparaît ici après sa première partie en live.</div>';
+      : '<div class="rien">Aucun héros « ' + echap(q) + ' » : on apparaît ici après sa première partie.</div>';
     boite.hidden = false;
   }
   champ.addEventListener('input', montrer);
@@ -3300,7 +3291,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 <script type="module">
 // (site 1.3) Les héros sont lus dans Firebase, en direct, à la place de classement.json.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getFirestore, collection, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, collection, doc, onSnapshot, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const db = getFirestore(initializeApp({
   apiKey: "AIzaSyDG6PYy0AdF2IShVVyfc3E8fiTHRb71S2M",
   authDomain: "taverne-des-heros-e014c.firebaseapp.com",
@@ -3379,6 +3370,37 @@ onSnapshot(collection(db, 'heros'), snap => {
   snap.forEach(d => { try { T.heros[d.id] = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.h = Math.max(maj.h, ms(d.data().maj)); });
   if (!h1) { h1 = true; recus++; } pret();
 }, erreur);
+// 💬🟢 (site 1.5) le tchat de la Taverne et le compteur de joueurs, dans le panneau de droite
+const P = { co: 0, partie: 0, attente: 0, pret: 0 };
+let MSG = null;
+const recent = m => Date.now() - ms(m) < 3 * 60000;
+const echapT = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function majCompteur() {
+  const z = document.getElementById('tvCompteur'); if (!z || P.pret < 2) return;
+  z.innerHTML = '🟢 <b>' + P.co + '</b> connecté' + (P.co > 1 ? 's' : '') + ' · ⚔ <b>' + P.partie + '</b> en partie<br>🚪 <b>' + P.attente + '</b> partie' + (P.attente > 1 ? 's' : '') + ' qui attend' + (P.attente > 1 ? 'ent' : '') + ' des joueurs';
+}
+function majFil() {
+  const z = document.getElementById('tvFil'); if (!z || !MSG) return;
+  const enBas = z.scrollHeight - z.scrollTop - z.clientHeight < 30;
+  z.innerHTML = MSG.length ? MSG.map(m => { const d = new Date(ms(m.t) || Date.now());
+    return '<div class="tv-m"><span class="tv-h">' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</span><b>' + echapT(m.nom) + '</b> : ' + echapT(m.texte) + '</div>'; }).join('')
+    : '<div class="tchat-info">Personne n\'a encore écrit. Viens dire bonjour !</div>';
+  if (enBas || !z.dataset.vu) { z.scrollTop = z.scrollHeight; z.dataset.vu = '1'; }
+}
+window.majTchatTaverne = () => { majCompteur(); majFil(); };
+onSnapshot(collection(db, 'presence'), snap => {
+  P.co = 0; P.partie = 0;
+  snap.forEach(d => { const x = d.data(); if (recent(x.maj)) { P.co++; if (x.etat === 'partie') P.partie++; } });
+  if (!P.v1) { P.v1 = 1; P.pret++; } majCompteur();
+}, e => console.warn('[Taverne] présence', e));
+onSnapshot(query(collection(db, 'salons'), where('public', '==', true)), snap => {
+  P.attente = 0;
+  snap.forEach(d => { const x = d.data(); if (recent(x.maj) && (x.joueurs || 1) < (x.max || 5)) P.attente++; });
+  if (!P.v2) { P.v2 = 1; P.pret++; } majCompteur();
+}, e => console.warn('[Taverne] salons', e));
+onSnapshot(query(collection(db, 'tchat'), orderBy('t', 'desc'), limit(40)), snap => { MSG = snap.docs.map(d => d.data()).reverse(); majFil(); },
+  e => console.warn('[Taverne] tchat', e));
+setInterval(majCompteur, 60000);
 onSnapshot(doc(db, 'taverne', 'commun'), d => {
   T.commun = {}; if (d.exists()) { try { T.commun = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.c = ms(d.data().maj); }
   if (!c1) { c1 = true; recus++; } pret();
