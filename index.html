@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.7.5 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 1.8 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -787,14 +787,14 @@
   <!-- 🎮 COMMENT JOUER (ergonomie du site, v10.49) : les commandes des 3 jeux, ouvert par le bouton du haut -->
   <section class="jouer" id="jouer">
     <h2>🎮 Comment jouer</h2>
-    <p class="jouer-intro">Tout se passe <b>sur le site</b> : <a href="jouer.html" target="_blank" rel="noopener">ouvre le jeu</a>, connecte-toi, puis crée ou rejoins une partie. On joue à la souris : clique sur sa classe, ses sorts, et sur un monstre pour le viser. Pendant les lives de ganollum, les commandes du tchat Twitch marchent aussi :</p>
+    <p class="jouer-intro">Tout se joue <b>à la souris</b>, sur le site, 24 h/24 : rien à installer. <a href="jouer.html" target="_blank" rel="noopener">Ouvre le jeu</a>, connecte-toi, crée ou rejoins une partie, puis clique sur l'enseigne du jeu : tu votes pour lui et tu y es inscrit.</p>
     <div class="jouer-jeux">
-      <div class="jouer-jeu"><h3>⚔ Bataille</h3><p>Tape <code>!bataille</code>. Ton héros se bat tout seul : le dernier debout gagne. Rien d'autre à faire !</p></div>
-      <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p><code>!arene</code> pour t'inscrire, puis <code>!classe 2</code> (numéro de la classe), <code>!spé 1</code> à <code>3</code> et <code>!ok</code>. En combat : <code>!1</code> à <code>!12</code> pour lancer un sort, avec une cible si besoin (<code>!1 5</code>).</p></div>
-      <div class="jouer-jeu"><h3>💀 Donjon <small>en groupe contre le boss</small></h3><p><code>!donjon</code> pour rejoindre (5 places), puis <code>!classe</code>, <code>!spé</code> et <code>!ok</code> comme en Arène. Il faut un tank et un soigneur. En combat : <code>!1</code> à <code>!12</code>.</p></div>
+      <div class="jouer-jeu"><h3>⚔ Bataille</h3><p>Ton héros se bat tout seul : le dernier debout gagne. Rien d'autre à faire !</p></div>
+      <div class="jouer-jeu"><h3>🏟 Arène <small>en équipes</small></h3><p>Clique sur la carte de ta classe, sur ta spé, puis sur <b>PRÊT</b>. En combat, un clic sur un sort de ta barre (ou les touches <code>1</code> à <code>9</code>). Clique sur un adversaire pour le viser.</p></div>
+      <div class="jouer-jeu"><h3>💀 Donjon <small>en groupe contre le boss</small></h3><p>Classe, spé et <b>PRÊT</b>, comme en Arène. Il faut un tank et un soigneur. L'équipe choisit ensuite l'instance en cliquant sur sa carte. En combat : un clic sur un sort, sur un monstre pour le viser, sur une case pour changer de place.</p></div>
     </div>
     <p class="jouer-plus">🏅 L'honneur gagné en Arène se dépense ici, dans <b>Mes héros</b> (onglet Arène) : le set d'arène chez le marchand, des entraînements chez le <b>maître d'armes</b>.</p>
-    <p class="jouer-plus">À tout moment : <code>!classement</code> affiche ta fiche à l'écran et te donne ton rang du mois, <code>!bug</code> le lien pour signaler un bug.</p>
+    <p class="jouer-plus">📺 Pendant les lives de ganollum sur Twitch, les commandes du tchat marchent aussi (<code>!arene</code>, <code>!classe 2</code>, <code>!ok</code>, <code>!1</code> à <code>!12</code>…).</p>
     <h3 class="jouer-sous">Bon à savoir</h3>
     <p class="jouer-plus">Niveaux 1 à 100 par classe. Au Donjon, les sets Inhabituel à Légendaire tombent sur les monstres (l'<b>Armurerie</b> les montre tous). En Arène, le set d'arène s'achète en points d'honneur. Le 1er de chaque mois, une nouvelle saison commence : les cotes Bataille et Arène, l'honneur et le set d'arène repartent à zéro. Tes niveaux, ton équipement du Donjon et ton or sont gardés.</p>
     <p class="jouer-bug"><a class="btn-jouer btn-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signaler un bug</a><span class="gris">Un bug, un sort bizarre ? Seul le streamer lit les signalements.</span></p>
