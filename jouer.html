@@ -14372,6 +14372,12 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     <div id="tm-lobby">
       <p class="tm-bonjour">Bienvenue, <b id="tm-nom"></b> !</p>
       <p id="tm-tw" class="tm-tw"></p>
+      <div id="tm-achat" class="tm-bloc" style="display:none">
+        <div class="tm-titre2" style="margin-top:0">🛒 Achat en attente</div>
+        <p id="tm-achat-txt" style="margin:0 0 10px;font-size:14px"></p>
+        <button class="tm-bouton" id="tm-achat-ok">Confirmer l'achat</button>
+        <a id="tm-achat-non" style="display:inline-block;margin-left:10px;font-size:13px;color:#6b4a2e;text-decoration:underline;cursor:pointer">Annuler</a>
+      </div>
       <div id="tm-jouer">
       <div>
         <button class="tm-bouton" id="tm-creer">Créer une partie</button>
@@ -14396,7 +14402,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     </div>
     <div id="tm-sceau">T</div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.72 · Site : 1.3</div>
+  <div id="tm-version">Jeu : bêta 1.72 · Site : 1.4</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14424,6 +14430,13 @@ const VERSION = '1.72';
 const TWITCH_ID = 'mf0luoe32j9nb26h86hrwc74p60p5w';
 const ADMIN_UID = 'eu594EoRVdXvgB9E6FH3EY8oK8N2';   // compte de Julien : seul « ganollum » possible, pouvoirs du streamer partout
 // Retour de Twitch après « Lier mon compte Twitch » : le jeton arrive dans l'adresse ; on l'enlève tout de suite.
+// 🛒 (site 1.4) achat envoyé par la page de classement : jouer.html#achat=!acheter… (gardé le temps de la connexion)
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1)), a = h.get('achat');
+  if (!a) return;
+  if (/^!(acheter|entrainer|entraîner|oublier) [\p{L}\p{N} _-]{1,80}$/u.test(a)) sessionStorage.setItem('taverneAchatEnAttente', a);
+  history.replaceState(null, '', location.pathname + location.search);
+})();
 let jetonTwitch = null;
 (() => {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -14450,7 +14463,7 @@ const msgL = t => { $('tm-lmsg').textContent = t; };
 const ORDRE = () => (window.CONFIG && CONFIG.ORDRE) || ['bataille', 'arene', 'donjon'];
 const ENSEIGNES = i => ({ x: 100 + i * 590, y: 340, w: 540, h: 570 });   // mêmes positions que dans dessinerMenu
 let infoMinuterie = null;
-function info(t) { const d = $('tm-info'); d.textContent = t; d.style.display = 'block'; clearTimeout(infoMinuterie); infoMinuterie = setTimeout(() => { d.style.display = 'none'; }, 5000); }
+function info(t, ms) { const d = $('tm-info'); d.textContent = t; d.style.display = 'block'; clearTimeout(infoMinuterie); infoMinuterie = setTimeout(() => { d.style.display = 'none'; }, ms || 5000); }
 
 // ===================================================================================
 // Le jeu (seul ou hôte d'un salon) : il ne tourne qu'une fois, après le chargement de la sauvegarde.
@@ -14903,6 +14916,34 @@ async function chargerTaverne() {
   noterEnvoye();
   return Object.keys(T.heros).length;
 }
+// 👂 (site 1.4) le jeu reste à l'écoute : un héros (ou le document commun) changé ailleurs — achat sur le site,
+// changement de saison, autre partie — remplace la copie locale, pour ne pas l'écraser au prochain envoi.
+let ecoute = null;
+function ecouterTaverne() {
+  if (ecoute) return;
+  let premierH = true;
+  const a1 = onSnapshot(collection(db, 'heros'), snap => {
+    if (premierH) { premierH = false; return; }   // déjà chargé par chargerTaverne
+    let change = false;
+    snap.docChanges().forEach(c => {
+      if (c.type === 'removed') return;
+      const d = c.doc.data(), l = c.doc.id;
+      if (!d || d.json === envoyeH[l] || d.par === uid) return;   // rien de neuf, ou c'est notre propre envoi
+      let x; try { x = JSON.parse(d.json || '{}'); } catch (e) { return; }
+      envoyeH[l] = d.json; poserHeros(l, x); change = true;
+    });
+    if (change) rafraichirJeux();
+  }, e => console.warn('[Taverne] écoute des héros', e));
+  const a2 = onSnapshot(doc(db, 'taverne', 'commun'), d => {
+    if (!d.exists()) return;
+    const j = d.data().json;
+    if (!j || j === envoyeC) return;
+    let C; try { C = JSON.parse(j); } catch (e) { return; }
+    const T = decouper(lireLocal); T.commun = C; recomposer(T, ecrireLocal);
+    envoyeC = j; rafraichirJeux();
+  }, e => console.warn('[Taverne] écoute du commun', e));
+  ecoute = [a1, a2];
+}
 // le pseudo Twitch est réservé à un seul compte Google : c'est lui seul qui enregistre ce héros
 async function reserverPseudo() {
   peutSauver = false;
@@ -14924,6 +14965,7 @@ async function chargerSauvegarde(u) {
   if (!snap.exists()) await setDoc(ref, { pseudo: (u.displayName || 'Héros').slice(0, 40), creeLe: serverTimestamp() });
   else if ('donnees' in snap.data()) updateDoc(ref, { donnees: deleteField() }).catch(() => {});   // ancienne progression de test du site : effacée
   await delai(chargerTaverne());
+  ecouterTaverne();
 }
 // 📥 (admin) une seule fois : la sauvegarde du stream (fichier .txt de la touche E ou de Discord) devient la Taverne en ligne
 async function importerStream(fichier) {
@@ -14945,6 +14987,44 @@ async function importerStream(fichier) {
 }
 
 // ===================================================================================
+// 🛒 (site 1.4) ACHATS DU SITE : faits par le jeu du joueur lui-même (règles, prix, or, honneur du jeu),
+// puis enregistrés sur son héros dans Firebase. Plus besoin que ganollum soit en live.
+// ===================================================================================
+const achatEnAttente = () => sessionStorage.getItem('taverneAchatEnAttente');
+function majAchat() {
+  const a = achatEnAttente(), z = $('tm-achat');
+  if (!a || !TWITCH) { z.style.display = 'none'; return; }
+  z.style.display = '';
+  $('tm-achat-txt').textContent = peutSauver ? 'Commande : ' + a + ' (pour ton héros ' + TM.nom + ')' : 'Le pseudo ' + TM.nom + ' est rattaché à un autre compte : l\'achat ne peut pas être enregistré.';
+  $('tm-achat-ok').disabled = !peutSauver;
+}
+const sansAccentS = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cadreJeu = id => { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow && x.contentWindow.__jeu === id); return f && f.contentWindow; };
+async function faireAchat(cmd) {
+  sessionStorage.removeItem('taverneAchatEnAttente');
+  quitterLobby();
+  await lancerJeu();
+  const mots = cmd.replace(/^!/, '').trim().split(/\s+/), verbe = sansAccentS(mots.shift());
+  let r = null;
+  for (let essai = 0; essai < 20 && !r; essai++) {   // le temps que les jeux soient prêts
+    try {
+      if (verbe === 'acheter') {
+        const arene = mots.some(w => ['arene', 'honneur', 'pvp', 'gladiateur'].includes(sansAccentS(w)));
+        r = arene ? cadreJeu('arene').acheterPieceArene(TM.login, TM.nom, mots) : cadreJeu('donjon').acheterPiece(TM.login, TM.nom, mots);
+      } else if (verbe === 'entrainer') r = cadreJeu('arene').entrainerArene(TM.login, TM.nom, mots);
+      else if (verbe === 'oublier') r = cadreJeu('arene').oublierArene(TM.login, TM.nom, mots);
+      else break;
+    } catch (e) { await new Promise(ok => setTimeout(ok, 500)); }
+  }
+  const txt = r && r.txt ? String(r.txt).replace(/^@\S+\s*/, '') : 'L\'achat n\'a pas pu être fait.';
+  if (r && r.ok) { rafraichirJeux(); await envoyer(); }
+  info(txt, 12000);
+  return r;
+}
+$('tm-achat-ok').onclick = () => { const a = achatEnAttente(); if (a && peutSauver) faireAchat(a); };
+$('tm-achat-non').onclick = () => { sessionStorage.removeItem('taverneAchatEnAttente'); majAchat(); };
+
+// ===================================================================================
 // Accueil : jouer seul, créer un salon, rejoindre un salon (code ou liste)
 // ===================================================================================
 let dansLobby = false, arretListe = null;
@@ -14959,6 +15039,7 @@ function afficherLobby(texte) {
   ['tm-creer', 'tm-rejoindre'].forEach(id => { $(id).disabled = false; });
   $('tm-admin').style.display = ADMIN() && TWITCH ? '' : 'none';
   msgL(texte || (TWITCH && !peutSauver ? 'Le pseudo ' + TM.nom + ' est déjà rattaché à un autre compte : ta progression ne sera pas enregistrée. Préviens ganollum.' : ''));
+  majAchat();
   if (!TWITCH) return;
   demarrerTchat();
   ecouterListe();
