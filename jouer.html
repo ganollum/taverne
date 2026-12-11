@@ -217,6 +217,14 @@
       }
       return res;
     };
+    // ⏱ F8 : une image du jeu qui met plus de 45 ms à se dessiner est notée, avec les dernières lignes du journal
+    //    de combat (pour savoir quel sort ou quel effet cause un à-coup).
+    window.__pics = [];
+    suivre('dessinerImage', function (o) { return function (t) {
+      var a = performance.now(), res = o.apply(this, arguments), d = performance.now() - a;
+      if (d > 45) { var E = lireS(), j = E && E.log ? E.log.slice(-2).map(function (l) { return l.txt; }) : [];
+        window.__pics.push({ ms: Math.round(d), t: Date.now(), journal: j }); if (window.__pics.length > 5) window.__pics.shift(); }
+      return res; }; });
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -10904,6 +10912,14 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       }
       return res;
     };
+    // ⏱ F8 : une image du jeu qui met plus de 45 ms à se dessiner est notée, avec les dernières lignes du journal
+    //    de combat (pour savoir quel sort ou quel effet cause un à-coup).
+    window.__pics = [];
+    suivre('dessinerImage', function (o) { return function (t) {
+      var a = performance.now(), res = o.apply(this, arguments), d = performance.now() - a;
+      if (d > 45) { var E = lireS(), j = E && E.log ? E.log.slice(-2).map(function (l) { return l.txt; }) : [];
+        window.__pics.push({ ms: Math.round(d), t: Date.now(), journal: j }); if (window.__pics.length > 5) window.__pics.shift(); }
+      return res; }; });
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -14345,7 +14361,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     </div>
     <div id="tm-sceau">T</div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.71 · Site : 1.0</div>
+  <div id="tm-version">Jeu : bêta 1.71 · Site : 1.0.1</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14515,13 +14531,15 @@ document.addEventListener('keydown', ev => {
   ev.preventDefault();
   if (compteur) { clearInterval(compteur.t); compteur.d.remove(); compteur = null; return; }
   const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:100000;padding:5px 10px;border-radius:6px;background:rgba(0,0,0,.8);color:#7f7;font:bold 15px monospace;pointer-events:none';
+  d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:100000;padding:5px 10px;border-radius:6px;background:rgba(0,0,0,.8);color:#7f7;font:bold 15px monospace;pointer-events:none;white-space:pre';
   document.documentElement.appendChild(d);
   let avant = null, t0 = performance.now();
   compteur = { d, t: setInterval(() => {
     const f = cadreVisible(), w = f && f.contentWindow, n = w ? (w.__imagesDessinees || 0) : 0, t = performance.now();
     if (avant !== null && w === avant.w) d.textContent = Math.round((n - avant.n) * 1000 / (t - t0)) + ' images/s (' + (window.JEU_ACTIF && window.JEU_ACTIF() || 'taverne') + ')';
     else d.textContent = '… images/s';
+    const pic = w && w.__pics && w.__pics[w.__pics.length - 1];   // le dernier à-coup : sa durée et ce qui venait de se passer
+    if (pic && Date.now() - pic.t < 20000) d.textContent += '\n⚠ pic ' + pic.ms + ' ms (il y a ' + Math.round((Date.now() - pic.t) / 1000) + ' s) après :\n  ' + pic.journal.join('\n  ');
     avant = { w, n }; t0 = t;
   }, 1000) };
 });
