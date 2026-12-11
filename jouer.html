@@ -64,12 +64,22 @@
     B.prototype = A.prototype; B.__copie = true; window[nom] = B;
   });
 
-  // 7) Pas d'avatar Twitch : le prénom d'un joueur du site n'est pas son compte Twitch.
+  // 7) Avatars Twitch : seulement pour les joueurs qui ont lié leur compte Twitch (haut.__avatars),
+  //    jamais d'après un simple prénom (on afficherait la photo d'un inconnu).
   var F = window.fetch && window.fetch.bind(window);
   if (F) window.fetch = function (u, o) {
-    if (String(u && u.url || u).indexOf('decapi.me') >= 0) return Promise.resolve(new Response(''));
+    var adr = String(u && u.url || u);
+    if (adr.indexOf('decapi.me') >= 0) {
+      var qui = ''; try { qui = decodeURIComponent(adr.split('/').pop().split('?')[0]).toLowerCase(); } catch (e) {}
+      var a = haut.__avatars && haut.__avatars[qui];
+      return Promise.resolve(new Response(a || ''));
+    }
     return F(u, o);
   };
+  // l'image d'un avatar est demandée « partageable », sinon l'hôte ne pourrait plus envoyer l'image du jeu
+  var dSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  if (dSrc && dSrc.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: dSrc.get,
+    set: function (v) { if (String(v).indexOf('https://static-cdn.jtvnw.net/') === 0 && !this.crossOrigin) this.crossOrigin = 'anonymous'; dSrc.set.call(this, v); } });
 
   // 6) + 5) Boucle d'images : la Bataille garde le rythme du stream ; à chaque nouvelle image,
   //    on repart d'une liste vide d'endroits cliquables.
@@ -106,8 +116,15 @@
       zones.push({ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), cmd: cmd, qui: qui || null });
     };
     // une image sans dessin (le jeu dessine à 30 images/s) garde les endroits de la précédente
-    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__zones = zones; zones = []; rangee = null; } };
-    var joueurs = function () { var E = lireS(); return E ? [].concat(E.joueurs || [], E.inscrits || []) : []; };
+    // les pseudos des joueurs : relus une fois par image (pas à chaque texte dessiné)
+    var parNom = {}, E = null;
+    var relire = function () {
+      E = lireS(); parNom = {};
+      var js = E ? [].concat(E.joueurs || [], E.inscrits || []) : [];
+      for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom) parNom[js[i].nom] = js[i];
+    };
+    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__zones = zones; zones = []; rangee = null; relire(); } };
+    var UTILES = { '⏳ !ok': 1, '!ok': 1, 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 1, 'ARRIÈRE': 1 };
     suivre('rrect', function (o) { return function (x, y, w, h) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('toucheUI', function (o) { return function (x, yc, txt) {
@@ -116,11 +133,11 @@
     suivre('texte', function (o) { return function (str, x, y) {
       var res = o.apply(this, arguments);
       if (typeof str !== 'string') return res;
-      var E = lireS();
+      // la plupart des textes (dégâts, journal, noms de sorts…) ne sont pas des boutons : on s'arrête tout de suite
+      var j = parNom[str];
+      if (!j && !rangee && !UTILES[str] && str.charCodeAt(0) !== 9876 && str.indexOf('!vote ') !== 0) return res;
       if (str.indexOf('⚔ MODE HÉROÏQUE') === 0) { if (rr && E && E.vote) zone(rr[0], rr[1], rr[2], rr[3], '!hero'); return res; }
       if (str.length > 60) return res;
-      var j = null, js = joueurs();
-      for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom === str) { j = js[i]; break; }
       if (j) { rangee = j; rangeeY = y; }                                     // la rangée d'un joueur dans le panneau
       else if (rangee && rr && rangee.classe) {                               // ses boutons de spé et son !ok
         var R = lireRegles(), specs = R && R.CLASSES[rangee.classe] ? R.CLASSES[rangee.classe].specs : [];
@@ -157,6 +174,7 @@
 })();
 </script>
 <title>Taverne des Héros</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <style>
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 1920px; height: 1080px; }
   iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; display: none; }
@@ -10666,12 +10684,22 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
     B.prototype = A.prototype; B.__copie = true; window[nom] = B;
   });
 
-  // 7) Pas d'avatar Twitch : le prénom d'un joueur du site n'est pas son compte Twitch.
+  // 7) Avatars Twitch : seulement pour les joueurs qui ont lié leur compte Twitch (haut.__avatars),
+  //    jamais d'après un simple prénom (on afficherait la photo d'un inconnu).
   var F = window.fetch && window.fetch.bind(window);
   if (F) window.fetch = function (u, o) {
-    if (String(u && u.url || u).indexOf('decapi.me') >= 0) return Promise.resolve(new Response(''));
+    var adr = String(u && u.url || u);
+    if (adr.indexOf('decapi.me') >= 0) {
+      var qui = ''; try { qui = decodeURIComponent(adr.split('/').pop().split('?')[0]).toLowerCase(); } catch (e) {}
+      var a = haut.__avatars && haut.__avatars[qui];
+      return Promise.resolve(new Response(a || ''));
+    }
     return F(u, o);
   };
+  // l'image d'un avatar est demandée « partageable », sinon l'hôte ne pourrait plus envoyer l'image du jeu
+  var dSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  if (dSrc && dSrc.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: dSrc.get,
+    set: function (v) { if (String(v).indexOf('https://static-cdn.jtvnw.net/') === 0 && !this.crossOrigin) this.crossOrigin = 'anonymous'; dSrc.set.call(this, v); } });
 
   // 6) + 5) Boucle d'images : la Bataille garde le rythme du stream ; à chaque nouvelle image,
   //    on repart d'une liste vide d'endroits cliquables.
@@ -10708,8 +10736,15 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       zones.push({ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), cmd: cmd, qui: qui || null });
     };
     // une image sans dessin (le jeu dessine à 30 images/s) garde les endroits de la précédente
-    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__zones = zones; zones = []; rangee = null; } };
-    var joueurs = function () { var E = lireS(); return E ? [].concat(E.joueurs || [], E.inscrits || []) : []; };
+    // les pseudos des joueurs : relus une fois par image (pas à chaque texte dessiné)
+    var parNom = {}, E = null;
+    var relire = function () {
+      E = lireS(); parNom = {};
+      var js = E ? [].concat(E.joueurs || [], E.inscrits || []) : [];
+      for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom) parNom[js[i].nom] = js[i];
+    };
+    window.__nouvelleImage = function (t) { if (t !== dernierT) { dernierT = t; if (zones.length) window.__zones = zones; zones = []; rangee = null; relire(); } };
+    var UTILES = { '⏳ !ok': 1, '!ok': 1, 'DOS (boss)': 1, 'DANS LE DOS': 1, 'AVANT': 1, 'ARRIÈRE': 1 };
     suivre('rrect', function (o) { return function (x, y, w, h) { rr = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('ligneUI', function (o) { return function (x, y, w, h) { ligne = [x, y, w, h]; return o.apply(this, arguments); }; });
     suivre('toucheUI', function (o) { return function (x, yc, txt) {
@@ -10718,11 +10753,11 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
     suivre('texte', function (o) { return function (str, x, y) {
       var res = o.apply(this, arguments);
       if (typeof str !== 'string') return res;
-      var E = lireS();
+      // la plupart des textes (dégâts, journal, noms de sorts…) ne sont pas des boutons : on s'arrête tout de suite
+      var j = parNom[str];
+      if (!j && !rangee && !UTILES[str] && str.charCodeAt(0) !== 9876 && str.indexOf('!vote ') !== 0) return res;
       if (str.indexOf('⚔ MODE HÉROÏQUE') === 0) { if (rr && E && E.vote) zone(rr[0], rr[1], rr[2], rr[3], '!hero'); return res; }
       if (str.length > 60) return res;
-      var j = null, js = joueurs();
-      for (var i = 0; i < js.length; i++) if (js[i] && js[i].nom === str) { j = js[i]; break; }
       if (j) { rangee = j; rangeeY = y; }                                     // la rangée d'un joueur dans le panneau
       else if (rangee && rr && rangee.classe) {                               // ses boutons de spé et son !ok
         var R = lireRegles(), specs = R && R.CLASSES[rangee.classe] ? R.CLASSES[rangee.classe].specs : [];
@@ -14107,18 +14142,25 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   #tm-lmsg { min-height: 18px; margin: 10px 0 0; font-size: 14px; color: #8e2b18; }
   #tm-deco { display: inline-block; margin-top: 12px; font-size: 12px; color: #6b4a2e; text-decoration: underline; cursor: pointer; }
   /* barre du haut pendant le jeu */
-  #tm-barre { position: fixed; top: 8px; right: 8px; z-index: 99998; display: none; gap: 6px; align-items: center; }
+  #tm-barre { position: fixed; top: 8px; right: 8px; z-index: 99998; display: none; flex-direction: column; align-items: flex-end; gap: 4px; }
+  #tm-deroulant { display: none; flex-direction: column; align-items: stretch; gap: 4px; min-width: 210px; padding: 6px; border-radius: 10px;
+    background: rgba(27,20,16,.92); border: 1px solid #8b6a3a; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+  #tm-deroulant.ouvert { display: flex; }
+  #tm-deroulant button { text-align: left; border-radius: 6px !important; }
   #tm-barre button { padding: 6px 12px; font-size: 13px; border: 1px solid #8b6a3a; border-radius: 999px;
     background: rgba(27,20,16,.85); color: #f4e4bf; font-family: Georgia, serif; cursor: pointer; }
   #tm-barre button:hover { background: rgba(110,31,18,.9); }
-  #tm-info { position: fixed; top: 46px; right: 8px; z-index: 99998; display: none; max-width: 320px; padding: 8px 12px; border-radius: 8px;
+  #tm-info { position: fixed; top: 46px; right: 240px; z-index: 99998; display: none; max-width: 320px; padding: 8px 12px; border-radius: 8px;
     background: rgba(27,20,16,.9); border: 1px solid #8b6a3a; color: #f4e4bf; font: 14px Georgia, serif; }
+  .tm-tw { margin: -6px 0 14px; font-size: 13px; }
+  .tm-tw a { color: #6b4a2e; text-decoration: underline; cursor: pointer; }
+  .tm-bouton.tm-violet { background: #6441a5; } .tm-bouton.tm-violet:hover { background: #7a55c0; }
   /* tchat de la Taverne (accueil + panneau dans le jeu) */
   .tm-fil { height: 150px; overflow-y: auto; padding: 6px 8px; margin-bottom: 6px; text-align: left; font-size: 13px; line-height: 1.35;
     border-radius: 6px; background: rgba(139,106,58,.15); word-wrap: break-word; }
   .tm-fil .tm-m { margin: 2px 0; } .tm-fil .tm-h { opacity: .55; font-size: 11px; } .tm-fil b { color: #6e1f12; }
   .tm-saisie { flex: 1; padding: 7px 9px; font: 14px Georgia, serif; border: 1px solid #8b6a3a; border-radius: 6px; background: #fbf1d8; color: #3d2a14; }
-  #tm-panneau { position: fixed; top: 46px; right: 8px; z-index: 99997; display: none; width: 340px; padding: 10px; border-radius: 10px;
+  #tm-panneau { position: fixed; top: 46px; right: 240px; z-index: 99997; display: none; width: 340px; padding: 10px; border-radius: 10px;
     background: rgba(244,228,191,.96); border: 1px solid #8b6a3a; box-shadow: 0 8px 20px rgba(0,0,0,.5); font-family: Georgia, serif; color: #3d2a14; }
   #tm-panneau .tm-fil { height: 46vh; }
   #tm-panneau .tm-titre2 { margin: 0 0 6px; }
@@ -14137,6 +14179,8 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
     <p id="tm-msg">Chargement…</p>
     <div id="tm-lobby">
       <p class="tm-bonjour">Bienvenue, <b id="tm-nom"></b> !</p>
+      <p id="tm-tw" class="tm-tw"></p>
+      <div id="tm-jouer">
       <div>
         <button class="tm-bouton" id="tm-creer">Créer une partie</button>
         <label class="tm-case"><input type="checkbox" id="tm-public" checked> ouverte à tous (sinon, seulement avec le code)</label>
@@ -14150,6 +14194,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-titre2">Tchat de la Taverne</div>
       <div class="tm-fil" id="tm-fil-a"></div>
       <div class="tm-ligne"><input class="tm-saisie" id="tm-saisie-a" maxlength="200" placeholder="Écris un message…" autocomplete="off"><button class="tm-bouton tm-petit" id="tm-envoi-a">Envoyer</button></div>
+      </div>
       <p id="tm-lmsg"></p>
       <a id="tm-deco">Se déconnecter</a>
     </div>
@@ -14158,11 +14203,15 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   <div id="tm-version">version 1.71</div>
 </div>
 <div id="tm-barre">
-  <button id="tm-salon" style="display:none" title="Cliquer pour copier le code du salon"></button>
-  <button id="tm-tchat">💬 Tchat</button>
-  <button id="tm-plein" title="Plein écran (F11 marche aussi)">⛶ Plein écran</button>
-  <button id="tm-quitter" style="display:none"></button>
-  <button id="tm-compte" title="Se déconnecter">Déconnexion</button>
+  <button id="tm-menu">☰ Menu</button>
+  <div id="tm-deroulant">
+    <button id="tm-salon" style="display:none" title="Cliquer pour copier le code de la partie"></button>
+    <button id="tm-tchat">💬 Tchat</button>
+    <button id="tm-plein" title="F11 marche aussi">⛶ Plein écran</button>
+    <button id="tm-retour">🏠 Retour à l'accueil</button>
+    <button id="tm-quitter" style="display:none"></button>
+    <button id="tm-compte">🚪 Déconnexion</button>
+  </div>
 </div>
 <div id="tm-info"></div>
 <div id="tm-panneau"><div class="tm-titre2">Tchat de la Taverne</div><div class="tm-fil" id="tm-fil-j"></div>
@@ -14174,6 +14223,17 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signO
 import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const VERSION = '1.71';
+const TWITCH_ID = 'mf0luoe32j9nb26h86hrwc74p60p5w';
+const ADMIN_UID = 'eu594EoRVdXvgB9E6FH3EY8oK8N2';   // compte de Julien : seul « ganollum » possible, pouvoirs du streamer partout
+// Retour de Twitch après « Lier mon compte Twitch » : le jeton arrive dans l'adresse ; on l'enlève tout de suite.
+let jetonTwitch = null;
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.get('access_token') && !h.get('error')) return;
+  const attendu = sessionStorage.getItem('taverneEtatTwitch'); sessionStorage.removeItem('taverneEtatTwitch');
+  if (h.get('access_token') && attendu && h.get('state') === attendu) jetonTwitch = h.get('access_token');
+  history.replaceState(null, '', location.pathname + location.search);
+})();
 const SYNCHRO = /^(?!battleProfilsAvantReset$)(battle.+|bossVictoires|bataille_victoires.*|taverneSaison.*|taverneExploits|taverne-calinette-file)$/;
 const B = window.__taverneBrut;
 const app = initializeApp({
@@ -14232,6 +14292,17 @@ function ajuster() {
   document.body.style.transformOrigin = '0 0';
   document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')';
 }
+$('tm-menu').onclick = ev => { ev.stopPropagation(); $('tm-deroulant').classList.toggle('ouvert'); };
+$('tm-deroulant').addEventListener('click', () => setTimeout(() => $('tm-deroulant').classList.remove('ouvert'), 0));
+document.addEventListener('click', ev => { if (!ev.target.closest || !ev.target.closest('#tm-barre')) $('tm-deroulant').classList.remove('ouvert'); });
+// retour à l'accueil (pour rejoindre ou créer une autre partie) : on sauvegarde, on ferme sa partie aux autres
+$('tm-retour').onclick = async () => {
+  if (I.actif) { envoyerHote({ t: 'bye' }); setTimeout(() => finInvite(''), 1500); return; }
+  if (!confirm('Retourner à l\'accueil ? Ta partie s\'arrête' + (H.invites.size ? ' et les joueurs connectés seront déconnectés' : '') + '. Ta progression est sauvegardée.')) return;
+  if (H.code) fermerSalon();
+  await envoyer();
+  location.reload();
+};
 $('tm-plein').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else document.documentElement.requestFullscreen().catch(() => {});
@@ -14302,12 +14373,72 @@ let uid = null, minuterie = null, derniere = '';
 const TM = window.TM = { login: 'heros', nom: 'Heros',
   dire(msg) { window.__tchat.dire(TM.login, TM.nom, msg, '#f0c674'); } };
 const propreNom = t => String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 16);
+let TWITCH = null;   // compte Twitch lié : { id, login, nom, avatar }
+window.__avatars = {};
 function identite(u) {
+  window.__avatars = {};
+  if (TWITCH && /^[a-z0-9_]{2,25}$/.test(TWITCH.login)) {   // pseudo et avatar Twitch (vérifiés par Twitch au moment du lien)
+    TM.login = TWITCH.login; TM.nom = propreNom(TWITCH.nom) || TWITCH.login;
+    if (TM.login === 'ganollum' && u.uid !== ADMIN_UID) { TM.login = 'faux_ganollum'; TM.nom = 'faux_ganollum'; }
+    if (/^https:\/\/static-cdn\.jtvnw\.net\//.test(TWITCH.avatar || '')) window.__avatars[TM.login] = TWITCH.avatar;
+    return;
+  }
   const nom = propreNom((u.displayName || '').split(' ')[0]) || 'Heros';
-  let base = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'heros';
-  if (base === 'ganollum' || base.startsWith('bot_')) base = 'j_' + base;
+  let base = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'heros';
+  if (base === 'ganollum') base = 'faux_ganollum'; else if (base.startsWith('bot_')) base = 'j_' + base;   // le compte du streamer ne se prend que par Twitch
   TM.login = base;
   TM.nom = nom;
+}
+// la progression suit le joueur quand son pseudo change (lien ou fin du lien avec Twitch)
+function deplacerProgression(de, vers) {
+  if (de.login === vers.login && de.nom === vers.nom) return;
+  for (const F of FICHES) {
+    const obj = lireJ(F.cle, true); if (!obj) continue;
+    const cible = F.sous ? obj[F.sous] : obj; if (!cible) continue;
+    const a = F.id(de), b = F.id(vers);
+    if (a === b || !(a in cible)) continue;
+    if (!(b in cible)) cible[b] = cible[a];
+    if (cible[b] && typeof cible[b] === 'object' && 'nom' in cible[b]) cible[b].nom = vers.nom;
+    delete cible[a];
+    B.set(F.cle, JSON.stringify(obj));
+  }
+}
+function lierTwitch() {
+  const etat = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem('taverneEtatTwitch', etat);
+  location.href = 'https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=' + TWITCH_ID +
+    '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname) + '&scope=&state=' + etat;
+}
+async function finirLienTwitch(u) {
+  const jeton = jetonTwitch; jetonTwitch = null;
+  try {
+    const r = await fetch('https://api.twitch.tv/helix/users', { headers: { 'Authorization': 'Bearer ' + jeton, 'Client-Id': TWITCH_ID } });
+    const t = r.ok ? ((await r.json()).data || [])[0] : null;
+    if (!t) throw new Error('réponse Twitch ' + r.status);
+    const avant = { login: TM.login, nom: TM.nom };
+    TWITCH = { id: t.id, login: String(t.login).toLowerCase(), nom: t.display_name || t.login, avatar: t.profile_image_url || '' };
+    identite(u);
+    deplacerProgression(avant, { login: TM.login, nom: TM.nom });
+    await setDoc(doc(db, 'joueurs', u.uid), { twitch: TWITCH }, { merge: true });
+    await envoyer();
+    return 'Compte Twitch lié : tu joues maintenant sous le pseudo ' + TM.nom + '.';
+  } catch (e) { console.warn('[Taverne] Twitch', e); return 'Le lien avec Twitch n\'a pas marché. Réessaie.'; }
+  finally {   // le jeton ne sert qu'une fois : on le rend à Twitch
+    fetch('https://id.twitch.tv/oauth2/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'client_id=' + TWITCH_ID + '&token=' + encodeURIComponent(jeton) }).catch(() => {});
+  }
+}
+function majTwitch() {
+  const z = $('tm-tw'); z.textContent = '';
+  if (TWITCH) {
+    z.append('Compte Twitch : ');
+    const b = document.createElement('b'); b.textContent = TWITCH.nom; z.append(b);
+  } else {   // obligatoire pour jouer : chacun joue sous son vrai pseudo Twitch, avec son avatar
+    const t = document.createElement('div'); t.textContent = 'Pour jouer, lie ton compte Twitch : tu joueras sous ton pseudo Twitch, avec ton avatar. (À faire une seule fois.)';
+    t.style.margin = '0 0 10px';
+    const b = document.createElement('button'); b.className = 'tm-bouton tm-violet';
+    b.textContent = 'Lier mon compte Twitch'; b.onclick = lierTwitch; z.append(t, b);
+  }
 }
 function instantane() {
   const d = {};
@@ -14342,6 +14473,7 @@ async function chargerSauvegarde(u) {
   const snap = await Promise.race([getDoc(ref), new Promise((_, non) => setTimeout(() => non(new Error('délai')), 12000))]);
   // Un autre compte a joué dans ce navigateur : on repart propre.
   if (B.get('__compte') !== u.uid) { for (const c of B.cles()) B.suppr(c); B.set('__compte', u.uid); }
+  TWITCH = snap.exists() && snap.data().twitch && snap.data().twitch.login ? snap.data().twitch : null;
   if (snap.exists()) {
     const d = snap.data().donnees || {};
     for (const c of B.cles()) if (SYNCHRO.test(c) && !(c in d)) B.suppr(c);
@@ -14363,9 +14495,12 @@ function afficherLobby(texte) {
   $('tm-google').style.display = 'none'; msg('');
   $('tm-parch').classList.add('tm-large');
   $('tm-lobby').style.display = 'block';
-  $('tm-nom').textContent = TM.nom;
+  $('tm-nom').textContent = TWITCH ? TM.nom : ((auth.currentUser && auth.currentUser.displayName) || '').split(' ')[0]; majTwitch();
+  $('tm-jouer').style.display = TWITCH ? '' : 'none';
   ['tm-creer', 'tm-rejoindre'].forEach(id => { $(id).disabled = false; });
   msgL(texte || '');
+  if (!TWITCH) return;
+  demarrerTchat();
   ecouterListe();
 }
 function quitterLobby() {
@@ -14472,14 +14607,14 @@ async function ouvrirSalon(pub) {
   const t1 = setInterval(envoyerEtat, 150), t2 = setInterval(() => H.invites.forEach(renvoyerProfils), 2000);
   const t3 = setInterval(() => majSalon(true), 60000), t4 = setInterval(suivreJeu, 300);
   H.arrets.push(() => { clearInterval(t1); clearInterval(t2); clearInterval(t3); clearInterval(t4); });
-  $('tm-salon').style.display = ''; $('tm-quitter').style.display = ''; $('tm-quitter').textContent = 'Fermer aux autres';
+  $('tm-salon').style.display = ''; $('tm-quitter').style.display = ''; $('tm-quitter').textContent = '🔒 Fermer aux autres joueurs';
   $('tm-quitter').onclick = () => { if (confirm('Fermer ta partie aux autres ? Les joueurs connectés seront déconnectés, tu continues avec les bots.')) fermerSalon(); };
   majBouton();
   info('Partie ' + code + (pub ? ' ouverte à tous.' : ' privée : donne le code à tes amis.'));
 }
 function majBouton() {
   if (!H.code) return;
-  $('tm-salon').textContent = '🔑 ' + H.code + ' · ' + (1 + H.invites.size) + '/' + (1 + MAX_INVITES);
+  $('tm-salon').textContent = '🔑 ' + H.code + ' · ' + (1 + H.invites.size) + '/' + (1 + MAX_INVITES) + ' joueurs (copier)';
   $('tm-salon').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(H.code).then(() => info('Code ' + H.code + ' copié.'), () => {}); };
 }
 function majSalon(force) {
@@ -14499,8 +14634,9 @@ function fermerSalon() {
 }
 addEventListener('pagehide', () => { envoyer(); if (H.ref) deleteDoc(H.ref).catch(() => {}); if (I.ref) deleteDoc(I.ref).catch(() => {}); });
 // pseudo et identifiant libres dans ce salon (sa progression reste rangée sous son vrai pseudo chez lui)
-function placeLibre(login, nom) {
+function placeLibre(login, nom, uidInvite) {
   const pris = new Set([TM.login, ...[...H.invites.values()].map(j => j.login)]);
+  if (uidInvite !== ADMIN_UID) pris.add('ganollum');   // le pseudo du streamer (et ses pouvoirs) : seulement le vrai compte de Julien
   const noms = new Set([TM.nom.toLowerCase(), ...[...H.invites.values()].map(j => j.nom.toLowerCase())]);
   if (!pris.has(login) && !noms.has(nom.toLowerCase())) return { login, nom };
   for (let k = 2; ; k++) if (!pris.has(login + k) && !noms.has((nom + k).toLowerCase())) return { login: login + k, nom: nom + k };
@@ -14518,8 +14654,10 @@ async function traiterInvite(id, d, ref) {
     updateDoc(ref, { refus: 'invalide' }).catch(() => {}); return;
   }
   if (H.invites.size >= MAX_INVITES) { updateDoc(ref, { refus: 'complet' }).catch(() => {}); return; }
-  const place = placeLibre(login, nom);
+  const faux = login === 'ganollum' && id !== ADMIN_UID;
+  const place = placeLibre(faux ? 'faux_ganollum' : login, faux ? 'faux_ganollum' : nom, id);
   j = { uid: id, login: place.login, nom: place.nom, ref, pc: null, canal: null, envoye: '', profilRecu: false, jeu: null };
+  if (/^https:\/\/static-cdn\.jtvnw\.net\//.test(String(d.avatar || ''))) window.__avatars[j.login] = String(d.avatar);
   H.invites.set(id, j); majBouton();
   try {
     const pc = j.pc = new RTCPeerConnection({ iceServers: ICE });
@@ -14655,7 +14793,7 @@ async function rejoindre(saisi) {
     if (d.hote === uid) return afficherLobby('C\'est ton propre salon.');
     if ((d.joueurs || 1) >= (d.max || 5)) return afficherLobby('Ce salon est complet.');
     Object.assign(I, { actif: true, fini: false, code, ref: doc(db, 'salons', code, 'invites', uid), pc: null, canal: null, etat: null });
-    await setDoc(I.ref, { login: TM.login, nom: TM.nom, t: serverTimestamp() });
+    await setDoc(I.ref, { login: TM.login, nom: TM.nom, avatar: window.__avatars[TM.login] || '', t: serverTimestamp() });
     msgL('En attente de l\'hôte…');
     I.arret = onSnapshot(I.ref, snap => {
       const v = snap.data(); if (!v || I.fini) return;
@@ -14725,7 +14863,7 @@ function afficherVue() {
   $('tm-vue').style.display = 'block'; $('tm-accueil').style.display = 'none';
   $('tm-barre').style.display = 'flex';
   $('tm-salon').style.display = ''; $('tm-salon').textContent = '🔑 ' + I.code; $('tm-salon').onclick = () => {};
-  $('tm-quitter').style.display = ''; $('tm-quitter').textContent = 'Quitter le salon';
+  $('tm-quitter').style.display = 'none';   // « Retour à l'accueil » fait quitter la partie
   $('tm-quitter').onclick = () => { envoyerHote({ t: 'bye' }); $('tm-quitter').disabled = true; setTimeout(() => finInvite(''), 1500); };
   const v = $('tm-video');
   v.onplaying = () => { $('tm-attente').style.display = 'none'; };
@@ -14794,7 +14932,7 @@ function demarrerTchat() {
       if (enBas || !fil.dataset.vu) { fil.scrollTop = fil.scrollHeight; fil.dataset.vu = '1'; }
     });
     const ajoutes = snap.docChanges().filter(c => c.type === 'added').length;
-    if (tchatLance === 'pret' && $('tm-panneau').style.display !== 'block' && ajoutes) { nonLus += ajoutes; $('tm-tchat').textContent = '💬 Tchat (' + nonLus + ')'; }
+    if (tchatLance === 'pret' && $('tm-panneau').style.display !== 'block' && ajoutes) { nonLus += ajoutes; $('tm-tchat').textContent = '💬 Tchat (' + nonLus + ')'; $('tm-menu').textContent = '☰ Menu · 💬 ' + nonLus; }
     tchatLance = 'pret';
   }, e => console.warn('[Taverne] tchat', e));
   [['tm-saisie-a', 'tm-envoi-a'], ['tm-saisie-j', 'tm-envoi-j']].forEach(([s, b]) => {
@@ -14812,7 +14950,7 @@ function demarrerTchat() {
   $('tm-tchat').onclick = () => {
     const p = $('tm-panneau'), ouvert = p.style.display === 'block';
     p.style.display = ouvert ? 'none' : 'block';
-    if (!ouvert) { nonLus = 0; $('tm-tchat').textContent = '💬 Tchat'; const f = $('tm-fil-j'); f.scrollTop = f.scrollHeight; $('tm-saisie-j').focus(); }
+    if (!ouvert) { nonLus = 0; $('tm-tchat').textContent = '💬 Tchat'; $('tm-menu').textContent = '☰ Menu'; const f = $('tm-fil-j'); f.scrollTop = f.scrollHeight; $('tm-saisie-j').focus(); }
   };
 }
 
@@ -14822,7 +14960,11 @@ function demarrerTchat() {
 async function entrer(u) {
   if (jeuLance || dansLobby || I.actif) return;
   $('tm-google').disabled = true;
-  try { await chargerSauvegarde(u); uid = u.uid; identite(u); demarrerTchat(); afficherLobby(); }
+  try {
+    await chargerSauvegarde(u); uid = u.uid; identite(u);
+    const texte = jetonTwitch ? await finirLienTwitch(u) : '';
+    afficherLobby(texte);
+  }
   catch (e) {
     console.error(e);
     msg(e && e.message === 'délai' ? 'Le serveur met trop de temps à répondre. Clique le bouton pour réessayer.' : 'Impossible de charger ta sauvegarde. Vérifie ta connexion et réessaie.');
