@@ -252,6 +252,13 @@
       if (d > 45) { var E = lireS(), j = E && E.log ? E.log.slice(-2).map(function (l) { return l.txt; }) : [];
         window.__pics.push({ ms: Math.round(d), t: Date.now(), journal: j }); if (window.__pics.length > 5) window.__pics.shift(); }
       return res; }; });
+    // 💬 (site 2.4) le bas du Journal de combat (Donjon, Arène) : le tchat de la Taverne se place juste dessous
+    var lireHD = lire('HAUT_D'), lireZM = lire('ZONE_MILIEU');
+    suivre('dessinerJournalScene', function (o) { return function (y0) {
+      var r = o.apply(this, arguments);
+      if (typeof r === 'number' && r !== y0) { var Z = lireHD() || {}, M = lireZM() || {};
+        window.__journal = { x: Z.MX != null ? Z.MX : M.X, w: Z.MW != null ? Z.MW : M.W, y: r, t: performance.now() }; }
+      return r; }; });
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -10976,6 +10983,13 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       if (d > 45) { var E = lireS(), j = E && E.log ? E.log.slice(-2).map(function (l) { return l.txt; }) : [];
         window.__pics.push({ ms: Math.round(d), t: Date.now(), journal: j }); if (window.__pics.length > 5) window.__pics.shift(); }
       return res; }; });
+    // 💬 (site 2.4) le bas du Journal de combat (Donjon, Arène) : le tchat de la Taverne se place juste dessous
+    var lireHD = lire('HAUT_D'), lireZM = lire('ZONE_MILIEU');
+    suivre('dessinerJournalScene', function (o) { return function (y0) {
+      var r = o.apply(this, arguments);
+      if (typeof r === 'number' && r !== y0) { var Z = lireHD() || {}, M = lireZM() || {};
+        window.__journal = { x: Z.MX != null ? Z.MX : M.X, w: Z.MW != null ? Z.MW : M.W, y: r, t: performance.now() }; }
+      return r; }; });
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -14425,6 +14439,24 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   .tm-anneau.ennemi { border-color: #ff6a4a; box-shadow: 0 0 12px #ff4a2a, inset 0 0 10px rgba(255,80,40,.6); }
   @keyframes tm-pulse { 50% { opacity: .55; } }
   #tm-vue .tm-anneau { position: fixed; }
+  /* 💬 (site 2.4, maquette validée) tchat façon MMO sous le Journal de combat : 4 messages sans cadre qui s'effacent, Entrée pour écrire */
+  #tm-tj { position: fixed; left: 0; top: 0; z-index: 99990; width: 496px; display: none; transform-origin: 0 0; pointer-events: none; font-family: Georgia, serif; }
+  #tm-tj .tj-zone { padding: 10px 14px 8px; border-radius: 10px; }
+  #tm-tj .tj-m { margin: 5px 0; font: 600 19px/1.35 Georgia, serif; color: #fff6e4; word-wrap: break-word; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0,0,0,.9); }
+  #tm-tj .tj-m b { font-weight: 700; } #tm-tj .tj-h { margin-right: 6px; font: 13px Georgia, serif; color: #e8d6b0; opacity: .8; }
+  #tm-tj .tj-astuce { margin-top: 6px; font: italic 15px Georgia, serif; color: #f3dfb4; opacity: .75; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+  #tm-tj .tj-saisie { display: none; pointer-events: auto; }
+  #tm-tj.ecrire .tj-zone { background: linear-gradient(rgba(20,12,8,.55), rgba(20,12,8,.7)); box-shadow: 0 0 0 1px rgba(255,190,110,.35), 0 6px 18px rgba(0,0,0,.4); }
+  #tm-tj.ecrire .tj-m { opacity: 1 !important; } #tm-tj.ecrire .tj-astuce { display: none; } #tm-tj.ecrire .tj-saisie { display: block; }
+  #tm-tj .tj-ligne { display: flex; gap: 8px; margin-top: 8px; }
+  #tm-tj input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 7px; border: 2px solid #d99a45; background: rgba(255,246,228,.94); color: #3a2414; font: 17px Georgia, serif; }
+  #tm-tj input:focus { outline: none; }
+  #tm-tj button { padding: 8px 14px; border-radius: 7px; border: 1px solid #c85a3a; background: #8a2a1c; color: #fff; font: 700 16px Georgia, serif; cursor: pointer; }
+  #tm-tj .tj-tag { display: inline-block; margin-right: 7px; padding: 1px 7px; border-radius: 5px; font: 700 13px Georgia, serif; vertical-align: 2px; text-shadow: none; }
+  #tm-tj .tj-pa { background: #2e7d32; color: #eaffea; } #tm-tj .tj-ta { background: #a87a1e; color: #fff4d6; }
+  #tm-tj #tm-tj-canal { padding: 8px 10px; border: 0; white-space: nowrap; font: 700 15px Georgia, serif; } #tm-tj #tm-tj-canal.tj-ta { color: #fff4d6; }
+  #tm-tj .tj-masquer { display: block; margin-top: 4px; font: 13px Georgia, serif; color: #e8d6b0; text-shadow: 0 1px 2px #000; cursor: pointer; }
+  #tm-tj .tj-note { margin-top: 5px; font: 13px Georgia, serif; color: #e8d6b0; text-shadow: 0 1px 2px #000; }
   /* bulle des buffs / debuffs */
   #tm-bulle { position: fixed; z-index: 99996; display: none; max-width: 280px; padding: 8px 11px; border-radius: 8px; pointer-events: none;
     background: linear-gradient(#f4e4bf, #e6cf9c); border: 1px solid #8b6a3a; box-shadow: 0 6px 16px rgba(0,0,0,.55);
@@ -14480,7 +14512,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.3.1</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.5</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14496,6 +14528,8 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 </div>
 <div id="tm-info"></div>
 <div id="tm-bulle"></div>
+<div id="tm-tj"><div class="tj-zone"><div id="tm-tj-fil"></div><div class="tj-astuce">⏎ Entrée pour écrire dans le tchat</div>
+  <div class="tj-saisie"><div class="tj-ligne"><button id="tm-tj-canal" type="button" title="Tab : changer de canal"></button><input id="tm-saisie-t" maxlength="200" placeholder="Message, ou commande du jeu (!1 b)…" autocomplete="off"><button id="tm-envoi-t">Envoyer</button></div><div class="tj-note">Tab : changer de canal (Partie / Taverne) • Entrée : envoyer • Échap : fermer</div><label class="tj-masquer"><input type="checkbox" id="tm-tj-masquer"> Masquer la Taverne pendant les parties</label></div></div></div>
 <div id="tm-panneau"><button id="tm-fermer-tchat" title="Fermer le tchat">×</button><div class="tm-titre2">Tchat de la Taverne</div><div class="tm-fil" id="tm-fil-j"></div>
   <div class="tm-ligne"><input class="tm-saisie" id="tm-saisie-j" maxlength="200" placeholder="Message, ou commande du jeu (!1 b)…" autocomplete="off"><button class="tm-bouton tm-petit" id="tm-envoi-j">Envoyer</button></div></div>
 <div id="tm-vue"><video id="tm-video" autoplay playsinline></video><div id="tm-attente">Connexion au salon…</div></div>
@@ -14592,6 +14626,7 @@ function ajuster() {
   const x = (W - 1920 * e) / 2, y = (H - 1080 * e) / 2;
   document.body.style.transformOrigin = '0 0';
   document.body.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + e + ')';
+  window.__echelle = { e, x, y };   // (site 2.4) pour placer le tchat sous le journal
 }
 $('tm-menu').onclick = ev => { ev.stopPropagation(); $('tm-deroulant').classList.toggle('ouvert'); };
 $('tm-deroulant').addEventListener('click', () => setTimeout(() => $('tm-deroulant').classList.remove('ouvert'), 0));
@@ -14984,8 +15019,8 @@ const PORTRAIT_JS = "window.__portrait = function (login, nom, classe, spe, avat
   "  var dessiner = function (img) { if (fini) return; fini = true;\n" +
   "    var p = { login: login, nom: nom, bot: false, classe: classe, spe: spe || REGLES.CLASSES[classe].specs[0].id, choixFait: true, img: img, nivBot: 0, pv: 100, pvMax: 100, menace: 0, rang: 'avant', res: {}, effets: [], dots: [], hots: [], invocs: [], cd: {}, x: 960, y: 800, tx: 960, ty: 800, enAttente: null, mort: false, anim: null, seed: 1, pret: true };\n" +
   "    majApparence(p);\n" +
-  "    var rendu = function () { var k = document.createElement('canvas'); k.width = 760; k.height = 760; var mien = ctx; ctx = k.getContext('2d');\n" +
-  "      try { ctx.save(); ctx.translate(380, 720); ctx.scale(3.2, 3.2); ctx.translate(-p.x, -p.y); dessinerPersoBrut(p, 1200, 'corps'); ctx.restore(); } finally { ctx = mien; }\n" +
+  "    var rendu = function () { var k = document.createElement('canvas'); k.width = 760; k.height = 760; var mien = ctx, lum = QUALITE.lumiere; ctx = k.getContext('2d'); QUALITE.lumiere = false;   // (site 2.3.2) sans la lumière de la salle : sinon le héros passe par une image de taille fixe et la tête est coupée\n" +
+  "      try { ctx.save(); ctx.translate(380, 720); ctx.scale(3.2, 3.2); ctx.translate(-p.x, -p.y); dessinerPersoBrut(p, 1200, 'corps'); ctx.restore(); } finally { ctx = mien; QUALITE.lumiere = lum; }\n" +
   "      var c = document.createElement('canvas'); c.width = 380; c.height = 380; c.getContext('2d').drawImage(k, 0, 0, 380, 380); return c.toDataURL('image/webp', 0.82); };\n" +
   "    try { ok(rendu()); } catch (e) { p.img = null; ok(rendu()); }   // avatar refusé par le navigateur : la tête avec l'initiale\n" +
   "  };\n" +
@@ -15000,7 +15035,7 @@ async function majPortrait() {
   const xp = pr.xp, classe = pr.classe && xp[pr.classe] ? pr.classe : Object.keys(xp).sort((a, b) => (xp[b] || 0) - (xp[a] || 0))[0];
   if (!classe || !(xp[classe] > 0)) return;
   const av = /^https:\/\/static-cdn\.jtvnw\.net\//.test(String(window.__avatars[TM.login] || '')) ? window.__avatars[TM.login] : '';   // (site 2.1.1) l'avatar Twitch sur la tête, comme dans le jeu
-  const spe = (pr.spe || {})[classe] || '', sig = JSON.stringify([VERSION, TM.nom, classe, spe, av, pr.equip || {}]), cle = 'portraitFait:' + TM.login;
+  const spe = (pr.spe || {})[classe] || '', sig = JSON.stringify(['p2', VERSION, TM.nom, classe, spe, av, pr.equip || {}]), cle = 'portraitFait:' + TM.login;
   try { if (localStorage.getItem(cle) === sig) return; } catch (e) {}
   const w = cadreJeu('donjon'); if (!w) return;
   portraitEnCours = true;
@@ -15413,6 +15448,7 @@ function fermerSalon() {
   H.invites.forEach(j => { envoyerA(j, { t: 'ferme' }); retirer(j, null); });
   H.arrets.forEach(f => { try { f(); } catch (e) {} }); H.arrets = [];
   deleteDoc(H.ref).catch(() => {});
+  viderTchatPartie(H.code);   // (site 2.5)
   H.code = null; H.ref = null;
   $('tm-salon').style.display = 'none'; $('tm-quitter').style.display = 'none';
   info('Ta partie est fermée aux autres.');
@@ -15537,7 +15573,8 @@ function envoyerEtat() {
   if (f && f.contentWindow.__icones) bl = f.contentWindow.__icones().map(o => { let d = null; try { d = f.contentWindow.__decrire(o); } catch (e) {} return d ? [Math.round(o.x), Math.round(o.y), Math.round(o.w), Math.round(o.h), d.titre, d.texte, d.neg ? 1 : 0] : null; }).filter(Boolean);
   let cs = [];
   try { if (f && f.contentWindow.__cibles) cs = f.contentWindow.__cibles().map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), c.arg, c.nom, c.pied.map(v => Math.round(v * 100) / 100)]); } catch (e) {}
-  const s = JSON.stringify({ t: 'e', a, z, b: bl, c: cs, o: ORDRE() });
+  const jr = f && f.contentWindow.__journal, jn = jr && f.contentWindow.performance.now() - jr.t < 1000 ? [jr.x, jr.w, Math.round(jr.y)] : null;
+  const s = JSON.stringify({ t: 'e', a, z, b: bl, c: cs, o: ORDRE(), j: jn });
   const now = Date.now();
   if (s === dernierEtat && now - dernierEtatT < 2000) return;
   dernierEtat = s; dernierEtatT = now;
@@ -15558,6 +15595,7 @@ async function rejoindre(saisi) {
     const d = s.exists() ? s.data() : null;
     if (!d || !vivant(d)) return afficherLobby('Salon introuvable ou fermé.');
     if (d.hote === uid) return afficherLobby('C\'est ton propre salon.');
+    I.hote = String(d.hote || '');
     if ((d.joueurs || 1) >= (d.max || 5)) return afficherLobby('Ce salon est complet.');
     await prendreSession();
     Object.assign(I, { actif: true, fini: false, code, ref: doc(db, 'salons', code, 'invites', uid), pc: null, canal: null, etat: null });
@@ -15712,11 +15750,14 @@ function demarrerTchat() {
       }
       if (enBas || !fil.dataset.vu) { fil.scrollTop = fil.scrollHeight; fil.dataset.vu = '1'; }
     });
-    const ajoutes = snap.docChanges().filter(c => c.type === 'added').length;
+    TJ.taverne = msgs.slice(-4).map(m => ({ m, c: 'ta', ms: m.t && m.t.toMillis ? m.t.toMillis() : Date.now() }));
+    if (tchatLance === 'pret' && snap.docChanges().some(c => c.type === 'added')) TJ.vu = Date.now();   // un nouveau message : le tchat se montre 10 s
+    dessinerTJ();
+    const ajoutes = 0;
     if (tchatLance === 'pret' && $('tm-panneau').style.display !== 'block' && ajoutes) { nonLus += ajoutes; $('tm-tchat').textContent = '💬 Tchat (' + nonLus + ')'; $('tm-menu').textContent = '☰ Menu · 💬 ' + nonLus; }
     tchatLance = 'pret';
   }, e => console.warn('[Taverne] tchat', e));
-  [['tm-saisie-a', 'tm-envoi-a'], ['tm-saisie-j', 'tm-envoi-j']].forEach(([s, b]) => {
+  [['tm-saisie-a', 'tm-envoi-a'], ['tm-saisie-j', 'tm-envoi-j'], ['tm-saisie-t', 'tm-envoi-t']].forEach(([s, b]) => {
     const envoyerMsg = async () => {
       const texte = $(s).value.replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!texte) return;
@@ -15740,19 +15781,112 @@ function demarrerTchat() {
       }
       if (Date.now() - dernierEnvoi < 3000) { info('Doucement : un message toutes les 3 secondes.'); return; }
       dernierEnvoi = Date.now(); $(s).value = '';
-      try { await addDoc(collection(db, 'tchat'), { uid, nom: TM.nom, texte, t: serverTimestamp() }); }
+      const partie = s === 'tm-saisie-t' && TJ.canal === 'pa' && codePartie();   // (site 2.5) canal « Partie » : le tchat du salon
+      try { if (partie) await addDoc(collection(db, 'salons', partie.code, 'tchat'), { uid, nom: TM.nom, texte, hote: partie.hote, t: serverTimestamp() });
+            else await addDoc(collection(db, 'tchat'), { uid, nom: TM.nom, texte, t: serverTimestamp() }); }
       catch (e) { console.warn('[Taverne] message', e); info('Message non envoyé.'); }
     };
-    $(b).onclick = envoyerMsg;
-    $(s).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') envoyerMsg(); });
+    const apres = s === 'tm-saisie-t' ? () => { if (!$(s).value) fermerTJ(); } : () => {};   // (site 2.4) envoyé : le tchat se replie
+    $(b).onclick = () => envoyerMsg().finally(apres);
+    $(s).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') envoyerMsg().finally(apres); if (e.key === 'Escape' && s === 'tm-saisie-t') { $(s).value = ''; fermerTJ(); }
+      if (e.key === 'Tab' && s === 'tm-saisie-t') { e.preventDefault(); changerCanal(); } });
   });
   $('tm-fermer-tchat').onclick = () => { $('tm-panneau').style.display = 'none'; };
-  $('tm-tchat').onclick = () => {
+  $('tm-tchat').onclick = () => ouvrirTJ();   // (site 2.4) le tchat sous le journal
+  if (false) {
     const p = $('tm-panneau'), ouvert = p.style.display === 'block';
     p.style.display = ouvert ? 'none' : 'block';
     if (!ouvert) { nonLus = 0; $('tm-tchat').textContent = '💬 Tchat'; $('tm-menu').textContent = '☰ Menu'; const f = $('tm-fil-j'); f.scrollTop = f.scrollHeight; $('tm-saisie-j').focus(); }
-  };
+  }
 }
+// 💬 (site 2.4, maquette validée par ganollum) LE TCHAT PENDANT LE JEU, façon MMO, sous le Journal de combat
+// (Donjon, Arène : il suit le bas du journal, mort subite comprise ; Bataille et Taverne : en haut au centre).
+// Au repos : les 4 derniers messages, sans cadre, visibles 10 s après un nouveau message. Entrée : on écrit ; Échap : on ferme.
+const TJ = { msgs: [], taverne: [], partie: [], vu: 0, ecrire: false, canal: 'ta', choisi: false, code: null, arret: null };
+// 💬 (site 2.5) DEUX CANAUX : « Partie » (les joueurs du salon) et « Taverne » (tout le monde)
+try { TJ.masquer = localStorage.getItem('taverneMasquerTaverne') === '1'; } catch (e) { TJ.masquer = false; }
+const codePartie = () => H.code ? { code: H.code, hote: uid } : (I.connecte && I.code ? { code: I.code, hote: I.hote || '' } : null);
+const avecAutres = () => (H.code && H.invites.size > 0) || I.connecte;
+function fusionTJ() {
+  const L = (TJ.masquer && codePartie() ? [] : TJ.taverne).concat(TJ.partie);
+  TJ.msgs = L.sort((a, b) => a.ms - b.ms).slice(-4); dessinerTJ();
+}
+function suivrePartie() {   // écoute le tchat du salon où l'on joue (hôte ou invité)
+  const P = codePartie(), code = P && P.code;
+  if (code === TJ.code) return;
+  if (TJ.arret) { TJ.arret(); TJ.arret = null; }
+  TJ.code = code; TJ.partie = []; fusionTJ();
+  if (!code) return;
+  let premier = true;
+  TJ.arret = onSnapshot(query(collection(db, 'salons', code, 'tchat'), orderBy('t', 'desc'), limit(20)), snap => {
+    TJ.partie = snap.docs.map(d => d.data()).reverse().map(m => ({ m, c: 'pa', ms: m.t && m.t.toMillis ? m.t.toMillis() : Date.now() }));
+    if (!premier && snap.docChanges().some(c => c.type === 'added')) TJ.vu = Date.now();
+    premier = false; fusionTJ();
+  }, e => console.warn('[Taverne] tchat de la partie', e));
+}
+async function viderTchatPartie(code) {   // l'hôte efface le tchat de sa partie quand il la ferme
+  try { const t = await getDocs(collection(db, 'salons', code, 'tchat')), ops = []; t.forEach(d => ops.push([d.ref, null])); if (ops.length) await ecrireParLots(ops); } catch (e) {}
+}
+function majCanal() {
+  if (!TJ.choisi) TJ.canal = avecAutres() ? 'pa' : 'ta';
+  if (!codePartie()) TJ.canal = 'ta';
+  const b = $('tm-tj-canal'); if (!b) return;
+  b.textContent = (TJ.canal === 'pa' ? 'Partie' : 'Taverne') + ' ▾'; b.className = TJ.canal === 'pa' ? 'tj-pa' : 'tj-ta';
+}
+function changerCanal() { if (!codePartie()) return; TJ.canal = TJ.canal === 'pa' ? 'ta' : 'pa'; TJ.choisi = true; majCanal(); $('tm-saisie-t').focus(); }
+const enJeuTJ = () => !!((jeuLance && document.body.classList.contains('tm-jeu') && $('tm-accueil').style.display === 'none') || I.connecte);
+function ancreTJ() {   // { x, y, w } dans le jeu (1920 x 1080)
+  let j = null;
+  if (I.connecte) j = I.etat && I.etat.a && I.etat.j;
+  else { const f = window.JEU_ACTIF && window.JEU_ACTIF() && cadreVisible(), w = f && f.contentWindow, r = w && w.__journal;
+    if (r && w.performance.now() - r.t < 1000) j = [r.x, r.w, r.y]; }
+  return j ? { x: j[0], w: j[1], y: j[2] + 4 } : { x: 710, w: 500, y: 100 };
+}
+function placerTJ() {
+  const z = $('tm-tj'), A = ancreTJ();
+  let X, Y, k;
+  if (I.connecte) { const v = versVideo(A.x, A.y, A.w, 0); X = v[0]; Y = v[1]; k = v[2] / A.w; }
+  else { const E = window.__echelle || { e: 1, x: 0, y: 0 }; X = E.x + A.x * E.e; Y = E.y + A.y * E.e; k = E.e; }
+  z.style.width = A.w + 'px'; z.style.transform = 'translate(' + X + 'px,' + Y + 'px) scale(' + k + ')';
+}
+function dessinerTJ() {
+  const fil = $('tm-tj-fil'); if (!fil) return;
+  fil.textContent = '';
+  const n = TJ.msgs.length;
+  TJ.msgs.forEach((x, i) => {
+    const l = document.createElement('div'); l.className = 'tj-m'; l.style.opacity = n - i === 4 ? '.45' : n - i === 3 ? '.75' : '1';
+    const d = new Date(x.ms), h = document.createElement('span'); h.className = 'tj-h'; h.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const b = document.createElement('b'); b.textContent = (x.m.nom || '?'); b.style.color = couleurTJ(x.m.nom);
+    const g = document.createElement('span'); g.className = 'tj-tag tj-' + x.c; g.textContent = x.c === 'pa' ? 'Partie' : 'Taverne';
+    l.append(g, b, document.createTextNode(' : ' + String(x.m.texte || ''))); fil.appendChild(l);
+  });
+}
+function couleurTJ(nom) { const C = ['#9ad1ff', '#ffb86b', '#b9f28a', '#ff9ad8', '#ffe07a', '#c6a8ff', '#7fe8d8']; let s = 0; for (const c of String(nom || '')) s = (s * 31 + c.charCodeAt(0)) >>> 0; return C[s % C.length]; }
+function ouvrirTJ() {
+  if (!enJeuTJ() || !tchatLance) return;
+  TJ.ecrire = true; nonLus = 0; $('tm-tchat').textContent = '💬 Tchat'; $('tm-menu').textContent = '☰ Menu';
+  majTJ(); setTimeout(() => $('tm-saisie-t').focus(), 0);
+}
+function fermerTJ() { TJ.ecrire = false; TJ.vu = Date.now(); try { $('tm-saisie-t').blur(); } catch (e) {} majTJ(); }
+function majTJ() {
+  const z = $('tm-tj'); if (!z) return;
+  suivrePartie(); majCanal();
+  if (z.parentNode !== document.documentElement) document.documentElement.appendChild(z);
+  const visible = enJeuTJ() && (TJ.ecrire || (TJ.msgs.length && Date.now() - TJ.vu < 10000));
+  z.classList.toggle('ecrire', TJ.ecrire);
+  z.style.display = visible ? 'block' : 'none';
+  if (visible) placerTJ();
+  if (!enJeuTJ() && TJ.ecrire) TJ.ecrire = false;
+}
+setInterval(majTJ, 150);
+$('tm-tj-canal').onclick = () => changerCanal();
+$('tm-tj-masquer').checked = !!TJ.masquer;
+$('tm-tj-masquer').onchange = () => { TJ.masquer = $('tm-tj-masquer').checked; try { localStorage.setItem('taverneMasquerTaverne', TJ.masquer ? '1' : '0'); } catch (e) {} fusionTJ(); };
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || TJ.ecrire || ev.ctrlKey || ev.altKey || ev.metaKey || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+  if (!enJeuTJ()) return;
+  ev.preventDefault(); ouvrirTJ();
+});
 
 // ===================================================================================
 // Connexion
