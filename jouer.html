@@ -282,6 +282,32 @@
       if (typeof r === 'number' && r !== y0) { var Z = lireHD() || {}, M = lireZM() || {};
         window.__journal = { x: Z.MX != null ? Z.MX : M.X, w: Z.MW != null ? Z.MW : M.W, y: r, t: performance.now() }; }
       return r; }; });
+    // 🩹 (site 2.6.1) Câlinette : le panneau « PROCHAIN n° … » devient le tableau de CE donjon héroïque : le nom du donjon,
+    // les groupes PASSÉS (Câlinette vaincue) et les groupes RENVOYÉS. Un compteur par donjon, commun à tous les joueurs du site
+    // (haut.__calinetteTentatives : p0…p4 = passés, n0…n4 = renvoyés).
+    var lireInst = lire('INSTANCES');
+    var numDonjon = function () { var E = lireS(); return E && typeof E.bossIdx === 'number' ? E.bossIdx : -1; };
+    var milliers = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+    suivre('compteurCalinette', function (o) { return function () {
+      var cx = lireCtx(), i = numDonjon(), T = haut.__calinetteTentatives || {}, I = lireInst();
+      if (!cx || i < 0) return o.apply(this, arguments);
+      var nom = I && I[i] ? I[i].nom : '', x = 130, y = 266;
+      cx.save(); cx.textAlign = 'center';
+      cx.strokeStyle = '#3a2a2a'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 60, y - 28); cx.lineTo(x - 60, y - 42); cx.moveTo(x + 60, y - 28); cx.lineTo(x + 60, y - 42); cx.stroke();
+      var boite = function (bx, by, w, h, r) { cx.beginPath(); if (cx.roundRect) cx.roundRect(bx, by, w, h, r); else cx.rect(bx, by, w, h); };
+      cx.font = 'bold 13px sans-serif'; var wn = Math.max(150, cx.measureText(nom).width + 22);
+      cx.fillStyle = '#2a1a2a'; boite(x - wn / 2, y - 64, wn, 22, 6); cx.fill(); cx.strokeStyle = '#ff6aa8'; cx.lineWidth = 1.5; cx.stroke();
+      cx.fillStyle = '#ffd0e4'; cx.fillText(nom, x, y - 48);
+      cx.fillStyle = '#2a1a2a'; boite(x - 100, y - 28, 200, 56, 8); cx.fill(); cx.strokeStyle = '#ff6aa8'; cx.lineWidth = 2; cx.stroke();
+      cx.strokeStyle = 'rgba(255,106,168,0.35)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, y - 20); cx.lineTo(x, y + 20); cx.stroke();
+      cx.font = 'bold 11px sans-serif'; cx.fillStyle = '#c8f5d0'; cx.fillText('PASSÉS', x - 50, y - 10); cx.fillStyle = '#ffd0e4'; cx.fillText('RENVOYÉS', x + 50, y - 10);
+      cx.font = 'bold 20px monospace';
+      cx.shadowBlur = 10; cx.shadowColor = '#3ad46a'; cx.fillStyle = '#6aff9a'; cx.fillText(milliers(T['p' + i] || 0), x - 50, y + 16);
+      cx.shadowColor = '#ff4a8a'; cx.fillStyle = '#ff6aa8'; cx.fillText(milliers(T['n' + i] || 0), x + 50, y + 16);
+      cx.restore(); }; });
+    var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {} };
+    suivre('equipeRenvoyee', function (o) { return function () { var r = o.apply(this, arguments); compter('n'); return r; }; });   // un groupe renvoyé
+    suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p'); return r; }; });   // un groupe passé
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -11036,6 +11062,32 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       if (typeof r === 'number' && r !== y0) { var Z = lireHD() || {}, M = lireZM() || {};
         window.__journal = { x: Z.MX != null ? Z.MX : M.X, w: Z.MW != null ? Z.MW : M.W, y: r, t: performance.now() }; }
       return r; }; });
+    // 🩹 (site 2.6.1) Câlinette : le panneau « PROCHAIN n° … » devient le tableau de CE donjon héroïque : le nom du donjon,
+    // les groupes PASSÉS (Câlinette vaincue) et les groupes RENVOYÉS. Un compteur par donjon, commun à tous les joueurs du site
+    // (haut.__calinetteTentatives : p0…p4 = passés, n0…n4 = renvoyés).
+    var lireInst = lire('INSTANCES');
+    var numDonjon = function () { var E = lireS(); return E && typeof E.bossIdx === 'number' ? E.bossIdx : -1; };
+    var milliers = function (n) { return String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' '); };
+    suivre('compteurCalinette', function (o) { return function () {
+      var cx = lireCtx(), i = numDonjon(), T = haut.__calinetteTentatives || {}, I = lireInst();
+      if (!cx || i < 0) return o.apply(this, arguments);
+      var nom = I && I[i] ? I[i].nom : '', x = 130, y = 266;
+      cx.save(); cx.textAlign = 'center';
+      cx.strokeStyle = '#3a2a2a'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 60, y - 28); cx.lineTo(x - 60, y - 42); cx.moveTo(x + 60, y - 28); cx.lineTo(x + 60, y - 42); cx.stroke();
+      var boite = function (bx, by, w, h, r) { cx.beginPath(); if (cx.roundRect) cx.roundRect(bx, by, w, h, r); else cx.rect(bx, by, w, h); };
+      cx.font = 'bold 13px sans-serif'; var wn = Math.max(150, cx.measureText(nom).width + 22);
+      cx.fillStyle = '#2a1a2a'; boite(x - wn / 2, y - 64, wn, 22, 6); cx.fill(); cx.strokeStyle = '#ff6aa8'; cx.lineWidth = 1.5; cx.stroke();
+      cx.fillStyle = '#ffd0e4'; cx.fillText(nom, x, y - 48);
+      cx.fillStyle = '#2a1a2a'; boite(x - 100, y - 28, 200, 56, 8); cx.fill(); cx.strokeStyle = '#ff6aa8'; cx.lineWidth = 2; cx.stroke();
+      cx.strokeStyle = 'rgba(255,106,168,0.35)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, y - 20); cx.lineTo(x, y + 20); cx.stroke();
+      cx.font = 'bold 11px sans-serif'; cx.fillStyle = '#c8f5d0'; cx.fillText('PASSÉS', x - 50, y - 10); cx.fillStyle = '#ffd0e4'; cx.fillText('RENVOYÉS', x + 50, y - 10);
+      cx.font = 'bold 20px monospace';
+      cx.shadowBlur = 10; cx.shadowColor = '#3ad46a'; cx.fillStyle = '#6aff9a'; cx.fillText(milliers(T['p' + i] || 0), x - 50, y + 16);
+      cx.shadowColor = '#ff4a8a'; cx.fillStyle = '#ff6aa8'; cx.fillText(milliers(T['n' + i] || 0), x + 50, y + 16);
+      cx.restore(); }; });
+    var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {} };
+    suivre('equipeRenvoyee', function (o) { return function () { var r = o.apply(this, arguments); compter('n'); return r; }; });   // un groupe renvoyé
+    suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p'); return r; }; });   // un groupe passé
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -14558,7 +14610,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.5.1</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.6.1</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14582,7 +14634,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, writeBatch, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, writeBatch, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp, increment } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const VERSION = '1.75.1';
 const TWITCH_ID = 'mf0luoe32j9nb26h86hrwc74p60p5w';
@@ -14619,6 +14671,15 @@ const app = initializeApp({
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
+// 🩹 (site 2.6) le compteur commun des tentatives sur Câlinette (affiché sur son panneau dans les 5 héroïques)
+// (site 2.6.1) deux compteurs par donjon héroïque : p0…p4 (groupes passés) et n0…n4 (groupes renvoyés)
+window.__calinetteTentatives = {};
+onSnapshot(doc(db, 'compteurs', 'calinette'), d => { window.__calinetteTentatives = d.exists() ? d.data() : {}; }, () => {});
+window.__tentativeCalinette = (genre, i) => {   // genre : 'p' = groupe passé, 'n' = groupe renvoyé
+  if (!uid || I.connecte || !(i >= 0 && i <= 4) || !/^[pn]$/.test(genre)) return;   // seul le navigateur qui fait tourner la partie compte
+  const ref = doc(db, 'compteurs', 'calinette'), k = genre + i;
+  updateDoc(ref, { [k]: increment(1) }).catch(() => setDoc(ref, { [k]: 1 }).catch(e => console.warn('[Taverne] compteur Câlinette', e)));
+};
 const msg = t => { $('tm-msg').textContent = t; };
 const msgL = t => { $('tm-lmsg').textContent = t; };
 const ORDRE = () => (window.CONFIG && CONFIG.ORDRE) || ['bataille', 'arene', 'donjon'];
