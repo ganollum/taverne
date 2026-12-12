@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 1.9.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.0 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -763,6 +763,139 @@
   .cl-bloc h3 { margin: 0 0 6px; color: #ffe08a; font: 700 17px "Cinzel", Georgia, serif; } .cl-bloc p { margin: 0; font-size: 15px; line-height: 1.5; }
   .cl-pied { margin: 18px 0 0; text-align: center; } .cl-pied a { text-decoration: none; margin: 0 6px; }
   @media (max-width: 760px) { .cl-chiffres { grid-template-columns: repeat(2, 1fr); } .cl-blocs { grid-template-columns: 1fr; } }
+
+  /* ==================== 🏰 site 2.0 : la refonte ==================== */
+  body.refonte { --cuir: #17121c; --laiton: #e0b55a; --laiton2: #8f6420; --texte: #f1e7d6; --doux: #a99f93;
+    background: #0c0911; color: var(--texte); font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; }
+  body.refonte::before { display: none !important; }
+  #fondSite { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; display: block; pointer-events: none; }
+  body.refonte .page { max-width: 1320px; padding: 0 32px 60px; }
+  /* l'accueil */
+  body.refonte header.salle { position: relative; text-align: left; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: end; min-height: 600px; }
+  .barre-site { grid-column: 1 / -1; align-self: start; display: flex; align-items: center; gap: 24px; padding: 18px 0; }
+  .barre-site .marque { font: 700 19px "Cinzel", Georgia, serif; color: var(--laiton); margin-right: auto; padding: 6px 14px; border-radius: 8px; background: rgba(12,9,17,.72); }
+  .barre-site > a { color: #efe5d4; text-decoration: none; font-size: 16px; padding: 7px 14px; border-radius: 8px; background: rgba(12,9,17,.72); border: 1px solid rgba(224,181,90,.3); }
+  .barre-site > a:hover { color: #fff; text-decoration: underline; }
+  body.refonte .barre-site .compte { margin: 0; }
+  body.refonte .barre-site .compte .twitch, body.refonte .barre-site .pseudo-tete { font: 700 15px "Alegreya Sans", sans-serif; padding: 8px 16px; border-radius: 7px; border: 0; color: #fff; background: #7c4dff; box-shadow: none; cursor: pointer; }
+  .accroche { position: relative; padding: 0 0 70px; align-self: center; }
+  .accroche::before { content: ''; position: absolute; left: -60px; top: -50px; right: -40px; bottom: 10px; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse at 40% 50%, rgba(12,9,17,.66), rgba(12,9,17,.32) 55%, transparent 74%); }
+  body.refonte header h1 { margin: 0; font: 700 76px/1.02 "Cinzel", Georgia, serif; color: #ffdf9a; letter-spacing: 0; text-shadow: 0 2px 0 #6b3d12, 0 0 34px rgba(255,170,60,.45), 0 4px 18px #000; }
+  body.refonte header h1::before, body.refonte header h1::after { display: none; }
+  body.refonte header .sous { margin: 20px 0 30px; max-width: 540px; font-size: 21px; line-height: 1.5; color: #f4ecdc; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
+  body.refonte header .sous b { color: inherit; }
+  body.refonte .actions-tete { justify-content: flex-start; gap: 14px; }
+  .jouer-site { display: inline-block; padding: 16px 38px; border-radius: 10px; font: 700 21px "Cinzel", Georgia, serif; color: #2a1404; text-decoration: none;
+    background: linear-gradient(180deg, #ffe7a3, #f0b548 52%, #b9741d); box-shadow: 0 5px 0 #6a3a0c, 0 0 34px rgba(255,180,70,.45), inset 0 1px 0 rgba(255,255,255,.6); }
+  .jouer-site:hover { filter: brightness(1.08); }
+  .btn-second { padding: 14px 22px; border-radius: 10px; font: 700 16px "Cinzel", Georgia, serif; color: #f1e2c2; cursor: pointer;
+    border: 2px solid rgba(224,181,90,.6); background: rgba(12,9,17,.6); }
+  .btn-second:hover { border-color: var(--laiton); background: rgba(12,9,17,.8); }
+  .enligne { margin-top: 26px; font-size: 15.5px; color: #e8dfcf; text-shadow: 0 1px 4px #000; min-height: 1.5em; }
+  .enligne b { color: #8dff9c; }
+  /* le podium : les trois meilleures cotes d'Arène du mois, dessinés par le jeu */
+  .podium-site { position: relative; height: 520px; align-self: end; }
+  .podium-site .legende { position: absolute; right: 0; top: -20px; text-align: right; padding: 8px 16px; border-radius: 8px; background: rgba(12,9,17,.72); border: 1px solid rgba(224,181,90,.45); font-size: 14px; color: #cfc4b2; }
+  .podium-site .legende b { display: block; font: 700 15px "Cinzel", Georgia, serif; color: var(--laiton); letter-spacing: .06em; }
+  .place-p { position: absolute; bottom: 0; text-align: center; cursor: pointer; }
+  .place-p .corps-p { position: relative; margin: 0 auto -9%; pointer-events: none; }
+  .place-p .corps-p img { display: block; width: 100%; filter: drop-shadow(0 14px 16px rgba(0,0,0,.75)); }
+  .place-p .tete-p { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 1em "Cinzel", Georgia, serif;
+    border: 3px solid var(--c); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 75%, #fff), color-mix(in srgb, var(--c) 55%, #000)); text-shadow: 0 2px 3px rgba(0,0,0,.6); }
+  .marche-p { position: relative; border-radius: 8px 8px 0 0; padding: 14px 10px 12px; background: linear-gradient(180deg, #3a3340, #1c1722); border: 2px solid #0a0710; border-bottom: 0;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 -8px 24px rgba(0,0,0,.5); }
+  .marche-p .rang-p { position: absolute; left: 50%; top: -19px; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; font: 700 19px/34px "Cinzel", Georgia, serif; color: #23150a; border: 2px solid rgba(0,0,0,.65); }
+  .marche-p .nom-p { font: 700 20px "Cinzel", Georgia, serif; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .marche-p .info-p { font-size: 14.5px; color: var(--doux); }
+  .place-p.p1 { left: 33%; width: 34%; z-index: 2; } .place-p.p1 .corps-p { width: 175%; margin-left: -37.5%; } .place-p.p1 .marche-p-p { height: 128px; }
+  .place-p.p2 { left: 1%; width: 30%; } .place-p.p2 .corps-p { width: 155%; margin-left: -27.5%; } .place-p.p2 .marche-p-p { height: 100px; }
+  .place-p.p3 { left: 69%; width: 30%; } .place-p.p3 .corps-p { width: 150%; margin-left: -25%; } .place-p.p3 .marche-p-p { height: 84px; }
+  .place-p.p1 .rang-p { background: radial-gradient(circle at 35% 30%, #fff6cf, #f2c230 45%, #9a6a10); }
+  .place-p.p2 .rang-p { background: radial-gradient(circle at 35% 30%, #ffffff, #c9ced6 45%, #6d7480); }
+  .place-p.p3 .rang-p { background: radial-gradient(circle at 35% 30%, #ffe1bd, #d08a4a 45%, #7a4418); }
+  /* « Quoi de neuf » : une fine plaque sous l'accueil */
+  body.refonte .quoi-neuf { margin: 0 0 14px; max-width: none; border-radius: 10px; border: 1px solid rgba(224,181,90,.45); background: rgba(12,9,17,.78); box-shadow: none; color: #e8dfcf; }
+  /* les rubriques : des onglets posés sur le panneau */
+  @media (min-width: 761px) {
+    body.refonte nav#menu { display: flex; justify-content: flex-start; gap: 6px; margin: 0; flex-wrap: wrap; }
+    body.refonte nav#menu button { font: 700 16px "Cinzel", Georgia, serif; color: #d6cbb8; padding: 13px 22px 12px; border-radius: 8px 8px 0 0; letter-spacing: 0;
+      border: 2px solid #0a0710; border-bottom: 0; background: linear-gradient(180deg, #2c2633, #1a151f); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+    body.refonte nav#menu button.actif { color: #2a1404; background: linear-gradient(180deg, #ffe7a3, #e5ab45 60%, #c08128); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 26px rgba(255,180,70,.35); }
+    body.refonte nav#menu button .ico { margin-right: 8px; }
+  }
+  body.refonte nav#menu button::before, body.refonte nav#menu button::after { display: none; }
+  /* le panneau : cuir sombre, cadre de métal biseauté, rivets, bandeau de titre orange */
+  .panneau-site { position: relative; border-radius: 0 10px 10px 10px; padding: 0 0 20px; margin-bottom: 30px;
+    background: radial-gradient(ellipse at 50% 0%, #2a2233, var(--cuir) 60%, #100c15);
+    border: 3px solid; border-color: #8a8496 #2c2733 #1b1720 #5c566a; box-shadow: 0 0 0 2px #07050b, 0 24px 50px rgba(0,0,0,.6), inset 0 0 60px rgba(0,0,0,.55); }
+  .rivet { position: absolute; z-index: 2; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f1ecf7, #8b8598 45%, #2b2733); box-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .rivet.a { left: 9px; top: 9px; } .rivet.b { right: 9px; top: 9px; } .rivet.c { left: 9px; bottom: 9px; } .rivet.d { right: 9px; bottom: 9px; }
+  .bandeau-site { display: flex; align-items: baseline; gap: 16px; padding: 15px 34px 13px; border-bottom: 2px solid #07050b; border-radius: 0 6px 0 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 40%, rgba(0,0,0,.35)), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(90deg, #7a3f0a, #c5701a 45%, #7a3f0a); }
+  .bandeau-site h2 { margin: 0; font: 700 24px "Cinzel", Georgia, serif; color: #fff1cf; text-shadow: 0 -1px 0 rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.18); }
+  .filtres-site { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 30px 4px; }
+  body.refonte .sous-nav { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  body.refonte .sous-nav button { font: 600 14.5px "Alegreya Sans", sans-serif; color: #d6cbb8; padding: 7px 15px; border-radius: 999px; border: 1px solid #4a4356; background: rgba(0,0,0,.35); box-shadow: none; }
+  body.refonte .sous-nav button.actif { color: #23150a; background: var(--laiton); border-color: var(--laiton); font-weight: 700; }
+  body.refonte .recherche { margin: 0 0 0 auto; }
+  body.refonte .sous-nav[hidden], body.refonte .recherche[hidden] { display: none; }
+  body.refonte .recherche input, body.refonte .recherche-boite input { width: 300px; max-width: 100%; padding: 8px 14px; border-radius: 8px; border: 1px solid #4a4356; background: #0b0810; color: var(--texte); font: 15px "Alegreya Sans", sans-serif; box-shadow: none; }
+  /* le contenu : plus de cadre de bois, des lignes creusées dans le cuir */
+  body.refonte main#contenu { margin: 0; padding: 12px 26px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  body.refonte main#contenu::before, body.refonte main#contenu::after { display: none; }
+  body.refonte #contenu h2, body.refonte #contenu h3 { color: #ffdf9a; text-shadow: none; }
+  body.refonte #contenu table { border-collapse: separate; border-spacing: 0 6px; }
+  body.refonte #contenu th { color: var(--doux); font: 500 13.5px "Alegreya Sans", sans-serif; letter-spacing: 0; padding: 6px 12px 0; }
+  body.refonte #contenu td { padding: 10px 12px; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.24)); border-top: 1px solid #0a0710; border-bottom: 1px solid rgba(255,255,255,.06); }
+  body.refonte #contenu tr td:first-child { border-left: 1px solid #0a0710; border-radius: 8px 0 0 8px; box-shadow: inset 4px 2px 5px -2px rgba(0,0,0,.6); }
+  body.refonte #contenu tr td:last-child { border-right: 1px solid #0a0710; border-radius: 0 8px 8px 0; }
+  body.refonte #contenu tr.cliquable:hover td { background: linear-gradient(180deg, rgba(255,223,154,.10), rgba(0,0,0,.22)); }
+  body.refonte #contenu td.nom { font-size: 18px; font-weight: 700; }
+  body.refonte .medaillon { font-family: "Cinzel", Georgia, serif; }
+  body.refonte .medaillon.m0 { color: #e9e1d2; background: radial-gradient(circle at 35% 30%, #5b5466, #2c2733 60%); border: 1px solid #07050b; box-shadow: none; }
+  /* les meneurs de la saison : trois cartes cerclées de couleur */
+  body.refonte .saison-tete { text-align: left; }
+  body.refonte .saison-tete h2 { font: 700 24px "Cinzel", Georgia, serif; }
+  body.refonte .leaders { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 14px 0 18px; }
+  body.refonte .leader { position: relative; padding: 14px 12px 12px; border-radius: 10px; background: rgba(8,6,12,.75); border: 2px solid #e0b55a; box-shadow: 0 0 18px rgba(224,181,90,.25); }
+  body.refonte .leader:nth-child(1) { border-color: #ff6a5a; box-shadow: 0 0 18px rgba(255,106,90,.25); }
+  body.refonte .leader:nth-child(2) { border-color: #5aa8ff; box-shadow: 0 0 18px rgba(90,168,255,.25); }
+  body.refonte .leader::before, body.refonte .leader::after { display: none; }
+  body.refonte .leader small { font: 700 13.5px "Cinzel", Georgia, serif; text-transform: none; letter-spacing: 0; color: #ffcf6a; }
+  body.refonte .leader:nth-child(1) small { color: #ff8a7a; } body.refonte .leader:nth-child(2) small { color: #7fbfff; }
+  body.refonte .leader b { font-size: 21px; color: #fff; }
+  body.refonte .leader span { color: var(--doux); }
+  /* le tchat, à droite : un panneau au bandeau violet */
+  body.refonte .tchat { top: 16px; bottom: 16px; right: 12px; border-radius: 10px; border: 3px solid; border-color: #8a8496 #2c2733 #1b1720 #5c566a;
+    background: radial-gradient(ellipse at 50% 0%, #2a2233, var(--cuir) 60%, #100c15); box-shadow: 0 0 0 2px #07050b, 0 24px 50px rgba(0,0,0,.6); overflow: hidden; }
+  body.refonte .tchat-tete { font: 700 18px "Cinzel", Georgia, serif; color: #fff1cf; background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 40%, rgba(0,0,0,.35)), linear-gradient(90deg, #3a2470, #6a48c0 45%, #3a2470); border-bottom: 2px solid #07050b; }
+  body.refonte .ouvrir-tchat { background: linear-gradient(90deg, #3a2470, #6a48c0); border-color: #8a8496; color: #fff; }
+  body.refonte footer { background: rgba(12,9,17,.82); border: 1px solid rgba(224,181,90,.35); box-shadow: none; color: #d8cfc0; border-radius: 10px; }
+  /* téléphone : l'accueil passe en colonne, le podium dessous */
+  @media (max-width: 900px) {
+    body.refonte header.salle { grid-template-columns: 1fr; min-height: 0; }
+    body.refonte header h1 { font-size: 52px; }
+    .accroche { padding-bottom: 30px; }
+    .podium-site { height: 400px; max-width: 520px; width: 100%; margin: 20px auto 30px; }
+    .podium-site .legende { position: static; text-align: center; margin-bottom: 8px; }
+    .marche-p .nom-p { font-size: 16px; } .marche-p .info-p { font-size: 12.5px; }
+  }
+  @media (max-width: 760px) {
+    body.refonte .page { padding: 0 12px 90px; }
+    .barre-site { flex-wrap: wrap; gap: 12px; }
+    .barre-site .marque { width: 100%; }
+    body.refonte header h1 { font-size: 42px; }
+    body.refonte header .sous { font-size: 17px; }
+    .jouer-site { padding: 13px 24px; font-size: 18px; }
+    .panneau-site { border-radius: 10px; }
+    .bandeau-site { padding: 12px 18px; } .bandeau-site h2 { font-size: 20px; }
+    .filtres-site { padding: 12px 12px 0; } body.refonte .recherche { margin: 0; width: 100%; } body.refonte .recherche input { width: 100%; }
+    body.refonte main#contenu { padding: 10px 10px 0; }
+    body.refonte .leaders { grid-template-columns: 1fr; }
+    body.refonte #contenu td.nom { font-size: 15.5px; overflow-wrap: normal; word-break: normal; }
+    .podium-site { height: 330px; }
+  }
 </style>
 </head>
 <body>
@@ -771,18 +904,19 @@
 </aside>
 <button class="ouvrir-tchat" id="ouvrirTchat" title="Afficher le tchat" aria-label="Afficher le tchat"><span class="fleche">⇤ </span>💬<span class="mot"> Tchat</span></button>
 <div class="page">
-  <div class="poutre" aria-hidden="true"><span class="lanterne g"><i></i></span><span class="lanterne d"><i></i></span></div>
-  <header>
-    <div class="enseigne"><div class="plaque"><span class="gemme-haut" aria-hidden="true"></span>
-      <h1>Taverne des Héros</h1>
-      <div class="devise">Bataille<i aria-hidden="true">◆</i>Arène<i aria-hidden="true">◆</i>Donjon</div>
-    </div></div>
-    <div class="sous">Le jeu de <b id="chaine">ganollum</b> : joue à plusieurs, directement dans ton navigateur</div>
-    <div class="actions-tete">
-      <a class="live jouer-site" id="lienLive" href="jouer.html" target="_blank" rel="noopener">⚔ Jouer à la Taverne</a><a class="btn-jouer soutien" href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>
-      <button class="btn-jouer btn-direct" id="btnDirect" type="button" style="display:none" aria-expanded="false" aria-controls="direct">📺 Regarder ici</button>
-      <span class="compte" id="compte"></span>
+<header class="salle">
+    <div class="barre-site"><span class="marque">Taverne des Héros</span><a href="#coulisses" data-aller="coulisses">Coulisses</a><a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">Soutenir le jeu</a><span class="compte" id="compte"></span></div>
+    <div class="accroche">
+      <h1>Taverne<br>des Héros</h1>
+      <p class="sous">Bataille, Arène, Donjon : le jeu de <b id="chaine">ganollum</b>. Choisis ta classe, monte ton héros et entre dans le classement de la saison.</p>
+      <div class="actions-tete">
+        <a class="jouer-site" id="lienLive" href="jouer.html" target="_blank" rel="noopener">Jouer maintenant</a>
+        <button class="btn-second" type="button" data-aller="decouvrir">Voir la bande-annonce</button>
+        <button class="btn-jouer btn-direct" id="btnDirect" type="button" style="display:none" aria-expanded="false" aria-controls="direct">📺 Regarder ici</button>
+      </div>
+      <div class="enligne" id="enLigne"></div>
     </div>
+    <div class="podium-site" id="podiumSite" hidden></div>
   </header>
   <!-- 🎬 BANDE-ANNONCE (bêta 1.6, demande de ganollum) : ouverte à la première visite, repliée ensuite (le bouton du haut la rouvre).
        La vidéo YouTube ne se charge qu'au clic sur l'image : la page reste légère et rien n'est demandé à YouTube avant. -->
@@ -824,13 +958,16 @@
 
   <!-- 🧭 (bêta 1.14, demande de ganollum) le menu en 5 rubriques ; sur téléphone il reste collé en bas de l'écran -->
   <nav id="menu" aria-label="Menu du site">
-    <button data-rubrique="classements" class="actif"><span class="ico">🏆</span><span class="lib">Classements</span></button>
+    <button data-rubrique="classements" class="actif"><span class="ico">🏆</span><span class="lib" data-titre="Classement de la saison">Classements</span></button>
     <button data-rubrique="mesheros"><span class="ico">🎒</span><span class="lib">Mes héros</span></button>
     <button data-rubrique="grimoire"><span class="ico">📖</span><span class="lib">Grimoire</span></button>
     <button data-rubrique="armurerie"><span class="ico">🛡</span><span class="lib">Armurerie</span></button>
     <button data-rubrique="decouvrir"><span class="ico">🎮</span><span class="lib">Découvrir</span></button>
     <button data-rubrique="coulisses"><span class="ico">🛠</span><span class="lib">Coulisses</span></button>
   </nav>
+  <section class="panneau-site" id="panneauSite"><span class="rivet a"></span><span class="rivet b"></span><span class="rivet c"></span><span class="rivet d"></span>
+  <div class="bandeau-site"><h2 id="titreRubrique">Classements</h2></div>
+  <div class="filtres-site">
   <div class="sous-nav" id="sousNav">
     <button data-onglet="saison" class="actif">🗓 Saison du mois</button>
     <button data-onglet="heros">🏅 Meilleurs héros</button>
@@ -839,13 +976,15 @@
     <button data-onglet="honneur">🏆 Tableau d'honneur</button>
   </div>
   <div class="recherche"><div class="recherche-boite"><input id="recherche" type="search" placeholder="🔎 Trouve ton héros (ton pseudo Twitch)" autocomplete="off" aria-controls="suggestions"><div class="suggestions" id="suggestions" role="listbox" hidden></div></div></div>
+  </div>
 
   <main class="carte" id="contenu"><div class="vide">Chargement du classement…</div></main>
+  </section>
 
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 1.9.1</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.0</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2092,7 +2231,34 @@ function lignePalier(n) { const p = palier(n); return '<span class="pastille ' +
 // rang : pièce d'or, d'argent, de bronze pour le podium, petit médaillon de bois ensuite (façon Hearthstone)
 const medaille = i => '<span class="medaillon m' + (i < 3 ? i + 1 : 0) + '">' + (i + 1) + '</span>';
 
+
+// 🏰 (site 2.0) le podium de l'accueil : les trois meilleures cotes d'Arène du mois, dessinés par le jeu (images heros/)
+const TETES_HEROS = {"guerrier": [0.4329, 0.4928, 0.1868], "paladin": [0.5, 0.4941, 0.1868], "chasseur": [0.5, 0.4809, 0.1868], "voleur": [0.3947, 0.4862, 0.1868], "pretre": [0.5, 0.4816, 0.1868], "dk": [0.5, 0.4901, 0.1868], "chaman": [0.5, 0.4882, 0.1868], "mage": [0.5, 0.4849, 0.1868], "demoniste": [0.5, 0.4796, 0.1868], "druide": [0.5, 0.4671, 0.1868]};
+function qualiteHeros(h, c) {   // la qualité la plus portée par la classe (0-1 : tenue de départ)
+  const eq = (equipParRole(h) || {})[c + '/' + roleDefaut(h, c)] || {}, n = {};
+  Object.values(eq).forEach(q => { if (q > 0) n[q] = (n[q] || 0) + 1; });
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+  return Math.max(1, Math.min(6, best ? +best[0] : 1));
+}
+function majPodium() {
+  const P = document.getElementById('podiumSite'); if (!P || !D) return;
+  const S = toutesSaisons().find(s => s.enCours), G = (S && S.heros) || [];
+  const top = G.filter(g => g.coteMatchs > 0).sort((a, b) => b.cote - a.cote || b.coteMatchs - a.coteMatchs).slice(0, 3);
+  if (!top.length) { P.hidden = true; return; }
+  const place = (g, k) => {
+    if (!g) return '';
+    const h = D.heros.find(x => x.login === g.login) || { classes: {} }, I = infos(h), c = (I.meilleur && I.meilleur[0]) || 'guerrier';
+    const T = TETES_HEROS[c] || [0.5, 0.49, 0.19], col = COULEURS_CLASSES[c] || '#e0b55a', nomC = CLASSES[c] ? CLASSES[c][1] : c;
+    return '<div class="place-p p' + (k + 1) + '" data-login="' + echap(g.login) + '" title="Voir la fiche de ' + echap(g.nom) + '">' +
+      '<div class="corps-p"><img src="heros/' + c + '-' + qualiteHeros(h, c) + '.webp" alt="">' +
+      '<span class="tete-p" style="--c:' + col + ';left:' + (T[0] * 100) + '%;top:' + (T[1] * 100) + '%;width:' + (T[2] * 100) + '%;height:0;padding-bottom:' + (T[2] * 100) + '%"><i style="position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:' + (k ? 30 : 38) + 'px">' + echap((g.nom || '?').trim().charAt(0).toUpperCase()) + '</i></span></div>' +
+      '<div class="marche-p"><span class="rang-p">' + (k + 1) + '</span><div class="nom-p" style="color:' + col + '">' + echap(g.nom) + '</div><div class="info-p">' + echap(nomC) + ', cote ' + g.cote.toLocaleString('fr-FR') + '</div></div></div>';
+  };
+  P.innerHTML = '<div class="legende"><b>Saison ' + numSaison(S.mois) + ', ' + nomMois(S.mois) + '</b>Les trois meilleures cotes d\'Arène du mois</div>' + place(top[1], 1) + place(top[0], 0) + place(top[2], 2);
+  P.hidden = false;
+}
 function afficher() {
+  try { majPodium(); } catch (e) {}
   const C = document.getElementById('contenu');
   rangerReserve();
   if (rubrique === 'decouvrir') return afficherDecouvrir(C);
@@ -2965,7 +3131,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 </style>
 <script>
 (() => {
-  const REGLAGE = 'auto';   // remplacé par le jeu : 'auto', 'true' ou 'false'
+  const REGLAGE = 'false';   // remplacé par le jeu : 'auto', 'true' ou 'false'
   const d = new Date(), mo = d.getMonth(), jo = d.getDate();
   const actif = REGLAGE === 'true' ? true : REGLAGE === 'false' ? false : (mo === 11 || (mo === 0 && jo <= 6));
   if (!actif) return;
@@ -3392,6 +3558,8 @@ let MSG = null;
 const recent = m => Date.now() - ms(m) < 3 * 60000;
 const echapT = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function majCompteur() {
+  const e = document.getElementById('enLigne');   // (site 2.0) la ligne de l'accueil
+  if (e && P.pret >= 2) e.innerHTML = '🟢 <b>' + P.co + ' héros</b> dans la Taverne' + (P.attente ? ', ' + P.attente + ' partie' + (P.attente > 1 ? 's attendent' : ' attend') + ' des joueurs' : '');
   const z = document.getElementById('tvCompteur'); if (!z || P.pret < 2) return;
   z.innerHTML = '🟢 <b>' + P.co + '</b> connecté' + (P.co > 1 ? 's' : '') + ' · ⚔ <b>' + P.partie + '</b> en partie<br>🚪 <b>' + P.attente + '</b> partie' + (P.attente > 1 ? 's' : '') + ' qui attend' + (P.attente > 1 ? 'ent' : '') + ' des joueurs';
 }
@@ -3428,6 +3596,234 @@ onSnapshot(doc(db, 'taverne', 'commun'), d => {
   T.commun = {}; if (d.exists()) { try { T.commun = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.c = ms(d.data().maj); }
   if (!c1) { c1 = true; recus++; } pret();
 }, erreur);
+</script>
+<script>
+/* Fond animé du site : le menu de la Taverne (code copié du jeu par fond_site.py, ne pas modifier à la main) */
+(() => {
+let ctx = null;
+const CONFIG = {};
+const estNoel = () => { const d = new Date(), m = d.getMonth(), j = d.getDate(); return m === 11 || (m === 0 && j <= 6); };
+const TAV = {"SOL":905,"POTEAUX":[42,660,1260,1878],"APPLIQUES":[[42,500],[660,500],[1260,500],[1878,500]],"FEU":[150,1046],"BOUGIE":[1633,1000],"FENETRES":[150,1770],"BANNIERES":[330,1590],"SAPIN":[1612,1078]}, TAV_FENETRE = {"yHaut":176,"w":104,"h":124}, AMP = [[26,349.8888888888889,"#ff3a3a"],[42,371,"#ffd040"],[58,388.55555555555554,"#3ad06a"],[58,407.8888888888889,"#3a8aff"],[42,429,"#ff8ad8"],[26,446.55555555555554,"#ff3a3a"],[26,465.8888888888889,"#ffd040"],[42,487,"#3ad06a"],[58,504.55555555555554,"#3a8aff"],[58,523.8888888888888,"#ff8ad8"],[42,545,"#ff3a3a"],[26,562.5555555555555,"#ffd040"],[26,581.8888888888888,"#3ad06a"],[42,603,"#3a8aff"],[58,620.5555555555555,"#ff8ad8"],[58,639.8888888888888,"#ff3a3a"],[42,661,"#ffd040"],[26,678.5555555555555,"#3ad06a"],[26,697.8888888888888,"#3a8aff"],[42,719,"#ff8ad8"],[58,736.5555555555555,"#ff3a3a"],[58,755.8888888888888,"#ffd040"],[42,777,"#3ad06a"],[26,794.5555555555555,"#3a8aff"],[26,813.8888888888888,"#ff8ad8"],[42,835,"#ff3a3a"],[58,852.5555555555555,"#ffd040"],[644,349.8888888888889,"#3ad06a"],[660,371,"#3a8aff"],[676,388.55555555555554,"#ff8ad8"],[676,407.8888888888889,"#ff3a3a"],[660,429,"#ffd040"],[644,446.55555555555554,"#3ad06a"],[644,465.8888888888889,"#3a8aff"],[660,487,"#ff8ad8"],[676,504.55555555555554,"#ff3a3a"],[676,523.8888888888888,"#ffd040"],[660,545,"#3ad06a"],[644,562.5555555555555,"#3a8aff"],[644,581.8888888888888,"#ff8ad8"],[660,603,"#ff3a3a"],[676,620.5555555555555,"#ffd040"],[676,639.8888888888888,"#3ad06a"],[660,661,"#3a8aff"],[644,678.5555555555555,"#ff8ad8"],[644,697.8888888888888,"#ff3a3a"],[660,719,"#ffd040"],[676,736.5555555555555,"#3ad06a"],[676,755.8888888888888,"#3a8aff"],[660,777,"#ff8ad8"],[644,794.5555555555555,"#ff3a3a"],[644,813.8888888888888,"#ffd040"],[660,835,"#3ad06a"],[676,852.5555555555555,"#3a8aff"],[1244,349.8888888888889,"#ff8ad8"],[1260,371,"#ff3a3a"],[1276,388.55555555555554,"#ffd040"],[1276,407.8888888888889,"#3ad06a"],[1260,429,"#3a8aff"],[1244,446.55555555555554,"#ff8ad8"],[1244,465.8888888888889,"#ff3a3a"],[1260,487,"#ffd040"],[1276,504.55555555555554,"#3ad06a"],[1276,523.8888888888888,"#3a8aff"],[1260,545,"#ff8ad8"],[1244,562.5555555555555,"#ff3a3a"],[1244,581.8888888888888,"#ffd040"],[1260,603,"#3ad06a"],[1276,620.5555555555555,"#3a8aff"],[1276,639.8888888888888,"#ff8ad8"],[1260,661,"#ff3a3a"],[1244,678.5555555555555,"#ffd040"],[1244,697.8888888888888,"#3ad06a"],[1260,719,"#3a8aff"],[1276,736.5555555555555,"#ff8ad8"],[1276,755.8888888888888,"#ff3a3a"],[1260,777,"#ffd040"],[1244,794.5555555555555,"#3ad06a"],[1244,813.8888888888888,"#3a8aff"],[1260,835,"#ff8ad8"],[1276,852.5555555555555,"#ff3a3a"],[1862,349.8888888888889,"#ffd040"],[1878,371,"#3ad06a"],[1894,388.55555555555554,"#3a8aff"],[1894,407.8888888888889,"#ff8ad8"],[1878,429,"#ff3a3a"],[1862,446.55555555555554,"#ffd040"],[1862,465.8888888888889,"#3ad06a"],[1878,487,"#3a8aff"],[1894,504.55555555555554,"#ff8ad8"],[1894,523.8888888888888,"#ff3a3a"],[1878,545,"#ffd040"],[1862,562.5555555555555,"#3ad06a"],[1862,581.8888888888888,"#3a8aff"],[1878,603,"#ff8ad8"],[1894,620.5555555555555,"#ff3a3a"],[1894,639.8888888888888,"#ffd040"],[1878,661,"#3ad06a"],[1862,678.5555555555555,"#3a8aff"],[1862,697.8888888888888,"#ff8ad8"],[1878,719,"#ff3a3a"],[1894,736.5555555555555,"#ffd040"],[1894,755.8888888888888,"#3ad06a"],[1878,777,"#3a8aff"],[1862,794.5555555555555,"#ff8ad8"],[1862,813.8888888888888,"#ff3a3a"],[1878,835,"#ffd040"],[1894,852.5555555555555,"#3ad06a"],[38,924,"#3a8aff"],[70,929,"#ff8ad8"],[102,930,"#ff3a3a"],[134,927,"#ffd040"],[166,927,"#3ad06a"],[198,930,"#3a8aff"],[230,929,"#ff8ad8"],[262,924,"#ff3a3a"],[60,94.109375,"#ffd040"],[96,97.484375,"#3ad06a"],[132,99.734375,"#3a8aff"],[168,100.859375,"#ff8ad8"],[204,100.859375,"#ff3a3a"],[240,99.734375,"#ffd040"],[276,97.484375,"#3ad06a"],[312,94.109375,"#3a8aff"],[346.5,93.368,"#ff8ad8"],[379.5,95.672,"#ff3a3a"],[412.5,97.4,"#ffd040"],[445.5,98.55199999999999,"#3ad06a"],[478.5,99.128,"#3a8aff"],[511.5,99.128,"#ff8ad8"],[544.5,98.55199999999999,"#ff3a3a"],[577.5,97.4,"#ffd040"],[610.5,95.672,"#3ad06a"],[643.5,93.368,"#3a8aff"],[676.6666666666666,93.67901234567901,"#ff8ad8"],[710,96.44444444444444,"#ff3a3a"],[743.3333333333334,98.41975308641975,"#ffd040"],[776.6666666666666,99.60493827160494,"#3ad06a"],[810,100,"#3a8aff"],[843.3333333333334,99.60493827160494,"#ff8ad8"],[876.6666666666666,98.41975308641975,"#ff3a3a"],[910,96.44444444444444,"#ffd040"],[943.3333333333333,93.67901234567901,"#3ad06a"],[976.6666666666666,93.67901234567901,"#3a8aff"],[1010,96.44444444444444,"#ff8ad8"],[1043.3333333333333,98.41975308641975,"#ff3a3a"],[1076.6666666666667,99.60493827160494,"#ffd040"],[1110,100,"#3ad06a"],[1143.3333333333333,99.60493827160494,"#3a8aff"],[1176.6666666666667,98.41975308641975,"#ff8ad8"],[1210,96.44444444444444,"#ff3a3a"],[1243.3333333333333,93.67901234567901,"#ffd040"],[1276.5,93.368,"#3ad06a"],[1309.5,95.672,"#3a8aff"],[1342.5,97.4,"#ff8ad8"],[1375.5,98.55199999999999,"#ff3a3a"],[1408.5,99.128,"#ffd040"],[1441.5,99.128,"#3ad06a"],[1474.5,98.55199999999999,"#3a8aff"],[1507.5,97.4,"#ff8ad8"],[1540.5,95.672,"#ff3a3a"],[1573.5,93.368,"#ffd040"],[1608,94.109375,"#3ad06a"],[1644,97.484375,"#3a8aff"],[1680,99.734375,"#ff8ad8"],[1716,100.859375,"#ff3a3a"],[1752,100.859375,"#ffd040"],[1788,99.734375,"#3ad06a"],[1824,97.484375,"#3a8aff"],[1860,94.109375,"#ff8ad8"],[104.5,318.88,"#ff3a3a"],[133.5,322.72,"#ffd040"],[162.5,324,"#3ad06a"],[191.5,322.72,"#3a8aff"],[220.5,318.88,"#ff8ad8"],[249.5,318.88,"#ff3a3a"],[278.5,322.72,"#ffd040"],[307.5,324,"#3ad06a"],[336.5,322.72,"#3a8aff"],[365.5,318.88,"#ff8ad8"],[394.5,318.88,"#ff3a3a"],[423.5,322.72,"#ffd040"],[452.5,324,"#3ad06a"],[481.5,322.72,"#3a8aff"],[510.5,318.88,"#ff8ad8"],[539.5,318.88,"#ff3a3a"],[568.5,322.72,"#ffd040"],[597.5,324,"#3ad06a"],[626.5,322.72,"#3a8aff"],[655.5,318.88,"#ff8ad8"],[684.5,318.88,"#ff3a3a"],[713.5,322.72,"#ffd040"],[742.5,324,"#3ad06a"],[771.5,322.72,"#3a8aff"],[800.5,318.88,"#ff8ad8"],[829.5,318.88,"#ff3a3a"],[858.5,322.72,"#ffd040"],[887.5,324,"#3ad06a"],[916.5,322.72,"#3a8aff"],[945.5,318.88,"#ff8ad8"],[974.5,318.88,"#ff3a3a"],[1003.5,322.72,"#ffd040"],[1032.5,324,"#3ad06a"],[1061.5,322.72,"#3a8aff"],[1090.5,318.88,"#ff8ad8"],[1119.5,318.88,"#ff3a3a"],[1148.5,322.72,"#ffd040"],[1177.5,324,"#3ad06a"],[1206.5,322.72,"#3a8aff"],[1235.5,318.88,"#ff8ad8"],[1264.5,318.88,"#ff3a3a"],[1293.5,322.72,"#ffd040"],[1322.5,324,"#3ad06a"],[1351.5,322.72,"#3a8aff"],[1380.5,318.88,"#ff8ad8"],[1409.5,318.88,"#ff3a3a"],[1438.5,322.72,"#ffd040"],[1467.5,324,"#3ad06a"],[1496.5,322.72,"#3a8aff"],[1525.5,318.88,"#ff8ad8"],[1554.5,318.88,"#ff3a3a"],[1583.5,322.72,"#ffd040"],[1612.5,324,"#3ad06a"],[1641.5,322.72,"#3a8aff"],[1670.5,318.88,"#ff8ad8"],[1699.5,318.88,"#ff3a3a"],[1728.5,322.72,"#ffd040"],[1757.5,324,"#3ad06a"],[1786.5,322.72,"#3a8aff"],[1815.5,318.88,"#ff8ad8"]];
+function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+function formeLisse(pts) {
+  const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  ctx.beginPath();
+  const m0 = mid(pts[n - 1], pts[0]);
+  ctx.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < n; i++) {
+    const m = mid(pts[i], pts[(i + 1) % n]);
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+  }
+  ctx.closePath();
+}
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function flamme(x, y, t, taille = 1, c = ['#fff4b0', '#ffb030', 'rgba(255,80,0,0)']) {
+  const f = Math.sin(t / 90 + x) * 3, h = (34 + Math.sin(t / 130 + x * 2) * 6) * taille;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y - 10 * taille, 2, x, y - 10 * taille, 120 * taille);
+  g.addColorStop(0, 'rgba(255,170,60,0.6)'); g.addColorStop(1, 'rgba(255,120,0,0)');
+  ctx.fillStyle = g; ellipse(x, y - 10 * taille, 120 * taille, 120 * taille); ctx.fill();
+  const g2 = ctx.createRadialGradient(x, y - h * 0.3, 1, x, y - h * 0.3, h * 0.7);
+  g2.addColorStop(0, c[0]); g2.addColorStop(0.5, c[1]); g2.addColorStop(1, c[2]);
+  ctx.fillStyle = g2; formeLisse([[x - 12 * taille, y], [x + f, y - h], [x + 12 * taille, y]]); ctx.fill();
+  ctx.restore();
+}
+function lanterne(x, t, phase) {
+  const a = Math.sin(t / 1300 + phase) * 0.06;
+  ctx.save(); ctx.translate(x, 30); ctx.rotate(a);
+  ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, 70); ctx.stroke();
+  const lum = 0.75 + 0.25 * Math.sin(t / 170 + phase) * Math.sin(t / 290);
+  const g = ctx.createRadialGradient(0, 110, 4, 0, 110, 130);
+  g.addColorStop(0, 'rgba(255,190,90,' + 0.35 * lum + ')'); g.addColorStop(1, 'rgba(255,150,50,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 110, 130, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3a2614'; ctx.fillRect(-22, 68, 44, 10); ctx.fillRect(-18, 142, 36, 10);
+  ctx.fillStyle = 'rgba(255,200,110,' + (0.55 + 0.35 * lum) + ')'; rrect(-17, 78, 34, 64, 6); ctx.fill();
+  ctx.strokeStyle = '#3a2614'; ctx.lineWidth = 4; rrect(-17, 78, 34, 64, 6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 78); ctx.lineTo(0, 142); ctx.moveTo(-17, 110); ctx.lineTo(17, 110); ctx.stroke();
+  ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.ellipse(0, 108, 4, 8 + lum * 2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// lustre en bois façon roue de charrette : suspendu par trois chaînes, bougies posées sur la jante
+function lustre(x, t) {
+  const a = Math.sin(t / 1700) * 0.02, cy = 74, R = 165, r = 20;   // centre, rayon, aplatissement (vue de biais)
+  ctx.save(); ctx.translate(x, 0); ctx.rotate(a);
+  // halo de lumière
+  const lum = 0.8 + 0.2 * Math.sin(t / 210) * Math.sin(t / 330);
+  const g = ctx.createRadialGradient(0, cy - 10, 10, 0, cy - 10, 320);
+  g.addColorStop(0, 'rgba(255,190,90,' + 0.3 * lum + ')'); g.addColorStop(1, 'rgba(255,150,50,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, cy - 10, 320, 130, 0, 0, Math.PI * 2); ctx.fill();
+  // chaînes : du haut de l'écran jusqu'à la jante
+  ctx.strokeStyle = '#8a7a66'; ctx.lineWidth = 2.5;
+  for (const an of [Math.PI * 0.15, Math.PI * 0.85, Math.PI * 1.5]) {
+    const px = Math.cos(an) * R * 0.92, py = cy + Math.sin(an) * r * 0.92;
+    ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(px, py); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const boisG = (y0, y1) => { const gg = ctx.createLinearGradient(0, y0, 0, y1); gg.addColorStop(0, '#9a6a38'); gg.addColorStop(1, '#4a2c14'); return gg; };
+  // rayons et moyeu
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 8; k++) {
+    const an = k / 8 * Math.PI * 2;
+    ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(Math.cos(an) * R, cy + Math.sin(an) * r); ctx.stroke();
+    ctx.strokeStyle = '#7a5028'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(Math.cos(an) * R, cy + Math.sin(an) * r); ctx.stroke();
+  }
+  ctx.fillStyle = boisG(cy - 14, cy + 14); ctx.beginPath(); ctx.ellipse(0, cy, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#2b2b30'; ctx.lineWidth = 3; ctx.stroke();
+  // bougies : on place celles du fond avant la jante, celles de devant après
+  const bougies = [];
+  for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + Math.PI / 8; bougies.push({ x: Math.cos(an) * R, y: cy + Math.sin(an) * r, i }); }
+  const jante = (debut, fin) => {
+    // épaisse jante de bois avec un cerclage de fer
+    ctx.lineWidth = 16; ctx.strokeStyle = '#3a2412';
+    ctx.beginPath(); ctx.ellipse(0, cy, R, r, 0, debut, fin); ctx.stroke();
+    ctx.lineWidth = 11; ctx.strokeStyle = boisG(cy - r, cy + r);
+    ctx.beginPath(); ctx.ellipse(0, cy, R, r, 0, debut, fin); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#5a5a60';
+    ctx.beginPath(); ctx.ellipse(0, cy + 4, R, r, 0, debut, fin); ctx.stroke();
+  };
+  jante(Math.PI, Math.PI * 2);
+  const noel = estNoel() && CONFIG.DECOR_MENU !== false;
+  if (noel) lustreNoel(R, r, cy, t, false);
+  for (const b of bougies) if (b.y <= cy) petiteBougie(b.x, b.y - 6, t, b.i, 0.85);
+  jante(0, Math.PI);
+  if (noel) lustreNoel(R, r, cy, t, true);
+  for (const b of bougies) if (b.y > cy) petiteBougie(b.x, b.y - 6, t, b.i, 1);
+  ctx.restore();
+}
+// 🎄 Noël : une couronne de sapin posée sur la jante du lustre, des nœuds rouges et des boules qui pendent en se balançant
+function lustreNoel(R, r, cy, t, devant) {
+  const a0 = devant ? 0 : Math.PI, a1 = devant ? Math.PI : Math.PI * 2, h = (k, b) => { const v = Math.sin(k * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  ctx.save(); ctx.lineCap = 'round';
+  for (let k = 0; k <= 64; k++) {
+    const a = a0 + (a1 - a0) * k / 64, x = Math.cos(a) * R, y = cy + Math.sin(a) * r - 5;
+    for (let b = 0; b < 4; b++) {
+      const u = h(k + (devant ? 100 : 0), b), an = u * Math.PI * 2, L = 6 + u * 8;
+      ctx.strokeStyle = ['#1e4a2c', '#2a5e36', '#173d22', '#2e6a3a'][(k + b) % 4]; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L * 0.7); ctx.stroke();
+    }
+  }
+  if (devant) {
+    [[0.3, '#c8202e'], [0.95, '#d8b040'], [1.6, '#2a5ab8'], [2.25, '#c8202e'], [2.85, '#d8b040']].forEach(([an, c], i) => {   // les boules
+      const x = Math.cos(an) * R, y = cy + Math.sin(an) * r + 4, L = 22 + 12 * h(i, 7), bal = Math.sin(t / 800 + i * 1.3) * 3;
+      ctx.strokeStyle = '#d8b040'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + bal, y + L); ctx.stroke();
+      const g = ctx.createRadialGradient(x + bal - 3, y + L + 6, 1, x + bal, y + L + 9, 10); g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, c); g.addColorStop(1, '#1a0a0a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + bal, y + L + 9, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c8a040'; ctx.fillRect(x + bal - 3, y + L - 1, 6, 4);
+    });
+    for (const an of [0.05, Math.PI / 2, Math.PI - 0.05]) {   // trois nœuds rouges sur la couronne
+      const x = Math.cos(an) * R, y = cy + Math.sin(an) * r - 4;
+      ctx.fillStyle = '#9a1420';
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * 6, y + 20); ctx.lineTo(x + s * 11, y + 18); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = '#d82a36';
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + s * 6, y - 12, x + s * 16, y - 8, x + s * 13, y); ctx.bezierCurveTo(x + s * 16, y + 8, x + s * 6, y + 9, x, y); ctx.fill(); }
+      ctx.fillStyle = '#b81c28'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function petiteBougie(x, y, t, i, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.fillStyle = '#2b2b30'; ctx.fillRect(-9, -3, 18, 5);                       // coupelle
+  ctx.fillStyle = '#efe4c8'; rrect(-6, -30, 12, 28, 2); ctx.fill();             // cire
+  const f = 1 + Math.sin(t / 80 + i * 1.7) * 0.15 + Math.sin(t / 33 + i) * 0.06;
+  ctx.fillStyle = 'rgba(255,200,110,0.25)'; ctx.beginPath(); ctx.arc(0, -40, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.ellipse(0, -39, 4, 9 * f, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.ellipse(0, -37, 2, 5 * f, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+const decor = noel => ({ amp: noel ? AMP : [], anim(t) {
+    const [fx, fy] = TAV.FEU;
+    const v = 0.75 + 0.25 * Math.sin(t / 130) * Math.sin(t / 83 + 1);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(fx, fy - 40, 10, fx, fy - 40, 380); g.addColorStop(0, 'rgba(255,140,50,' + (0.09 * v).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,100,20,0)');
+    ctx.fillStyle = g; ctx.fillRect(fx - 380, fy - 420, 760, 760);
+    for (let i = 0; i < 9; i++) {   // étincelles qui montent du foyer
+      const h1 = Math.abs(Math.sin(i * 12.99) * 4375.5 % 1), p = ((t / (1300 + h1 * 900) + h1) % 1);
+      const x = fx + (h1 - 0.5) * 150 + Math.sin(t / 300 + i) * 10 * p, y = fy - 40 - p * 160, a = (1 - p) * 0.9;
+      ctx.fillStyle = 'rgba(255,' + Math.round(150 + 80 * h1) + ',60,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y, 1.4 + h1 * 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    for (const [dx, s, d] of [[-48, 0.5, 0], [44, 0.48, 300], [-8, 0.72, 700], [20, 0.45, 1100]]) flamme(fx + dx, fy - 16, t + d, s);
+    TAV.APPLIQUES.forEach(([x, y], i) => flamme(x, y, t + i * 377, 0.3));
+    if (!noel) flamme(TAV.BOUGIE[0], TAV.BOUGIE[1], t + 911, 0.3);
+    if (noel) {
+      // les ampoules scintillent (chacune à son rythme)
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      this.amp.forEach(([x, y, c], i) => {
+        const v = 0.55 + 0.45 * Math.sin(t / (500 + (i % 7) * 90) + i * 1.7);
+        const g = ctx.createRadialGradient(x, y, 1, x, y, 20); g.addColorStop(0, c + Math.round(150 * v).toString(16).padStart(2, '0')); g.addColorStop(1, c + '00');
+        ctx.fillStyle = g; ctx.fillRect(x - 20, y - 20, 40, 40);
+      });
+      ctx.restore();
+      // la neige tombe derrière les vitres
+      const { yHaut, w, h } = TAV_FENETRE;
+      for (const fxw of TAV.FENETRES) {
+        const x0 = fxw - w / 2, ya = yHaut + w / 2;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(x0, yHaut + h); ctx.lineTo(x0, ya); ctx.arc(fxw, ya, w / 2, Math.PI, 0); ctx.lineTo(x0 + w, yHaut + h); ctx.closePath(); ctx.clip();
+        for (let i = 0; i < 16; i++) {
+          const h1 = Math.abs(Math.sin(i * 12.9898 + fxw) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 78.233 + fxw) * 12543.31) % 1;
+          const v = 18 + h1 * 22, y = yHaut + ((h1 * h + t / 1000 * v) % (h + 10)) - 5, x = x0 + (h2 * w + Math.sin(t / 1300 + i) * 6 + t / 1000 * 4) % w;
+          ctx.fillStyle = 'rgba(240,246,255,' + (0.55 + h2 * 0.4) + ')'; ctx.beginPath(); ctx.arc(x, y, 0.9 + h2 * 1.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  } });
+// le moteur : une toile fixe derrière la page, l'image peinte du menu, puis les flammes du jeu par-dessus
+const W = 1920, H = 1080;
+window.fondSite = (base) => {
+  const noel = estNoel(), D = decor(noel), img = new Image();
+  const c = document.createElement('canvas'); c.id = 'fondSite'; c.setAttribute('aria-hidden', 'true');
+  document.body.prepend(c);
+  const g = c.getContext('2d');
+  const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let L = 0, Hh = 0, dpr = 1, s = 1, ox = 0, pret = false, dernier = 0;
+  const taille = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5); L = innerWidth; Hh = innerHeight;
+    c.width = Math.round(L * dpr); c.height = Math.round(Hh * dpr);
+    s = Math.max(L / W, Hh / H); ox = (L - W * s) / 2;
+    if (pret) dessiner(performance.now());
+  };
+  const dessiner = t => {
+    g.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, 0);
+    g.drawImage(img, 0, 0);
+    ctx = g;
+    try { D.anim(t); g.save(); lustre(960, t); lanterne(150, t, 0); lanterne(1770, t, 1.7); g.restore(); } catch (e) {}
+  };
+  const boucle = t => {
+    requestAnimationFrame(boucle);
+    if (!pret || document.hidden || t - dernier < 40) return;   // 25 images par seconde suffisent
+    dernier = t; dessiner(t);
+  };
+  img.onload = () => { pret = true; taille(); if (!calme) requestAnimationFrame(boucle); };
+  img.src = (base || '') + (noel ? 'fond-menu-noel.jpg' : 'fond-menu.jpg');
+  addEventListener('resize', taille);
+  taille();
+};
+
+})();
+
+</script>
+<script>
+(() => {   // 🏰 (site 2.0) le fond animé, les liens de l'accueil vers les rubriques, le titre du panneau
+  document.body.classList.add('refonte');
+  try { window.fondSite(''); } catch (e) {}
+  document.addEventListener('click', e => { const a = e.target.closest('[data-aller]'); if (!a) return; e.preventDefault();
+    const b = document.querySelector('nav#menu button[data-rubrique="' + a.dataset.aller + '"]'); if (b) b.click(); });
+  const titre = document.getElementById('titreRubrique'), nav = document.getElementById('menu');
+  const maj = () => { const b = nav && nav.querySelector('button.actif .lib'); if (titre && b) titre.textContent = b.dataset.titre || b.textContent; };
+  if (nav) { new MutationObserver(maj).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] }); maj(); }
+})();
 </script>
 </body>
 </html>
