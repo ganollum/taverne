@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 2.2.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.3.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -899,6 +899,11 @@
   .tv-envoi { padding: 9px 14px; border-radius: 8px; border: 0; cursor: pointer; font: 700 15px "Alegreya Sans", sans-serif; color: #2a1404; background: linear-gradient(180deg, #ffd86a, #e0a43a); }
   .tv-note { min-height: 1.2em; margin-top: 6px; font-size: 13px; color: #ffb08a; }
   .tv-note:empty { display: none; }
+  /* (site 2.3.1, choix B de ganollum) une légère transparence : on devine le décor derrière les panneaux (85 %) */
+  body.refonte .panneau-site, body.refonte .tchat { background: radial-gradient(ellipse at 50% 0%, rgba(42,34,51,.85), rgba(23,18,28,.85) 60%, rgba(16,12,21,.85)) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  @media (min-width: 761px) { body.refonte nav#menu button:not(.actif) { background: linear-gradient(180deg, rgba(44,38,51,.85), rgba(26,21,31,.85)); } }
+  body.refonte .quoi-neuf { background: rgba(12,9,17,.75); }
+  .marche-p { background: linear-gradient(180deg, rgba(58,51,64,.85), rgba(28,23,34,.85)); }
   /* téléphone : l'accueil passe en colonne, le podium dessous */
   @media (max-width: 900px) {
     body.refonte header.salle { grid-template-columns: 1fr; min-height: 0; }
@@ -1011,7 +1016,7 @@
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.2.1</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.3.1</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -3862,10 +3867,10 @@ const decor = noel => ({ amp: noel ? AMP : [], anim(t) {
   } });
 // le moteur : une toile fixe derrière la page, l'image peinte du menu, puis les flammes du jeu par-dessus
 const W = 1920, H = 1080;
-window.fondSite = (base) => {
+window.fondSite = (base, parent) => {
   const noel = estNoel(), D = decor(noel), img = new Image();
   const c = document.createElement('canvas'); c.id = 'fondSite'; c.setAttribute('aria-hidden', 'true');
-  document.body.prepend(c);
+  (parent || document.body).prepend(c);
   const g = c.getContext('2d');
   const calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let L = 0, Hh = 0, dpr = 1, s = 1, ox = 0, pret = false, dernier = 0;
@@ -3883,7 +3888,7 @@ window.fondSite = (base) => {
   };
   const boucle = t => {
     requestAnimationFrame(boucle);
-    if (!pret || document.hidden || t - dernier < 40) return;   // 25 images par seconde suffisent
+    if (!pret || document.hidden || t - dernier < 40 || !c.getClientRects().length) return;   // 25 images par seconde suffisent ; rien quand le fond est caché
     dernier = t; dessiner(t);
   };
   img.onload = () => { pret = true; taille(); if (!calme) requestAnimationFrame(boucle); };
