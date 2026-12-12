@@ -20,6 +20,29 @@
     }, true);
   }
 
+  // 0 bis) (site 2.5.1) Filet de sécurité des jeux : quand une image plante, le jeu remettait son pinceau à zéro avec
+  // ctx.reset(), qui EFFACE aussi l'écran : si l'erreur revenait à chaque image (le temps d'un sort), l'écran restait noir
+  // 1 à 3 s. On remet seulement le pinceau à zéro (l'image suivante redessine tout par-dessus) et on note l'erreur (F8).
+  if (window !== haut && window.CanvasRenderingContext2D) {
+    CanvasRenderingContext2D.prototype.reset = function () {
+      for (var i = 0; i < 64; i++) this.restore();
+      this.setTransform(1, 0, 0, 1, 0, 0); this.globalAlpha = 1; this.globalCompositeOperation = 'source-over';
+      try { this.filter = 'none'; } catch (e) {} this.shadowBlur = 0; this.shadowColor = 'rgba(0,0,0,0)'; this.lineWidth = 1;
+    };
+    window.__erreursDessin = [];
+    var ce = console.error;
+    console.error = function (a, e) {
+      if (a === 'Erreur de dessin') {
+        var msg = String(e && e.message || e), lieu = String(e && e.stack || '').split('\n')[1] || '', E = null;
+        try { E = (0, eval)('S'); } catch (x) {}
+        var L = window.__erreursDessin, der = L[L.length - 1];
+        if (der && der.msg === msg) { der.n++; der.t = Date.now(); }
+        else { L.push({ msg: msg, lieu: lieu.trim().slice(0, 120), n: 1, t: Date.now(), journal: E && E.log ? E.log.slice(-2).map(function (l) { return l.txt; }) : [] }); if (L.length > 5) L.shift(); }
+      }
+      return ce.apply(console, arguments);
+    };
+  }
+
   // 1) Sauvegardes du site rangées à part (préfixe) : celles du stream ne sont jamais touchées.
   var P = 'taverneWeb:';
   var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, c = S.clear;
@@ -10751,6 +10774,29 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
     }, true);
   }
 
+  // 0 bis) (site 2.5.1) Filet de sécurité des jeux : quand une image plante, le jeu remettait son pinceau à zéro avec
+  // ctx.reset(), qui EFFACE aussi l'écran : si l'erreur revenait à chaque image (le temps d'un sort), l'écran restait noir
+  // 1 à 3 s. On remet seulement le pinceau à zéro (l'image suivante redessine tout par-dessus) et on note l'erreur (F8).
+  if (window !== haut && window.CanvasRenderingContext2D) {
+    CanvasRenderingContext2D.prototype.reset = function () {
+      for (var i = 0; i < 64; i++) this.restore();
+      this.setTransform(1, 0, 0, 1, 0, 0); this.globalAlpha = 1; this.globalCompositeOperation = 'source-over';
+      try { this.filter = 'none'; } catch (e) {} this.shadowBlur = 0; this.shadowColor = 'rgba(0,0,0,0)'; this.lineWidth = 1;
+    };
+    window.__erreursDessin = [];
+    var ce = console.error;
+    console.error = function (a, e) {
+      if (a === 'Erreur de dessin') {
+        var msg = String(e && e.message || e), lieu = String(e && e.stack || '').split('\\n')[1] || '', E = null;
+        try { E = (0, eval)('S'); } catch (x) {}
+        var L = window.__erreursDessin, der = L[L.length - 1];
+        if (der && der.msg === msg) { der.n++; der.t = Date.now(); }
+        else { L.push({ msg: msg, lieu: lieu.trim().slice(0, 120), n: 1, t: Date.now(), journal: E && E.log ? E.log.slice(-2).map(function (l) { return l.txt; }) : [] }); if (L.length > 5) L.shift(); }
+      }
+      return ce.apply(console, arguments);
+    };
+  }
+
   // 1) Sauvegardes du site rangées à part (préfixe) : celles du stream ne sont jamais touchées.
   var P = 'taverneWeb:';
   var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, c = S.clear;
@@ -14512,7 +14558,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.5</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.5.1</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14723,6 +14769,8 @@ document.addEventListener('keydown', ev => {
     const pics = w && w.__pics ? w.__pics.slice(-3).reverse() : [];
     const age = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
     d.textContent += '\nF9 flash des coups : ' + (window.__diag.sansFlash ? 'COUPÉ' : 'actif') + ' · F10 flous : ' + (window.__diag.sansFlou ? 'COUPÉS' : 'actifs');
+    const errs = w && w.__erreursDessin ? w.__erreursDessin.slice(-2).reverse() : [];   // (site 2.5.1) images qui ont planté
+    for (const er of errs) d.textContent += '\n✖ erreur de dessin ×' + er.n + ' (il y a ' + age(Date.now() - er.t) + ') : ' + er.msg + '\n  ' + er.lieu + (er.journal.length ? '\n  après : ' + er.journal.join(' | ') : '');
     if (!pics.length) d.textContent += '\naucun à-coup';
     for (const pic of pics) d.textContent += '\n⚠ pic ' + pic.ms + ' ms (il y a ' + age(Date.now() - pic.t) + ') après :\n  ' + pic.journal.join('\n  ');
     avant = { w, n }; t0 = t;
