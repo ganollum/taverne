@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 2.1.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.2 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -869,7 +869,7 @@
   /* le tchat, à droite : un panneau au bandeau violet */
   body.refonte .tchat { top: 16px; bottom: 16px; right: 12px; border-radius: 10px; border: 3px solid; border-color: #8a8496 #2c2733 #1b1720 #5c566a;
     background: radial-gradient(ellipse at 50% 0%, #2a2233, var(--cuir) 60%, #100c15); box-shadow: 0 0 0 2px #07050b, 0 24px 50px rgba(0,0,0,.6); overflow: hidden; }
-  body.refonte .tchat-tete { font: 700 18px "Cinzel", Georgia, serif; color: #fff1cf; background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 40%, rgba(0,0,0,.35)), linear-gradient(90deg, #3a2470, #6a48c0 45%, #3a2470); border-bottom: 2px solid #07050b; }
+  body.refonte .tchat-tete { font: 700 16px "Cinzel", Georgia, serif; color: #fff1cf; background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 40%, rgba(0,0,0,.35)), linear-gradient(90deg, #3a2470, #6a48c0 45%, #3a2470); border-bottom: 2px solid #07050b; }
   body.refonte .ouvrir-tchat { background: linear-gradient(90deg, #3a2470, #6a48c0); border-color: #8a8496; color: #fff; }
   body.refonte footer { background: rgba(12,9,17,.82); border: 1px solid rgba(224,181,90,.35); box-shadow: none; color: #d8cfc0; border-radius: 10px; }
   /* (site 2.1.1) la fiche d'un héros : même cuir sombre et même métal que le reste (plus de bois) */
@@ -884,6 +884,16 @@
   body.refonte .fiche .onglets-fiche button[data-fonglet="arene"].actif { color: #fff; border-color: #ff8a6a; background: linear-gradient(180deg, #c8503a, #7a1c10); }
   body.refonte .fiche .classe { background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.24)); border: 1px solid #0a0710; box-shadow: inset 0 2px 5px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.06); }
   body.refonte .fiche .equipement { box-shadow: 0 0 0 3px #3a3342, 0 0 0 5px #07050b, inset 0 0 30px rgba(0,0,0,.6); }
+  /* ✍ (site 2.2) écrire dans le tchat ; sur ordinateur, le tchat reste ouvert */
+  @media (min-width: 1001px) { body.refonte #fermerTchat { display: none; } }
+  .tv-saisie { flex: none; padding: 10px 12px 12px; border-top: 1px solid rgba(255,255,255,.08); }
+  .tv-saisie .tv-ecrire { display: block; width: 100%; margin: 0; border: 0; cursor: pointer; font: 700 15px "Alegreya Sans", sans-serif; }
+  .tv-ligne { display: flex; gap: 8px; }
+  .tv-champ { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #4a4356; background: #0b0810; color: #f1e7d6; font: 15px "Alegreya Sans", sans-serif; }
+  .tv-champ:focus { outline: none; border-color: #e0b55a; }
+  .tv-envoi { padding: 9px 14px; border-radius: 8px; border: 0; cursor: pointer; font: 700 15px "Alegreya Sans", sans-serif; color: #2a1404; background: linear-gradient(180deg, #ffd86a, #e0a43a); }
+  .tv-note { min-height: 1.2em; margin-top: 6px; font-size: 13px; color: #ffb08a; }
+  .tv-note:empty { display: none; }
   /* téléphone : l'accueil passe en colonne, le podium dessous */
   @media (max-width: 900px) {
     body.refonte header.salle { grid-template-columns: 1fr; min-height: 0; }
@@ -996,7 +1006,7 @@
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.1.1</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.2</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2995,7 +3005,7 @@ async function charger() {
   function poser() {   // (site 1.5) le tchat de la Taverne et le compteur de joueurs (remplis par Firebase)
     if (pose) return; pose = true;
     boite.insertAdjacentHTML('beforeend', '<div class="tv-compteur" id="tvCompteur">…</div><div class="tv-fil" id="tvFil"><div class="tchat-info">Chargement du tchat…</div></div>'
-      + '<a class="tv-ecrire" href="jouer.html" target="_blank" rel="noopener">✍ Écrire dans le tchat : ouvre le jeu</a>');
+      + '<div class="tv-saisie" id="tvSaisie"></div>');
     if (window.majTchatTaverne) window.majTchatTaverne();
   }
   function montrer(oui) {
@@ -3004,7 +3014,7 @@ async function charger() {
     try { localStorage.setItem('taverneTchat', oui ? '1' : '0'); } catch (e) {}
   }
   let m = null; try { m = localStorage.getItem('taverneTchat'); } catch (e) {}
-  montrer(m ? m === '1' : innerWidth > 1000);   // ouvert par défaut sur ordinateur, replié sur téléphone
+  montrer(innerWidth > 1000 ? true : (m ? m === '1' : false));   // (site 2.2) toujours ouvert sur ordinateur   // ouvert par défaut sur ordinateur, replié sur téléphone
   document.getElementById('fermerTchat').onclick = () => montrer(false);
   document.getElementById('ouvrirTchat').onclick = () => montrer(true);
 })();
@@ -3489,15 +3499,16 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
 <script type="module">
 // (site 1.3) Les héros sont lus dans Firebase, en direct, à la place de classement.json.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, onSnapshot, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-const db = getFirestore(initializeApp({
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, writeBatch, serverTimestamp, onSnapshot, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+const app = initializeApp({
   apiKey: "AIzaSyDG6PYy0AdF2IShVVyfc3E8fiTHRb71S2M",
   authDomain: "taverne-des-heros-e014c.firebaseapp.com",
   projectId: "taverne-des-heros-e014c",
   storageBucket: "taverne-des-heros-e014c.firebasestorage.app",
   messagingSenderId: "503967098588",
   appId: "1:503967098588:web:00b527d3ab20427a1b7619"
-}));
+}), db = getFirestore(app), auth = getAuth(app);
 // 🖼 (site 2.1) le portrait d'un héros, dessiné par le jeu à sa dernière partie (podium de l'accueil)
 const PORTRAITS = {};
 window.__lirePortrait = login => PORTRAITS[login] || (PORTRAITS[login] = getDoc(doc(db, 'portraits', login)).then(d => (d.exists() ? d.data() : null)).catch(() => null));
@@ -3590,7 +3601,53 @@ function majFil() {
     : '<div class="tchat-info">Personne n\'a encore écrit. Viens dire bonjour !</div>';
   if (enBas || !z.dataset.vu) { z.scrollTop = z.scrollHeight; z.dataset.vu = '1'; }
 }
-window.majTchatTaverne = () => { majCompteur(); majFil(); };
+window.majTchatTaverne = () => { majCompteur(); majFil(); majSaisie(); };
+// ✍ (site 2.2) écrire dans le tchat depuis le classement : même compte que le jeu (Google + Twitch lié), mêmes règles
+const ADMIN_UID = 'eu594EoRVdXvgB9E6FH3EY8oK8N2';
+const propreNom = t => String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 16);
+let MOI = undefined, dernierMsg = 0;   // undefined : on ne sait pas encore ; null : personne de connecté
+onAuthStateChanged(auth, async u => {
+  if (!u) { MOI = null; majSaisie(); return; }
+  let tw = null; try { const d = await getDoc(doc(db, 'joueurs', u.uid)); tw = d.exists() && d.data().twitch && d.data().twitch.login ? d.data().twitch : null; } catch (e) {}
+  const nom = tw ? propreNom(tw.nom) || tw.login : '';
+  MOI = { uid: u.uid, nom: tw && !(tw.login === 'ganollum' && u.uid !== ADMIN_UID) ? nom : '' };
+  majSaisie();
+});
+function noteTchat(t) { const n = document.getElementById('tvNote'); if (n) { n.textContent = t; clearTimeout(noteTchat.m); noteTchat.m = setTimeout(() => { n.textContent = ''; }, 5000); } }
+function majSaisie() {
+  const z = document.getElementById('tvSaisie'); if (!z || MOI === undefined) return;
+  const etat = MOI && MOI.nom ? 'ok' : MOI ? 'twitch' : 'co';
+  if (z.dataset.etat === etat) return; z.dataset.etat = etat;
+  if (etat === 'co') {
+    z.innerHTML = '<button class="tv-ecrire" type="button" id="tvCo">✍ Se connecter pour écrire</button>';
+    document.getElementById('tvCo').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { if (e && e.code !== 'auth/popup-closed-by-user') alert('Connexion impossible (' + (e.code || 'erreur') + ').'); });
+    return;
+  }
+  if (etat === 'twitch') { z.innerHTML = '<a class="tv-ecrire" href="jouer.html" target="_blank" rel="noopener">🟣 Lie ton compte Twitch dans le jeu pour écrire</a>'; return; }
+  z.innerHTML = '<div class="tv-ligne"><input class="tv-champ" id="tvChamp" maxlength="200" placeholder="Écris un message…" autocomplete="off"><button class="tv-envoi" type="button" id="tvEnvoi">Envoyer</button></div><div class="tv-note" id="tvNote"></div>';
+  const champ = document.getElementById('tvChamp');
+  const envoyerMsg = async () => {
+    const texte = champ.value.replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!texte || !MOI || !MOI.nom) return;
+    if (texte === '/clear_taverne') {   // 🧹 ganollum vide le tchat de la Taverne
+      champ.value = '';
+      if (MOI.uid !== ADMIN_UID) return noteTchat('Commande réservée à ganollum.');
+      if (!confirm('Vider le tchat de la Taverne pour tout le monde ?')) return;
+      try { const t = await getDocs(collection(db, 'tchat')), refs = []; t.forEach(d => refs.push(d.ref));
+        for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+        noteTchat('🧹 Tchat vidé (' + refs.length + ' message' + (refs.length > 1 ? 's' : '') + ').'); }
+      catch (e) { console.warn('[Taverne] /clear_taverne', e); noteTchat('Le tchat n\'a pas pu être vidé.'); }
+      return;
+    }
+    if (texte.startsWith('!')) return noteTchat('Les commandes du jeu (!…) marchent dans une partie.');
+    if (Date.now() - dernierMsg < 3000) return noteTchat('Doucement : un message toutes les 3 secondes.');
+    dernierMsg = Date.now(); champ.value = '';
+    try { await addDoc(collection(db, 'tchat'), { uid: MOI.uid, nom: MOI.nom, texte, t: serverTimestamp() }); }
+    catch (e) { console.warn('[Taverne] message', e); noteTchat('Message non envoyé.'); champ.value = texte; }
+  };
+  document.getElementById('tvEnvoi').onclick = envoyerMsg;
+  champ.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') envoyerMsg(); });
+}
 // (site 1.7.2) on garde les documents reçus et on recompte chaque minute : une partie ou un joueur
 // qui a fermé son onglet sans prévenir sort du compteur après 3 minutes, même si rien d'autre ne bouge
 let PRES = [], SAL = [];

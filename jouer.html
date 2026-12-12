@@ -14480,7 +14480,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.1.1</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.2</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -15720,13 +15720,13 @@ function demarrerTchat() {
     const envoyerMsg = async () => {
       const texte = $(s).value.replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!texte) return;
-      // 🧹 /clear : ganollum vide le tchat de la Taverne
-      if (texte === '/clear') {
+      // 🧹 /clear_taverne : ganollum vide le tchat de la Taverne (site 2.2 : plus « /clear », qui sert aussi dans le tchat Twitch)
+      if (texte === '/clear_taverne') {
         $(s).value = '';
         if (!ADMIN()) { info('Commande réservée à ganollum.'); return; }
         if (!confirm('Vider le tchat de la Taverne pour tout le monde ?')) return;
         try { const t = await getDocs(collection(db, 'tchat')), ops = []; t.forEach(d => ops.push([d.ref, null])); await ecrireParLots(ops); info('🧹 Tchat vidé (' + ops.length + ' message' + (ops.length > 1 ? 's' : '') + ').'); }
-        catch (e) { console.warn('[Taverne] /clear', e); info('Le tchat n\'a pas pu être vidé.'); }
+        catch (e) { console.warn('[Taverne] /clear_taverne', e); info('Le tchat n\'a pas pu être vidé.'); }
         return;
       }
       // une commande du jeu (!1 b, !classe 5 3…) part dans la partie, comme dans le tchat Twitch, pas dans le tchat de la Taverne
