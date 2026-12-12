@@ -14480,7 +14480,7 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.1</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.1.1</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14979,26 +14979,34 @@ async function envoyer() {
 function plusTard() { if (uid && !minuterie) minuterie = setTimeout(envoyer, 5000); }
 // 🖼 (site 2.1) LE PORTRAIT DU HÉROS pour le podium du classement : le Donjon le dessine tel qu'il est (classe, spé,
 // chaque pièce portée), en petite image, enregistrée dans portraits/{login}. Refait seulement quand sa tenue change.
-const PORTRAIT_JS = "window.__portrait = function (login, nom, classe, spe) {\n" +
-  "  const p = { login: login, nom: nom, bot: false, classe: classe, spe: spe || REGLES.CLASSES[classe].specs[0].id, choixFait: true, img: null, nivBot: 0, pv: 100, pvMax: 100, menace: 0, rang: 'avant', res: {}, effets: [], dots: [], hots: [], invocs: [], cd: {}, x: 960, y: 800, tx: 960, ty: 800, enAttente: null, mort: false, anim: null, seed: 1, pret: true };\n" +
-  "  majApparence(p);\n" +
-  "  const k = document.createElement('canvas'); k.width = 760; k.height = 760; const mien = ctx; ctx = k.getContext('2d');\n" +
-  "  try { ctx.save(); ctx.translate(380, 720); ctx.scale(3.2, 3.2); ctx.translate(-p.x, -p.y); dessinerPersoBrut(p, 1200, 'corps'); ctx.restore(); } finally { ctx = mien; }\n" +
-  "  const c = document.createElement('canvas'); c.width = 380; c.height = 380; c.getContext('2d').drawImage(k, 0, 0, 380, 380);\n" +
-  "  return c.toDataURL('image/webp', 0.82);\n};";
+const PORTRAIT_JS = "window.__portrait = function (login, nom, classe, spe, avatar) { return new Promise(function (ok) {\n" +
+  "  var fini = false;\n" +
+  "  var dessiner = function (img) { if (fini) return; fini = true;\n" +
+  "    var p = { login: login, nom: nom, bot: false, classe: classe, spe: spe || REGLES.CLASSES[classe].specs[0].id, choixFait: true, img: img, nivBot: 0, pv: 100, pvMax: 100, menace: 0, rang: 'avant', res: {}, effets: [], dots: [], hots: [], invocs: [], cd: {}, x: 960, y: 800, tx: 960, ty: 800, enAttente: null, mort: false, anim: null, seed: 1, pret: true };\n" +
+  "    majApparence(p);\n" +
+  "    var rendu = function () { var k = document.createElement('canvas'); k.width = 760; k.height = 760; var mien = ctx; ctx = k.getContext('2d');\n" +
+  "      try { ctx.save(); ctx.translate(380, 720); ctx.scale(3.2, 3.2); ctx.translate(-p.x, -p.y); dessinerPersoBrut(p, 1200, 'corps'); ctx.restore(); } finally { ctx = mien; }\n" +
+  "      var c = document.createElement('canvas'); c.width = 380; c.height = 380; c.getContext('2d').drawImage(k, 0, 0, 380, 380); return c.toDataURL('image/webp', 0.82); };\n" +
+  "    try { ok(rendu()); } catch (e) { p.img = null; ok(rendu()); }   // avatar refusé par le navigateur : la tête avec l'initiale\n" +
+  "  };\n" +
+  "  if (!avatar) return dessiner(null);\n" +
+  "  var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { dessiner(im); }; im.onerror = function () { dessiner(null); };\n" +
+  "  setTimeout(function () { dessiner(null); }, 8000); im.src = avatar;\n" +
+  "}); };";
 let portraitEnCours = false;
 async function majPortrait() {
   if (portraitEnCours || !uid || !TWITCH || !peutSauver) return;
   const h = herosLocal(TM.login), pr = h && h.profil; if (!pr || !pr.xp) return;
   const xp = pr.xp, classe = pr.classe && xp[pr.classe] ? pr.classe : Object.keys(xp).sort((a, b) => (xp[b] || 0) - (xp[a] || 0))[0];
   if (!classe || !(xp[classe] > 0)) return;
-  const spe = (pr.spe || {})[classe] || '', sig = JSON.stringify([VERSION, TM.nom, classe, spe, pr.equip || {}]), cle = 'portraitFait:' + TM.login;
+  const av = /^https:\/\/static-cdn\.jtvnw\.net\//.test(String(window.__avatars[TM.login] || '')) ? window.__avatars[TM.login] : '';   // (site 2.1.1) l'avatar Twitch sur la tête, comme dans le jeu
+  const spe = (pr.spe || {})[classe] || '', sig = JSON.stringify([VERSION, TM.nom, classe, spe, av, pr.equip || {}]), cle = 'portraitFait:' + TM.login;
   try { if (localStorage.getItem(cle) === sig) return; } catch (e) {}
   const w = cadreJeu('donjon'); if (!w) return;
   portraitEnCours = true;
   try {
     if (!w.__portrait) w.eval(PORTRAIT_JS);
-    const img = w.__portrait(TM.login, TM.nom, classe, spe || null);
+    const img = await w.__portrait(TM.login, TM.nom, classe, spe || null, av);
     if (!/^data:image\/(webp|png);base64,/.test(img) || img.length > 190000) return;
     await setDoc(doc(db, 'portraits', TM.login), { img, classe, spe, maj: serverTimestamp() });
     try { localStorage.setItem(cle, sig); } catch (e) {}
