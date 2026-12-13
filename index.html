@@ -2,9 +2,33 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>
+// ⭐ (site 2.7, validé par ganollum) STATUT SUR LA CHAÎNE : abonné (★, pseudo en couleur, titre, +25 % d'XP et d'honneur),
+// follower (♥), mécène (a offert des abonnements). Lu dans Firebase statuts/{login} (window.__statuts).
+window.__statuts = window.__statuts || {};
+window.statutTaverne = function (login) {
+  var s = window.__statuts[String(login || '').toLowerCase()]; if (!s) return null;
+  var maj = s.maj && s.maj.toMillis ? s.maj.toMillis() : (+s.maj || 0), frais = Date.now() - maj < 35 * 864e5;   // vérifié il y a moins de 35 jours
+  var sub = !!s.sub && frais, mois = sub && s.depuis ? Math.max(0, (Date.now() - s.depuis) / (30.44 * 864e5)) : 0;
+  return { sub: sub, follow: sub || (!!s.follow && frais), mecene: (s.mecene || 0) > 0, mois: mois,
+    titre: sub ? (mois >= 12 ? 'Légende de la Taverne' : mois >= 6 ? 'Pilier de la Taverne' : 'Habitué de la Taverne') : '' };
+};
+window.couleurSub = function (login) { var C = ['#7fd4ff', '#ff9ad8', '#ffd46a', '#9dff8a', '#c6a8ff', '#ffb070', '#6af0e0']; var h = 0; String(login || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return C[h % C.length]; };
+window.marquesStatut = function (login) {
+  var s = window.statutTaverne(login); if (!s) return '';
+  return s.sub ? '<span class="st-etoile" title="Abonné à la chaîne">★</span>' : s.follow ? '<span class="st-coeur" title="Follower de la chaîne">♥</span>' : '';
+};
+window.meceneHTML = function (login) { var s = window.statutTaverne(login); return s && s.mecene ? '<span class="st-mecene" title="A offert des abonnements">Mécène</span>' : ''; };
+window.titreStatutHTML = function (login) {
+  var s = window.statutTaverne(login); if (!s || !(s.sub || s.mecene)) return '';
+  var m = Math.floor(s.mois), dep = m >= 1 ? 'abonné depuis ' + m + ' mois' : 'abonné ce mois-ci';
+  var l = [s.titre ? s.titre + ' · ' + dep : '', s.mecene ? 'Mécène de la Taverne' : ''].filter(Boolean).join(' · ');
+  return '<div class="st-titre">' + l + '</div>' + (s.sub ? '<div class="st-bonus">✨ Bonus abonné : +25 % d\'XP et d\'honneur</div>' : '');
+};
+</script>
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 2.6.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.7 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -764,6 +788,13 @@
   .cl-pied { margin: 18px 0 0; text-align: center; } .cl-pied a { text-decoration: none; margin: 0 6px; }
   @media (max-width: 760px) { .cl-chiffres { grid-template-columns: repeat(2, 1fr); } .cl-blocs { grid-template-columns: 1fr; } }
 
+  /* ⭐ (site 2.7) abonné, follower, mécène */
+  .st-etoile { margin-left: 5px; color: #ffd24a; text-shadow: 0 0 8px rgba(255,200,60,.8); }
+  .st-coeur { margin-left: 4px; color: #ff6a8a; font-size: .85em; }
+  .st-mecene { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: #6a48c0; color: #fff; font: 700 11px Georgia, serif; vertical-align: 2px; text-shadow: none; }
+  .st-titre { margin: 2px 0 4px; font: italic 16px Georgia, serif; color: #ffd27a; }
+  .st-bonus { display: inline-block; margin: 6px 0 10px; padding: 5px 12px; border-radius: 8px; background: rgba(255,200,80,.12); border: 1px solid rgba(255,200,80,.5); color: #ffe3a0; font-size: 14px; }
+
   /* ==================== 🏰 site 2.0 : la refonte ==================== */
   body.refonte { --cuir: #17121c; --laiton: #e0b55a; --laiton2: #8f6420; --texte: #f1e7d6; --doux: #a99f93;
     background: #0c0911; color: var(--texte); font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; }
@@ -811,6 +842,10 @@
   .place-p.p1 { left: 33%; width: 34%; z-index: 2; } .place-p.p1 .corps-p { width: 175%; margin-left: -37.5%; } .place-p.p1 .marche-p-p { height: 128px; }
   .place-p.p2 { left: 1%; width: 30%; } .place-p.p2 .corps-p { width: 155%; margin-left: -27.5%; } .place-p.p2 .marche-p-p { height: 100px; }
   .place-p.p3 { left: 69%; width: 30%; } .place-p.p3 .corps-p { width: 150%; margin-left: -25%; } .place-p.p3 .marche-p-p { height: 84px; }
+  .place-p.sub-p .corps-p::before { content: ''; position: absolute; left: 14%; right: 14%; top: 10%; bottom: 6%; border-radius: 46% 46% 14px 14px; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 60%, rgba(255,206,90,.3), rgba(255,206,90,0) 70%); box-shadow: 0 0 0 3px #e9b84a, 0 0 0 6px rgba(80,50,10,.9), 0 0 28px rgba(255,190,70,.55); }
+  .place-p.sub-p .marche-p { border-color: #e9b84a; box-shadow: 0 0 22px rgba(255,190,70,.35), inset 0 2px 0 rgba(255,230,160,.35); }
+  .marche-p .titre-p { font: italic 13px Georgia, serif; color: #ffd27a; }
   .place-p.p1 .rang-p { background: radial-gradient(circle at 35% 30%, #fff6cf, #f2c230 45%, #9a6a10); }
   .place-p.p2 .rang-p { background: radial-gradient(circle at 35% 30%, #ffffff, #c9ced6 45%, #6d7480); }
   .place-p.p3 .rang-p { background: radial-gradient(circle at 35% 30%, #ffe1bd, #d08a4a 45%, #7a4418); }
@@ -1016,7 +1051,7 @@
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.6.1</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.7</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2292,7 +2327,23 @@ function majPodium() {
     const el = [...P.querySelectorAll('.place-p')].find(x => x.dataset.login === g.login); if (!el) return;
     el.querySelector('.corps-p img').src = d.img; const t = el.querySelector('.tete-p'); if (t) t.remove(); }); });
   P.hidden = false;
+  try { window.__decorerStatuts(); } catch (e) {}
 }
+// ⭐ (site 2.7) ★ / ♥ à côté des pseudos du classement, cadre doré et titre des abonnés sur le podium
+window.__decorerStatuts = function () {
+  document.querySelectorAll('#contenu tr[data-login] td.nom').forEach(td => {
+    const l = td.closest('tr').dataset.login, k = window.marquesStatut(l);
+    if (td.dataset.st === k) return; td.dataset.st = k;
+    td.querySelectorAll('.st-m').forEach(x => x.remove()); if (k) td.insertAdjacentHTML('beforeend', '<span class="st-m">' + k + '</span>');
+  });
+  document.querySelectorAll('#podiumSite .place-p[data-login]').forEach(el => {
+    const l = el.dataset.login, s = window.statutTaverne(l) || {}, k = window.marquesStatut(l) + '|' + (s.titre || '');
+    if (el.dataset.st === k) return; el.dataset.st = k;
+    el.classList.toggle('sub-p', !!s.sub);
+    el.querySelectorAll('.st-m, .titre-p').forEach(x => x.remove());
+    const n = el.querySelector('.nom-p'); if (n) { n.insertAdjacentHTML('beforeend', '<span class="st-m">' + window.marquesStatut(l) + '</span>'); if (s.titre) n.insertAdjacentHTML('afterend', '<div class="titre-p">' + s.titre + '</div>'); }
+  });
+};
 function afficher() {
   try { majPodium(); } catch (e) {}
   const C = document.getElementById('contenu');
@@ -2887,7 +2938,7 @@ function htmlFiche(h, dansPage) {
   const I = infos(h);
   const badges = I.niveaux.filter(x => x[1] >= NIV_MAX).map(x => (CLASSES[x[0]] || ['🏅'])[0]).join(' ');
   return (dansPage ? '' : '<button class="fermer" aria-label="Fermer">×</button>') +
-    '<h2>' + echap(h.nom) + badgeTitre(I) + '</h2>' +
+    '<h2>' + echap(h.nom) + badgeTitre(I) + window.marquesStatut(h.login) + '</h2>' + window.titreStatutHTML(h.login) +
     '<div class="resume">' + (I.meilleur ? 'Meilleure classe : ' + (CLASSES[I.meilleur[0]] || [I.meilleur[0]]).join(' ') + ' · ' + I.total + ' niveaux cumulés' : 'Pas encore de classe jouée') + '</div>' +
     '<div class="victoires"><span>⚔ Bataille : <b>' + (h.bataille || 0) + '</b> victoire' + ((h.bataille || 0) > 1 ? 's' : '') + (h.coteBatMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.coteBat || 1500)[2] + '">' + (h.coteBat || 1500) + '</b>' : '') + '</span><span>💀 Donjon : <b>' + (h.donjon || 0) + '</b> boss vaincu' + ((h.donjon || 0) > 1 ? 's' : '') + '</span><span>🏟 Arène : <b>' + (h.arene || 0) + '</b> victoire' + ((h.arene || 0) > 1 ? 's' : '') + (h.coteMatchs > 0 ? ' · ♟ <b style="color:' + palierCote(h.cote || 1500)[2] + '">' + (h.cote || 1500) + '</b>' : '') + '</span><span>💰 ' + argentHtml(bourseDe(h)) + '</span><span>' + honneurHtml(honneurDe(h)) + ' honneur</span></div>' +
     ongletsFiche(h) +
@@ -3607,7 +3658,7 @@ function majFil() {
   const z = document.getElementById('tvFil'); if (!z || !MSG) return;
   const enBas = z.scrollHeight - z.scrollTop - z.clientHeight < 30;
   z.innerHTML = MSG.length ? MSG.map(m => { const d = new Date(ms(m.t) || Date.now());
-    return '<div class="tv-m"><span class="tv-h">' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</span><b>' + echapT(m.nom) + '</b> : ' + echapT(m.texte) + '</div>'; }).join('')
+    return '<div class="tv-m"><span class="tv-h">' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</span>' + window.meceneHTML(String(m.nom || '').toLowerCase()) + '<b' + ((window.statutTaverne(String(m.nom || '').toLowerCase()) || {}).sub ? ' style="color:' + window.couleurSub(String(m.nom || '').toLowerCase()) + '"' : '') + '>' + echapT(m.nom) + '</b>' + window.marquesStatut(String(m.nom || '').toLowerCase()) + ' : ' + echapT(m.texte) + '</div>'; }).join('')
     : '<div class="tchat-info">Personne n\'a encore écrit. Viens dire bonjour !</div>';
   if (enBas || !z.dataset.vu) { z.scrollTop = z.scrollHeight; z.dataset.vu = '1'; }
 }
@@ -3675,6 +3726,7 @@ onSnapshot(query(collection(db, 'salons'), where('public', '==', true)), snap =>
   SAL = snap.docs.map(d => d.data());
   if (!P.v2) { P.v2 = 1; P.pret++; } recompter();
 }, e => console.warn('[Taverne] salons', e));
+onSnapshot(collection(db, 'statuts'), snap => { const S2 = {}; snap.forEach(d => { S2[d.id] = d.data(); }); window.__statuts = S2; majFil(); if (window.__decorerStatuts) window.__decorerStatuts(); }, () => {});   // ⭐ (site 2.7)
 onSnapshot(query(collection(db, 'tchat'), orderBy('t', 'desc'), limit(40)), snap => { MSG = snap.docs.map(d => d.data()).reverse(); majFil(); },
   e => console.warn('[Taverne] tchat', e));
 setInterval(recompter, 30000);
@@ -3909,6 +3961,7 @@ window.fondSite = (base, parent) => {
   const titre = document.getElementById('titreRubrique'), nav = document.getElementById('menu');
   const maj = () => { const b = nav && nav.querySelector('button.actif .lib'); if (titre && b) titre.textContent = b.dataset.titre || b.textContent; };
   if (nav) { new MutationObserver(maj).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] }); maj(); }
+  const ct = document.getElementById('contenu'); if (ct) new MutationObserver(() => { try { window.__decorerStatuts(); } catch (e) {} }).observe(ct, { childList: true, subtree: true });   // ⭐ (site 2.7)
 })();
 </script>
 </body>
