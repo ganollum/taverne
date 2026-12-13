@@ -305,7 +305,12 @@
       cx.shadowBlur = 10; cx.shadowColor = '#3ad46a'; cx.fillStyle = '#6aff9a'; cx.fillText(milliers(T['p' + i] || 0), x - 50, y + 16);
       cx.shadowColor = '#ff4a8a'; cx.fillStyle = '#ff6aa8'; cx.fillText(milliers(T['n' + i] || 0), x + 50, y + 16);
       cx.restore(); }; });
-    var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {} };
+    var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {}
+      try { if (haut.__predCalinette) haut.__predCalinette(k === 'p' ? 'oui' : 'non'); } catch (e) {} };   // 🔮 (site 2.8)
+    suivre('preparerEnnemis', function (o) { return function (etape) {   // 🔮 (site 2.8) l'équipe entre en héroïque : prédiction Câlinette
+      var r = o.apply(this, arguments);
+      try { var E = lireS(); if (etape === 0 && E && E.heroique && haut.__predCalinette) haut.__predCalinette('debut'); } catch (e) {}
+      return r; }; });
     suivre('equipeRenvoyee', function (o) { return function () { var r = o.apply(this, arguments); compter('n'); return r; }; });   // un groupe renvoyé
     suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p'); return r; }; });   // un groupe passé
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
@@ -11085,7 +11090,12 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       cx.shadowBlur = 10; cx.shadowColor = '#3ad46a'; cx.fillStyle = '#6aff9a'; cx.fillText(milliers(T['p' + i] || 0), x - 50, y + 16);
       cx.shadowColor = '#ff4a8a'; cx.fillStyle = '#ff6aa8'; cx.fillText(milliers(T['n' + i] || 0), x + 50, y + 16);
       cx.restore(); }; });
-    var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {} };
+    var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {}
+      try { if (haut.__predCalinette) haut.__predCalinette(k === 'p' ? 'oui' : 'non'); } catch (e) {} };   // 🔮 (site 2.8)
+    suivre('preparerEnnemis', function (o) { return function (etape) {   // 🔮 (site 2.8) l'équipe entre en héroïque : prédiction Câlinette
+      var r = o.apply(this, arguments);
+      try { var E = lireS(); if (etape === 0 && E && E.heroique && haut.__predCalinette) haut.__predCalinette('debut'); } catch (e) {}
+      return r; }; });
     suivre('equipeRenvoyee', function (o) { return function () { var r = o.apply(this, arguments); compter('n'); return r; }; });   // un groupe renvoyé
     suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p'); return r; }; });   // un groupe passé
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
@@ -14569,6 +14579,12 @@ window.titreStatutHTML = function (login) {
   .tm-anneau.ennemi { border-color: #ff6a4a; box-shadow: 0 0 12px #ff4a2a, inset 0 0 10px rgba(255,80,40,.6); }
   @keyframes tm-pulse { 50% { opacity: .55; } }
   #tm-vue .tm-anneau { position: fixed; }
+  /* 👁 (site 2.9) observateurs : petits cadres empilés en bas à gauche (en haut à gauche dans la Bataille) */
+  #tm-obs { position: fixed; left: 0; top: 0; z-index: 99989; display: none; flex-direction: column; align-items: flex-start; gap: 4px; transform-origin: 0 0; font-family: Georgia, serif; pointer-events: none; }
+  #tm-obs .ob { padding: 6px 12px; border-radius: 9px; background: rgba(18,12,26,.86); border: 1px solid #9b7be0; color: #f6e6c8; font-size: 17px; white-space: nowrap; }
+  #tm-obs .ob b { color: #d6c6ff; } #tm-obs .ob.pr { border-color: #c69bff; background: rgba(60,20,90,.88); color: #f0e2ff; font-size: 15px; }
+  #tm-obs .ob button { margin-left: 8px; padding: 3px 10px; border: 0; border-radius: 999px; background: #6e1f12; color: #f4e4bf; font: 15px Georgia, serif; cursor: pointer; pointer-events: auto; }
+  #tm-accueil .tm-bouton.tm-oeil { border-color: #9b7be0; background: linear-gradient(180deg, #4a3380, #2c1d52); color: #fff; }
   /* 💬 (site 2.4, maquette validée) tchat façon MMO sous le Journal de combat : 4 messages sans cadre qui s'effacent, Entrée pour écrire */
   #tm-tj { position: fixed; left: 0; top: 0; z-index: 99990; width: 496px; display: none; transform-origin: 0 0; pointer-events: none; font-family: Georgia, serif; }
   #tm-tj .tj-zone { padding: 10px 14px 8px; border-radius: 10px; }
@@ -14619,6 +14635,7 @@ window.titreStatutHTML = function (login) {
           <div id="tm-jouer">
             <button class="tm-bouton" id="tm-creer">Créer une partie</button>
             <label class="tm-case"><input type="checkbox" id="tm-public" checked> ouverte à tous (sinon, seulement avec le code)</label>
+            <label class="tm-case" style="margin-top:-8px"><input type="checkbox" id="tm-obsok" checked> observateurs acceptés (3 au plus, ils regardent sans jouer)</label>
             <div class="tm-ligne tm-rej">
               <input id="tm-code" maxlength="8" placeholder="TAV-0000" autocomplete="off">
               <button class="tm-bouton" id="tm-rejoindre">Rejoindre</button>
@@ -14643,13 +14660,14 @@ window.titreStatutHTML = function (login) {
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.7</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.9</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
   <div id="tm-deroulant">
     <button id="tm-salon" style="display:none" title="Cliquer pour copier le code de la partie"></button>
     <button id="tm-tchat">💬 Tchat</button>
+    <button id="tm-pred" style="display:none" title="Prédictions Twitch automatiques : Arène (quelle équipe gagne) et Câlinette (le groupe passe ou non)">🔮 Prédictions</button>
     <button id="tm-twitch" style="display:none" title="Les commandes (!…) tapées dans ton tchat Twitch arrivent dans ta partie">📺 Lire mon tchat Twitch</button>
     <button id="tm-plein" title="F11 marche aussi">⛶ Plein écran</button>
     <button id="tm-retour">🏠 Retour à l'accueil</button>
@@ -14659,6 +14677,7 @@ window.titreStatutHTML = function (login) {
 </div>
 <div id="tm-info"></div>
 <div id="tm-bulle"></div>
+<div id="tm-obs"><div class="ob pr" id="tm-obs-pr" style="display:none">🔮 Prédiction en cours sur Twitch</div><div class="ob" id="tm-obs-txt"></div></div>
 <div id="tm-tj"><div class="tj-zone"><div id="tm-tj-fil"></div><div class="tj-astuce">⏎ Entrée pour écrire dans le tchat</div>
   <div class="tj-saisie"><div class="tj-ligne"><button id="tm-tj-canal" type="button" title="Tab : changer de canal"></button><input id="tm-saisie-t" maxlength="200" placeholder="Message, ou commande du jeu (!1 b)…" autocomplete="off"><button id="tm-envoi-t">Envoyer</button></div><div class="tj-note">Tab : changer de canal (Partie / Taverne) • Entrée : envoyer • Échap : fermer</div><label class="tj-masquer"><input type="checkbox" id="tm-tj-masquer"> Masquer la Taverne pendant les parties</label></div></div></div>
 <div id="tm-panneau"><button id="tm-fermer-tchat" title="Fermer le tchat">×</button><div class="tm-titre2">Tchat de la Taverne</div><div class="tm-fil" id="tm-fil-j"></div>
@@ -14688,7 +14707,12 @@ let jetonTwitch = null;
   const h = new URLSearchParams(location.hash.slice(1));
   if (!h.get('access_token') && !h.get('error')) return;
   const attendu = sessionStorage.getItem('taverneEtatTwitch'); sessionStorage.removeItem('taverneEtatTwitch');
-  if (h.get('access_token') && attendu && h.get('state') === attendu) jetonTwitch = h.get('access_token');
+  if (h.get('access_token') && attendu && h.get('state') === attendu) {
+    if (sessionStorage.getItem('taverneTwitchBut') === 'predictions') {   // 🔮 (site 2.8) clé des prédictions : gardée dans ce navigateur, jamais affichée
+      sessionStorage.removeItem('taverneTwitchBut');
+      try { localStorage.setItem('taverneJetonPred', h.get('access_token')); sessionStorage.setItem('taverneMsgAccueil', '🔮 Prédictions Twitch connectées : elles se lanceront toutes seules dans tes parties.'); } catch (e) {}
+    } else jetonTwitch = h.get('access_token');
+  }
   history.replaceState(null, '', location.pathname + location.search);
 })();
 const SYNCHRO = /^(?!battleProfilsAvantReset$)(battle.+|bossVictoires|bataille_victoires.*|taverneSaison.*|taverneExploits|taverne-calinette-file)$/;
@@ -14747,6 +14771,7 @@ function demarrerJeu() {
   sc.textContent = source.textContent;
   source.remove();
   document.body.appendChild(sc);
+  brancherPredictions();   // 🔮 (site 2.8)
   // ⭐ (site 2.7) abonné du site : +25 % d'XP et d'honneur (comme le badge abonné du tchat Twitch), statut sur la fiche du jeu
   { const mb = window.MULT_XP, sb = window.STATUT_DE;
     window.MULT_XP = l => { const b = mb ? mb(l) : 1, s = window.statutTaverne(l); return s && s.sub ? Math.max(b, 1.25) : b; };
@@ -14779,7 +14804,7 @@ document.addEventListener('click', ev => { if (!ev.target.closest || !ev.target.
 // retour à l'accueil (pour rejoindre ou créer une autre partie) : on sauvegarde, on ferme sa partie aux autres
 $('tm-retour').onclick = async () => {
   if (I.actif) { envoyerHote({ t: 'bye' }); setTimeout(() => finInvite(''), 1500); return; }
-  if (!confirm('Retourner à l\'accueil ? Ta partie s\'arrête' + (H.invites.size ? ' et les joueurs connectés seront déconnectés' : '') + '. Ta progression est sauvegardée.')) return;
+  if (!confirm('Retourner à l\'accueil ? Ta partie s\'arrête' + (nbJoueursInv() ? ' et les joueurs connectés seront déconnectés' : '') + '. Ta progression est sauvegardée.')) return;
   if (H.code) fermerSalon();
   await envoyer();
   location.reload();
@@ -14998,9 +15023,103 @@ function lireTchatTwitch(oui) {
 function preparerTchatTwitch() {
   if (!estAdmin()) return;
   $('tm-twitch').style.display = '';
+  $('tm-pred').style.display = ''; majBoutonPred();   // 🔮 (site 2.8)
   $('tm-twitch').onclick = () => { lireTchatTwitch(!TT.actif); if (!TT.actif) info('📺 Ton tchat Twitch n\'est plus lu.'); };
   let avant = null; try { avant = localStorage.getItem(TT.cle); } catch (e) {}
   if (avant === '1') lireTchatTwitch(true); else majBoutonTwitch();
+}
+
+// ===================================================================================
+// 🔮 (site 2.8) PRÉDICTIONS TWITCH AUTOMATIQUES, seulement dans la partie de ganollum (sa clé reste dans son navigateur) :
+// - Arène : « quelle équipe va gagner ? » (le jeu fait déjà les paris pendant le choix des spés et affiche les mises) ;
+// - Câlinette : « le groupe va-t-il passer ? », ouverte quand l'équipe entre en héroïque, résolue quand elle passe ou est renvoyée.
+// ===================================================================================
+const PR = { id: null, issues: [], fini: true, finParis: 0, stats: null, genre: null, idChaine: null };
+const jetonPred = () => { try { return localStorage.getItem('taverneJetonPred') || ''; } catch (e) { return ''; } };
+const predActives = () => { try { return localStorage.getItem('taverneMesPredictions') !== '0'; } catch (e) { return true; } };
+function majBoutonPred() {
+  const b = $('tm-pred'); if (!b) return;
+  b.textContent = !jetonPred() ? '🔮 Connecter mes prédictions Twitch' : predActives() ? '🔮 Prédictions : actives · couper' : '🔮 Prédictions : coupées · rallumer';
+}
+$('tm-pred').onclick = () => {
+  if (!jetonPred()) { lierTwitch('predictions'); return; }
+  try { localStorage.setItem('taverneMesPredictions', predActives() ? '0' : '1'); } catch (e) {}
+  majBoutonPred(); info(predActives() ? '🔮 Prédictions automatiques rallumées.' : '🔮 Prédictions automatiques coupées.');
+};
+async function helixPred(methode, chemin, corps) {
+  const r = await fetch('https://api.twitch.tv/helix/' + chemin, { method: methode, body: corps ? JSON.stringify(corps) : undefined,
+    headers: { 'Client-Id': TWITCH_ID, Authorization: 'Bearer ' + jetonPred(), 'Content-Type': 'application/json' } });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (r.status === 401) { try { localStorage.removeItem('taverneJetonPred'); } catch (e) {} majBoutonPred(); info('🔮 La clé des prédictions a expiré : reconnecte-la dans le menu.', 9000); }
+  return { ok: r.ok, status: r.status, d };
+}
+async function idChainePred() {
+  if (PR.idChaine) return PR.idChaine;
+  const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + jetonPred() } });
+  if (!r.ok) return null;
+  const v = await r.json(); if (String(v.login).toLowerCase() !== 'ganollum') return null;
+  return (PR.idChaine = v.user_id);
+}
+const predPossible = () => estAdmin() && jetonPred() && predActives();
+const predEnCours = () => !PR.fini || !!(H.predRelais);   // affiché à tous : « 🔮 Prédiction en cours »
+const observateurPred = () => [...H.invites.values()].find(j => j.obs && j.pred && j.canal && j.canal.readyState === 'open');
+function relayerPrediction(m) { const j = observateurPred(); if (!j) return false; envoyerA(j, Object.assign({ t: 'pred' }, m)); H.predRelais = m.e === 'arene' || m.e === 'cal-debut'; return true; }
+function recuPrediction(m) {   // côté ganollum, quand il regarde la partie de quelqu'un d'autre
+  if (!predPossible() || !I.obs) return;
+  if (m.e === 'arene') ouvrirPrediction('arene', '⚔ Arène : quelle équipe va gagner ?', ['🔵 Équipe bleue', '🔴 Équipe rouge'], 45).then(() => { PR.distante = true; });
+  else if (m.e === 'arene-fin' && PR.genre === 'arene') finirPrediction(m.g === 1 ? 1 : 0);
+  else if (m.e === 'cal-debut') { if (PR.genre === 'calinette') annulerPredictionEnCours(); ouvrirPrediction('calinette', '🩹 Câlinette : le groupe va-t-il passer ?', ['✅ Oui, il passe', '❌ Non, renvoyé'], 60).then(() => { PR.distante = true; }); }
+  else if (m.e === 'cal-fin' && PR.genre === 'calinette') finirPrediction(m.oui ? 0 : 1);
+  else if (m.e === 'annule') annulerPredictionEnCours();
+}
+async function ouvrirPrediction(genre, titre, issues, secondes) {
+  if (!predPossible() || !PR.fini) return 0;
+  PR.fini = false; PR.id = null; PR.stats = null; PR.genre = genre; PR.finParis = Date.now() + secondes * 1000 + 3000;
+  try {
+    const bid = await idChainePred(); if (!bid) { PR.fini = true; return 0; }
+    const r = await helixPred('POST', 'predictions', { broadcaster_id: bid, title: titre, outcomes: issues.map(x => ({ title: x })), prediction_window: secondes });
+    if (!r.ok) { PR.fini = true; PR.finParis = 0; console.info('🔮 Twitch refuse la prédiction :', (r.d && r.d.message) || r.status); return 0; }
+    PR.id = r.d.data[0].id; PR.issues = r.d.data[0].outcomes.map(o => o.id);
+    if (PR.fini) { annulerPrediction(PR.id); return 0; }
+    return secondes;
+  } catch (e) { PR.fini = true; return 0; }
+}
+async function finirPrediction(gagnant) {   // gagnant : numéro de l'issue
+  if (PR.fini) return; PR.fini = true;
+  if (!PR.id) return; const id = PR.id; PR.id = null;
+  try { const bid = await idChainePred();
+    await helixPred('PATCH', 'predictions', { broadcaster_id: bid, id, status: 'LOCKED' });
+    await helixPred('PATCH', 'predictions', { broadcaster_id: bid, id, status: 'RESOLVED', winning_outcome_id: PR.issues[gagnant] }); } catch (e) {}
+}
+function annulerPrediction(id) { idChainePred().then(bid => bid && helixPred('PATCH', 'predictions', { broadcaster_id: bid, id, status: 'CANCELED' })).catch(() => {}); }
+function annulerPredictionEnCours() { if (PR.fini) return; PR.fini = true; if (PR.id) { const id = PR.id; PR.id = null; annulerPrediction(id); } }
+setInterval(async () => {   // les mises en direct (affichées par l'Arène pendant les paris)
+  if (!PR.id || PR.fini || PR.genre !== 'arene' || Date.now() > PR.finParis + 5000) return;
+  try { const bid = await idChainePred(), r = await helixPred('GET', 'predictions?broadcaster_id=' + bid + '&id=' + PR.id), x = r.ok && r.d && r.d.data && r.d.data[0];
+    if (x) PR.stats = PR.issues.map(id => { const o = (x.outcomes || []).find(y => y.id === id) || {}; return { points: o.channel_points || 0, parieurs: o.users || 0 }; }); } catch (e) {}
+}, 3000);
+addEventListener('pagehide', () => {   // la page se ferme pendant une prédiction : les points sont rendus
+  if (PR.fini || !PR.id || !PR.idChaine) return;
+  try { fetch('https://api.twitch.tv/helix/predictions', { method: 'PATCH', keepalive: true, headers: { 'Client-Id': TWITCH_ID, Authorization: 'Bearer ' + jetonPred(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ broadcaster_id: PR.idChaine, id: PR.id, status: 'CANCELED' }) }); } catch (e) {}
+});
+function brancherPredictions() {   // remplace les fonctions du lanceur (qui utilisaient la clé de taverne-cle.js, absente du site)
+  window.predictionArene = equipes => {
+    const humains = equipes.flat().filter(p => !p.bot).length;
+    if (humains < 2) return 0;
+    if (!predPossible() && relayerPrediction({ e: 'arene' })) return 45;   // 👁 ganollum regarde : la prédiction part sur sa chaîne
+    if (PR.genre === 'calinette') annulerPredictionEnCours();   // une prédiction Câlinette oubliée (partie quittée) ne bloque pas l'Arène
+    return ouvrirPrediction('arene', '⚔ Arène : quelle équipe va gagner ?', ['🔵 Équipe bleue', '🔴 Équipe rouge'], 45);
+  };
+  window.predictionFin = eq => { if (H.predRelais) { relayerPrediction({ e: 'arene-fin', g: eq }); H.predRelais = false; } if (PR.genre === 'arene') finirPrediction(eq); };
+  window.predictionAnnulee = () => { if (H.predRelais) { relayerPrediction({ e: 'annule' }); H.predRelais = false; } if (PR.genre === 'arene') annulerPredictionEnCours(); };
+  window.predictionAnnuleeTard = id => annulerPrediction(id);
+  window.PRED_STATS = () => (PR.genre === 'arene' ? PR.stats : null);
+  window.__predCalinette = etat => {   // 'debut' : l'équipe entre en héroïque ; 'oui' : Câlinette vaincue ; 'non' : groupe renvoyé
+    if (!predPossible()) { if (etat === 'debut') relayerPrediction({ e: 'cal-debut' }); else if (H.predRelais) { relayerPrediction({ e: 'cal-fin', oui: etat === 'oui' }); H.predRelais = false; } return; }
+    if (etat === 'debut') { if (PR.genre === 'calinette') annulerPredictionEnCours(); ouvrirPrediction('calinette', '🩹 Câlinette : le groupe va-t-il passer ?', ['✅ Oui, il passe', '❌ Non, renvoyé'], 60); }
+    else if (PR.genre === 'calinette') finirPrediction(etat === 'oui' ? 0 : 1);
+  };
 }
 
 // ===================================================================================
@@ -15042,7 +15161,7 @@ function lierTwitch(but) {   // but : 'lien' (lier + vérifier le statut), 'stat
   const etat = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join('');
   sessionStorage.setItem('taverneEtatTwitch', etat); sessionStorage.setItem('taverneTwitchBut', but);
   // ⭐ (site 2.7) seulement la lecture du follow et de l'abonnement (ganollum : la liste de ses abonnés, pour les mécènes)
-  const scopes = but === 'mecenes' ? 'channel:read:subscriptions' : 'user:read:follows user:read:subscriptions';
+  const scopes = but === 'mecenes' ? 'channel:read:subscriptions' : but === 'predictions' ? 'channel:manage:predictions' : 'user:read:follows user:read:subscriptions';
   location.href = 'https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=' + TWITCH_ID +
     '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname) + '&scope=' + encodeURIComponent(scopes) + '&state=' + etat;
 }
@@ -15517,7 +15636,7 @@ const vivant = s => { const m = s.maj && s.maj.toMillis ? s.maj.toMillis() : 0; 
 const NOMS_JEUX = { bataille: 'Bataille', arene: 'Arène', donjon: 'Donjon', taverne: 'à la Taverne' };
 function ecouterListe() {
   if (arretListe) return;
-  arretListe = onSnapshot(query(collection(db, 'salons'), where('public', '==', true)), snap => {
+  arretListe = onSnapshot(ADMIN() ? collection(db, 'salons') : query(collection(db, 'salons'), where('public', '==', true)), snap => {   // 👁 (site 2.9) ganollum voit aussi les parties privées
     SAL_A = snap.docs.map(d => ({ code: d.id, ...d.data() })); afficherListe();
   }, e => { console.warn('[Taverne PC] liste des salons', e); $('tm-liste').innerHTML = '<i>Liste des salons indisponible.</i>'; });
 }
@@ -15530,18 +15649,24 @@ function afficherListe() {
     for (const s of salons) {
       const ligne = document.createElement('div'); ligne.className = 'tm-salon';
       const t = document.createElement('span'), nh = document.createElement('b'), pt = document.createElement('small');
-      nh.textContent = s.nomHote || '?'; pt.textContent = (s.joueurs || 1) + ' / ' + (s.max || 5) + ' joueurs';
+      nh.textContent = s.nomHote || '?'; pt.textContent = (s.joueurs || 1) + ' / ' + (s.max || 5) + ' joueurs' + (s.obsOk ? ' · 👁 ' + (s.nbObs || 0) + ' / ' + MAX_OBS : ' · observateurs refusés') + (s.public === false ? ' · privée' : '');
       t.append('Partie de ', nh, ' · ' + (NOMS_JEUX[s.jeu] || ''), document.createElement('br'), pt);
       const b = document.createElement('button'); b.className = 'tm-bouton'; b.textContent = 'Rejoindre';
       b.disabled = (s.joueurs || 1) >= (s.max || 5);
       b.onclick = () => rejoindre(s.code);
-      ligne.append(t, b); l.appendChild(ligne);
+      const zb = document.createElement('span'); zb.style.whiteSpace = 'nowrap';
+      if (ADMIN() || (s.obsOk && (s.nbObs || 0) < MAX_OBS)) {   // 👁 (site 2.9) regarder sans jouer (ganollum : toujours)
+        const o = document.createElement('button'); o.className = 'tm-bouton tm-oeil'; o.textContent = '👁 Regarder'; o.style.marginRight = '6px';
+        o.onclick = () => rejoindre(s.code, true); zb.append(o);
+      }
+      if (s.public !== false) zb.append(b);
+      ligne.append(t, zb); l.appendChild(ligne);
     }
   }
 }
 $('tm-creer').onclick = async () => {
   quitterLobby();
-  const pub = $('tm-public').checked;
+  const pub = $('tm-public').checked; H.obsOk = $('tm-obsok').checked;
   await lancerJeu();
   try { await ouvrirSalon(pub); }
   catch (e) { console.error(e); info('Impossible d\'ouvrir ta partie aux autres (' + (e.code || e.message || 'erreur') + '). Tu joues avec les bots.'); }
@@ -15560,6 +15685,10 @@ $('tm-fichier').onchange = async () => { const f = $('tm-fichier').files[0]; $('
 // entre navigateurs (WebRTC).
 // ===================================================================================
 const MAX_INVITES = 4;   // l'hôte + 4 amis = une équipe de Donjon
+const MAX_OBS = 3;       // 👁 (site 2.9) observateurs par partie (ganollum ne compte pas)
+const nbJoueursInv = () => [...H.invites.values()].filter(j => !j.obs).length;
+const nbObs = () => [...H.invites.values()].filter(j => j.obs && j.uid !== ADMIN_UID).length;
+const nbObsVus = () => [...H.invites.values()].filter(j => j.obs).length;   // affiché aux joueurs (ganollum compris)
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
 const CHIFFRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const nouveauCode = () => 'TAV-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), n => CHIFFRES[n % CHIFFRES.length]).join('');
@@ -15617,7 +15746,7 @@ async function ouvrirSalon(pub) {
   for (let i = 0; i < 5 && !code; i++) { const c = nouveauCode(); if (!(await getDoc(doc(db, 'salons', c))).exists()) code = c; }
   if (!code) throw new Error('aucun code libre');
   H.code = code; H.ref = doc(db, 'salons', code);
-  await setDoc(H.ref, { hote: uid, nomHote: TM.nom, public: !!pub, jeu: 'taverne', joueurs: 1, max: 1 + MAX_INVITES,
+  await setDoc(H.ref, { hote: uid, nomHote: TM.nom, public: !!pub, obsOk: H.obsOk !== false, nbObs: 0, jeu: 'taverne', joueurs: 1, max: 1 + MAX_INVITES,
                         version: VERSION, cree: serverTimestamp(), maj: serverTimestamp() });
   H.arrets.push(onSnapshot(collection(db, 'salons', code, 'invites'), snap => {
     snap.docChanges().forEach(ch => { if (ch.type !== 'removed') traiterInvite(ch.doc.id, ch.doc.data(), ch.doc.ref); });
@@ -15632,14 +15761,14 @@ async function ouvrirSalon(pub) {
 }
 function majBouton() {
   if (!H.code) return;
-  $('tm-salon').textContent = '🔑 ' + H.code + ' · ' + (1 + H.invites.size) + '/' + (1 + MAX_INVITES) + ' joueurs (copier)';
+  $('tm-salon').textContent = '🔑 ' + H.code + ' · ' + (1 + nbJoueursInv()) + '/' + (1 + MAX_INVITES) + ' joueurs (copier)';
   $('tm-salon').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(H.code).then(() => info('Code ' + H.code + ' copié.'), () => {}); };
 }
 function majSalon(force) {
   if (!H.ref) return;
   const now = Date.now(); if (!force && now - H.majT < 3000) return; H.majT = now;
   const jeu = (window.JEU_ACTIF && window.JEU_ACTIF()) || 'taverne';
-  updateDoc(H.ref, { joueurs: 1 + H.invites.size, jeu, maj: serverTimestamp() }).catch(e => console.warn('[Taverne PC] salon', e));
+  updateDoc(H.ref, { joueurs: 1 + nbJoueursInv(), nbObs: nbObs(), jeu, maj: serverTimestamp() }).catch(e => console.warn('[Taverne PC] salon', e));
 }
 function fermerSalon() {
   if (!H.code) return;
@@ -15672,10 +15801,12 @@ async function traiterInvite(id, d, ref) {
   if (!/^[a-z0-9_]{2,30}$/.test(login) || !nom || [...H.invites.values()].some(x => x.uid === id)) {
     updateDoc(ref, { refus: 'invalide' }).catch(() => {}); return;
   }
-  if (H.invites.size >= MAX_INVITES) { updateDoc(ref, { refus: 'complet' }).catch(() => {}); return; }
+  const obs = !!d.obs;   // 👁 (site 2.9) un observateur : il regarde, ne joue pas, ne prend pas de place dans l'équipe
+  if (obs && id !== ADMIN_UID && (H.obsOk === false || nbObs() >= MAX_OBS)) { updateDoc(ref, { refus: H.obsOk === false ? 'obs' : 'complet' }).catch(() => {}); return; }
+  if (!obs && nbJoueursInv() >= MAX_INVITES) { updateDoc(ref, { refus: 'complet' }).catch(() => {}); return; }
   const faux = login === 'ganollum' && id !== ADMIN_UID;
-  const place = placeLibre(faux ? 'faux_ganollum' : login, faux ? 'faux_ganollum' : nom, id);
-  j = { uid: id, login: place.login, nom: place.nom, ref, pc: null, canal: null, envoye: '', profilRecu: false, jeu: null };
+  const place = obs ? { login: 'obs_' + login, nom } : placeLibre(faux ? 'faux_ganollum' : login, faux ? 'faux_ganollum' : nom, id);
+  j = { uid: id, login: place.login, nom: place.nom, ref, pc: null, canal: null, envoye: '', profilRecu: false, jeu: null, obs };
   if (/^https:\/\/static-cdn\.jtvnw\.net\//.test(String(d.avatar || ''))) window.__avatars[j.login] = String(d.avatar);
   H.invites.set(id, j); majBouton();
   try {
@@ -15683,7 +15814,7 @@ async function traiterInvite(id, d, ref) {
     const flux = demarrerCapture().flux;
     flux.getTracks().forEach(t => pc.addTrack(t, flux));
     const canal = j.canal = pc.createDataChannel('jeu');
-    canal.onopen = () => { envoyerA(j, { t: 'bienvenue', nom: j.nom, code: H.code }); setTimeout(() => { if (!j.profilRecu) { j.profilRecu = true; suivreJeu(true); } }, 3000); };
+    canal.onopen = () => { envoyerA(j, { t: 'bienvenue', nom: j.nom, code: H.code }); if (j.obs) { info('👁 ' + j.nom + ' regarde ta partie.'); majSalon(true); return; } setTimeout(() => { if (!j.profilRecu) { j.profilRecu = true; suivreJeu(true); } }, 3000); };
     canal.onmessage = e => recuDeInvite(j, e.data);
     canal.onclose = () => retirer(j, j.nom + ' a quitté le salon.');
     pc.onconnectionstatechange = () => {
@@ -15707,6 +15838,11 @@ async function traiterInvite(id, d, ref) {
 function envoyerA(j, m) { try { if (j.canal && j.canal.readyState === 'open') j.canal.send(JSON.stringify(m)); } catch (e) {} }
 function recuDeInvite(j, txt) {
   let m; try { m = JSON.parse(txt); } catch (e) { return; }
+  if (j.obs) {   // 👁 un observateur ne joue pas : seulement « je pars » et « je peux lancer les prédictions » (ganollum)
+    if (m.t === 'bye') setTimeout(() => retirer(j, null), 300);
+    else if (m.t === 'predObs') j.pred = !!m.actif && j.uid === ADMIN_UID;
+    return;
+  }
   if (m.t === 'cmd' && typeof m.c === 'string') {
     const c = m.c.replace(/[\r\n]/g, ' ').trim().slice(0, 60);
     if (c.startsWith('!')) window.__tchat.dire(j.login, j.nom, c, '#8ad0ff');
@@ -15743,8 +15879,8 @@ function retirer(j, texte) {
   setTimeout(() => { try { j.pc && j.pc.close(); } catch (e) {} }, 200);
   H.invites.delete(j.uid);
   deleteDoc(j.ref).catch(() => {});
-  // son héros ne reste pas chez l'hôte (sauf chez ganollum : c'est sa copie de toute la Taverne)
-  if (!ADMIN()) poserHeros(j.login, null);
+  // son héros ne reste pas chez l'hôte (sauf chez ganollum : c'est sa copie de toute la Taverne) ; un observateur n'en a pas apporté
+  if (!ADMIN() && !j.obs) poserHeros(j.login, null);
   rafraichirJeux();
   majBouton(); majSalon(true);
   if (texte) info(texte);
@@ -15755,7 +15891,7 @@ function suivreJeu(force) {
   if (a !== H.jeu || force) { if (a !== H.jeu) majSalon(true); H.jeu = a; }
   if (!a) { H.invites.forEach(j => { j.jeu = null; }); return; }
   H.invites.forEach(j => {
-    if (!j.profilRecu || j.jeu === a) return;
+    if (j.obs || !j.profilRecu || j.jeu === a) return;
     j.jeu = a; window.__tchat.dire(j.login, j.nom, '!' + a, '#8ad0ff');
   });
 }
@@ -15772,7 +15908,7 @@ function envoyerEtat() {
   let cs = [];
   try { if (f && f.contentWindow.__cibles) cs = f.contentWindow.__cibles().map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), c.arg, c.nom, c.pied.map(v => Math.round(v * 100) / 100)]); } catch (e) {}
   const jr = f && f.contentWindow.__journal, jn = jr && f.contentWindow.performance.now() - jr.t < 1000 ? [jr.x, jr.w, Math.round(jr.y)] : null;
-  const s = JSON.stringify({ t: 'e', a, z, b: bl, c: cs, o: ORDRE(), j: jn });
+  const s = JSON.stringify({ t: 'e', a, z, b: bl, c: cs, o: ORDRE(), j: jn, n: nbObsVus(), pr: predEnCours() ? 1 : 0 });
   const now = Date.now();
   if (s === dernierEtat && now - dernierEtatT < 2000) return;
   dernierEtat = s; dernierEtatT = now;
@@ -15782,8 +15918,9 @@ function envoyerEtat() {
 // ------------------------------- côté invité -------------------------------
 const I = { actif: false, code: null, ref: null, pc: null, canal: null, arret: null, etat: null, minuterie: null, fini: false };
 const normaliserCode = c => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.startsWith('TAV')) c = c.slice(3); return c.length === 4 ? 'TAV-' + c : null; };
-async function rejoindre(saisi) {
+async function rejoindre(saisi, obs) {
   const code = normaliserCode(saisi);
+  obs = obs === true;
   if (!code) { msgL('Le code ressemble à TAV-4821.'); return; }
   if (I.actif) return;
   ['tm-creer', 'tm-rejoindre'].forEach(id => { $(id).disabled = true; });
@@ -15794,14 +15931,15 @@ async function rejoindre(saisi) {
     if (!d || !vivant(d)) return afficherLobby('Salon introuvable ou fermé.');
     if (d.hote === uid) return afficherLobby('C\'est ton propre salon.');
     I.hote = String(d.hote || '');
-    if ((d.joueurs || 1) >= (d.max || 5)) return afficherLobby('Ce salon est complet.');
+    if (!obs && (d.joueurs || 1) >= (d.max || 5)) return afficherLobby('Ce salon est complet.');
+    if (obs && !ADMIN() && !d.obsOk) return afficherLobby('Cette partie n\'accepte pas d\'observateurs.');
     await prendreSession();
-    Object.assign(I, { actif: true, fini: false, code, ref: doc(db, 'salons', code, 'invites', uid), pc: null, canal: null, etat: null });
-    await setDoc(I.ref, { login: TM.login, nom: TM.nom, avatar: window.__avatars[TM.login] || '', t: serverTimestamp() });
+    Object.assign(I, { actif: true, fini: false, code, ref: doc(db, 'salons', code, 'invites', uid), pc: null, canal: null, etat: null, obs, hoteNom: d.nomHote || '' });
+    await setDoc(I.ref, { login: TM.login, nom: TM.nom, avatar: window.__avatars[TM.login] || '', obs, t: serverTimestamp() });
     msgL('En attente de l\'hôte…');
     I.arret = onSnapshot(I.ref, snap => {
       const v = snap.data(); if (!v || I.fini) return;
-      if (v.refus) return finInvite(v.refus === 'complet' ? 'Ce salon est complet.' : 'L\'hôte n\'a pas accepté la connexion.');
+      if (v.refus) return finInvite(v.refus === 'complet' ? (I.obs ? 'Il y a déjà assez d\'observateurs dans cette partie.' : 'Ce salon est complet.') : v.refus === 'obs' ? 'Cette partie n\'accepte pas d\'observateurs.' : 'L\'hôte n\'a pas accepté la connexion.');
       if (v.offre && !I.pc) repondre(v.offre);
     }, e => finInvite('Connexion au salon impossible.'));
     I.minuterie = setTimeout(() => { if (!I.connecte) finInvite('L\'hôte ne répond pas. Réessaie dans un moment.'); }, 30000);
@@ -15812,7 +15950,10 @@ async function repondre(offre) {
   pc.ontrack = e => { const v = $('tm-video'); if (e.streams[0] && v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); } };
   pc.ondatachannel = e => {
     const c = I.canal = e.channel;
-    c.onopen = () => envoyerHote({ t: 'profil', d: monProfil() });
+    c.onopen = () => {
+      if (I.obs) { if (estAdmin() && jetonPred() && predActives()) envoyerHote({ t: 'predObs', actif: true }); return; }   // 👁 un observateur n'apporte pas de héros
+      envoyerHote({ t: 'profil', d: monProfil() });
+    };
     c.onmessage = ev => recuDeHote(ev.data);
     c.onclose = () => finInvite(I.ferme ? 'L\'hôte a fermé le salon.' : 'Le salon est fermé.');
   };
@@ -15840,6 +15981,7 @@ function recuDeHote(txt) {
   else if (m.t === 'p' && m.d) appliquerProfil(m.d);
   else if (m.t === 'bienvenue') { I.nomSalon = m.nom; }
   else if (m.t === 'ferme') I.ferme = true;
+  else if (m.t === 'pred') recuPrediction(m);   // 🔮 (site 2.9) ganollum regarde la partie : la prédiction part sur sa chaîne
 }
 function afficherVue() {
   quitterLobby();
@@ -15856,7 +15998,7 @@ function afficherVue() {
   $('tm-quitter').onclick = () => { envoyerHote({ t: 'bye' }); $('tm-quitter').disabled = true; setTimeout(() => finInvite(''), 1500); };
   const v = $('tm-video');
   v.onplaying = () => { $('tm-attente').style.display = 'none'; };
-  info('Tu as rejoint le salon ' + I.code + '.' + (I.nomSalon && I.nomSalon !== TM.nom ? ' Ton pseudo ici : ' + I.nomSalon + '.' : ''));
+  info(I.obs ? '👁 Tu regardes la partie de ' + (I.hoteNom || '?') + ' : tu ne joues pas.' : 'Tu as rejoint le salon ' + I.code + '.' + (I.nomSalon && I.nomSalon !== TM.nom ? ' Ton pseudo ici : ' + I.nomSalon + '.' : ''));
 }
 // clic sur l'image : on retrouve le point du jeu (1920 x 1080) et la zone dessinée à cet endroit
 function pointJeu(ev) {
@@ -15880,7 +16022,7 @@ function commandeSous(ev) {
 }
 const ciblesInvite = () => ((I.etat && I.etat.c) || []).map(([x, y, w, h, arg, nom, pied]) => ({ x, y, w, h, arg, nom, pied }));
 $('tm-vue').addEventListener('click', ev => {
-  if (!I.connecte) return;
+  if (!I.connecte || I.obs) return;   // 👁 un observateur ne clique pas dans le jeu
   const c = commandeSous(ev);
   if (c) { envoyerHote({ t: 'cmd', c: avecCible(c, ciblesInvite()) }); return; }
   const p = pointJeu(ev); if (p && I.etat && I.etat.a) choisirCible(cibleSous(ciblesInvite(), p.x, p.y));
@@ -15899,7 +16041,7 @@ setInterval(() => {
 }, 120);
 $('tm-vue').addEventListener('mousemove', ev => {
   const pv = pointJeu(ev);
-  $('tm-vue').classList.toggle('tm-main', !!(I.connecte && (commandeSous(ev) || (pv && I.etat && I.etat.a && cibleSous(ciblesInvite(), pv.x, pv.y)))));
+  $('tm-vue').classList.toggle('tm-main', !!(I.connecte && !I.obs && (commandeSous(ev) || (pv && I.etat && I.etat.a && cibleSous(ciblesInvite(), pv.x, pv.y)))));
   const p = pointJeu(ev), e = I.etat; let d = null;
   if (I.connecte && p && e && e.a && e.b) for (let i = e.b.length - 1; i >= 0; i--) {
     const [x, y, w, h, titre, texte, neg] = e.b[i];
@@ -15908,7 +16050,7 @@ $('tm-vue').addEventListener('mousemove', ev => {
   montrerBulle(ev, d);
 });
 document.addEventListener('keydown', ev => {
-  if (!I.connecte || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+  if (!I.connecte || I.obs || ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
   if (I.etat && I.etat.a && /^[1-9]$/.test(ev.key)) envoyerHote({ t: 'cmd', c: avecCible('!' + ev.key, ciblesInvite()) });
   if (ev.key === 'Escape' && cible) { cible = null; envoyerCmd('!cible'); info('Cible retirée.'); }
 });
@@ -15922,7 +16064,8 @@ function finInvite(texte) {
   const v = $('tm-video'); try { v.srcObject = null; } catch (e) {}
   $('tm-vue').style.display = 'none'; $('tm-attente').style.display = 'flex';
   $('tm-barre').style.display = 'none'; $('tm-quitter').disabled = false;
-  Object.assign(I, { actif: false, connecte: false, ferme: false, code: null, ref: null, pc: null, canal: null, etat: null });
+  Object.assign(I, { actif: false, connecte: false, ferme: false, code: null, ref: null, pc: null, canal: null, etat: null, obs: false });
+  if (PR.genre && PR.distante) annulerPredictionEnCours();   // 🔮 on quitte la partie regardée : la prédiction est annulée
   afficherLobby(texte);
 }
 
@@ -16081,6 +16224,28 @@ function majTJ() {
   if (!enJeuTJ() && TJ.ecrire) TJ.ecrire = false;
 }
 setInterval(majTJ, 150);
+// 👁 (site 2.9) les cadres des observateurs : en bas à gauche du jeu (en haut à gauche dans la Bataille)
+function majObs() {
+  const z = $('tm-obs'); if (!z) return;
+  if (z.parentNode !== document.documentElement) document.documentElement.appendChild(z);
+  const enJeu = enJeuTJ(), jeu = I.connecte ? (I.etat && I.etat.a) : (window.JEU_ACTIF && window.JEU_ACTIF());
+  let txt = '', pr = false;
+  if (I.connecte) { pr = !!(I.etat && I.etat.pr) || (I.obs && !PR.fini);
+    if (I.obs) txt = '👁 Partie de <b>' + (I.hoteNom || '?').replace(/[<>&"]/g, '') + '</b><button id="tm-obs-q">Quitter</button>';
+    else if (I.etat && I.etat.n) txt = '👁 ' + I.etat.n + ' observateur' + (I.etat.n > 1 ? 's' : ''); }
+  else if (H.code) { pr = predEnCours(); const n = nbObsVus(); if (n) txt = '👁 ' + n + ' observateur' + (n > 1 ? 's' : ''); }
+  else pr = !PR.fini;
+  const visible = enJeu && (txt || pr);
+  z.style.display = visible ? 'flex' : 'none'; if (!visible) return;
+  const t = $('tm-obs-txt'); if (t.dataset.h !== txt) { t.dataset.h = txt; t.innerHTML = txt; const q = $('tm-obs-q'); if (q) q.onclick = () => { envoyerHote({ t: 'bye' }); setTimeout(() => finInvite(''), 800); }; }
+  t.style.display = txt ? '' : 'none'; $('tm-obs-pr').style.display = pr ? '' : 'none';
+  const haut = jeu === 'bataille', gx = 14, gy = haut ? 14 : 1066 - z.offsetHeight * 1;   // coordonnées du jeu (1920 x 1080)
+  let X, Y, k;
+  if (I.connecte) { const v = versVideo(gx, gy, 100, 0); X = v[0]; Y = v[1]; k = v[2] / 100; }
+  else { const E = window.__echelle || { e: 1, x: 0, y: 0 }; X = E.x + gx * E.e; Y = E.y + gy * E.e; k = E.e; }
+  z.style.transform = 'translate(' + X + 'px,' + Y + 'px) scale(' + k + ')';
+}
+setInterval(majObs, 250);
 $('tm-tj-canal').onclick = () => changerCanal();
 $('tm-tj-masquer').checked = !!TJ.masquer;
 $('tm-tj-masquer').onchange = () => { TJ.masquer = $('tm-tj-masquer').checked; try { localStorage.setItem('taverneMasquerTaverne', TJ.masquer ? '1' : '0'); } catch (e) {} fusionTJ(); };
