@@ -100,7 +100,7 @@ window.titreStatutHTML = function (login) {
 </script>
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 2.13 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.14 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1139,7 +1139,7 @@ window.titreStatutHTML = function (login) {
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.13</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.14</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2950,10 +2950,27 @@ async function envoyerAchat(q, msgDirect) {   // (site 1.4) l'achat se fait dans
   const s = sessionTwitch(), h = D.heros.find(x => x.login === ficheOuverte);
   if (!s || !h || s.login !== h.login || (!empChoisi && !msgDirect)) return;
   const msg = msgDirect || (vueEquip === 'arene' ? commandeAchatArene(classeEquip, empChoisi, q) : commandeAchat(classeEquip, empChoisi, q));
-  const lien = 'jouer.html#achat=' + encodeURIComponent(msg);
   try { localStorage.removeItem('taverneAchat'); } catch (e) {}   // (site 2.11) plus d'attente : l'achat est fait tout de suite par le jeu
+  // 🛒 (site 2.14) le jeu est déjà ouvert dans ce navigateur : il fait l'achat sans ouvrir d'onglet ; sinon un onglet qui se referme tout seul
+  const id = Math.random().toString(36).slice(2, 10), fiche = ficheOuverte;
+  let canal = null; try { canal = new BroadcastChannel('taverne-achat'); } catch (e) {}
+  const fini = res => { etatAchat = { type: res.ok ? 'ok' : 'erreur', txt: (res.ok ? '✔ ' : '✖ ') + echap(res.txt) }; if (ficheOuverte === fiche) ouvrirFiche(fiche, true); };
+  let page = null;
+  if (canal) page = await new Promise(ok => {
+    const t0 = setTimeout(() => ok(null), 500);
+    canal.onmessage = e => { const m = e.data || {}; if (m.t === 'pong' && m.id === id && m.login === s.login) { clearTimeout(t0); ok(m.page); } };
+    canal.postMessage({ t: 'ping', id, login: s.login });
+  });
+  if (canal) canal.onmessage = e => { const m = e.data || {}; if (m.t === 'resultat' && m.id === id) { fini(m); canal.close(); } };
+  if (page) {
+    canal.postMessage({ t: 'achat', id, login: s.login, cible: page, cmd: msg });
+    etatAchat = { type: 'ok', txt: '🛒 Achat envoyé à ton jeu déjà ouvert (<code>' + echap(msg) + '</code>)…' };
+    ouvrirFiche(ficheOuverte, true);
+    return;
+  }
+  const lien = 'jouer.html#achat=' + encodeURIComponent(msg) + '&fermer=1&id=' + id;
   const w = window.open(lien, '_blank');
-  etatAchat = w ? { type: 'ok', txt: '🛒 Le jeu s\'ouvre dans un nouvel onglet : connecte-toi et clique sur <b>Confirmer l\'achat</b> (<code>' + echap(msg) + '</code>). Ta fiche se met à jour ici toute seule ensuite.' }
+  etatAchat = w ? { type: 'ok', txt: '🛒 Le jeu s\'ouvre dans un nouvel onglet : clique sur <b>Confirmer l\'achat</b> (<code>' + echap(msg) + '</code>). L\'onglet se refermera tout seul et tu reviendras ici.' }
                 : { type: 'erreur', txt: '⚠ Ton navigateur a bloqué le nouvel onglet. <a href="' + lien + '" target="_blank">Ouvre le jeu ici</a> pour terminer l\'achat.' };
   ouvrirFiche(ficheOuverte, true);
 }

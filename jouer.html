@@ -14842,7 +14842,7 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.13</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.14</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14882,6 +14882,7 @@ const ADMIN_UID = 'eu594EoRVdXvgB9E6FH3EY8oK8N2';   // compte de ganollum : seul
   const h = new URLSearchParams(location.hash.slice(1)), a = h.get('achat');
   if (!a) return;
   if (/^!(acheter|entrainer|entraîner|oublier) [\p{L}\p{N} _-]{1,80}$/u.test(a)) sessionStorage.setItem('taverneAchatEnAttente', a);
+  if (h.get('fermer') === '1') sessionStorage.setItem('taverneAchatFermer', h.get('id') || '1');   // 🛒 (site 2.14) onglet ouvert par la boutique : il se ferme après l'achat
   history.replaceState(null, '', location.pathname + location.search);
 })();
 let jetonTwitch = null;
@@ -15032,7 +15033,7 @@ function demarrerJeu() {
   // 🗓 (site 1.3) nouveau mois : c'est le compte de ganollum qui fait passer la saison (archive + nouveau départ), au chargement du jeu
   if (ADMIN()) setTimeout(() => { try { if (typeof verifierSaison === 'function') verifierSaison(); } catch (e) { console.warn('[Taverne] saison', e); } }, 3000);
   return Promise.race([Promise.all(prets), new Promise(ok => setTimeout(ok, 30000))])
-    .then(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { $('tm-accueil').style.display = 'none'; ok(); }))));
+    .then(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { if (!window.__achatSeul) $('tm-accueil').style.display = 'none'; ok(); }))));
 }
 // Le jeu est dessiné en 1920 x 1080 : on le met à la taille de la fenêtre, centré.
 function ajuster() {
@@ -15723,10 +15724,7 @@ function majAchat() {
 }
 const sansAccentS = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const cadreJeu = id => { const f = [...document.querySelectorAll('iframe')].find(x => x.contentWindow && x.contentWindow.__jeu === id); return f && f.contentWindow; };
-async function faireAchat(cmd) {
-  sessionStorage.removeItem('taverneAchatEnAttente');
-  quitterLobby();
-  await lancerJeu();
+async function acheterDansJeu(cmd) {   // l'achat fait par le jeu déjà lancé (règles, prix, or et honneur du jeu)
   const mots = cmd.replace(/^!/, '').trim().split(/\s+/), verbe = sansAccentS(mots.shift());
   let r = null;
   for (let essai = 0; essai < 20 && !r; essai++) {   // le temps que les jeux soient prêts
@@ -15741,9 +15739,44 @@ async function faireAchat(cmd) {
   }
   const txt = r && r.txt ? String(r.txt).replace(/^@\S+\s*/, '') : 'L\'achat n\'a pas pu être fait.';
   if (r && r.ok) { rafraichirJeux(); await envoyer(); }
-  info(txt, 12000);
-  return r;
+  return { ok: !!(r && r.ok), txt };
 }
+async function faireAchat(cmd) {
+  sessionStorage.removeItem('taverneAchatEnAttente');
+  // 🛒 (site 2.14) onglet ouvert par la boutique : le jeu tourne caché, fait l'achat, prévient la boutique et l'onglet se ferme
+  const fermer = sessionStorage.getItem('taverneAchatFermer'); sessionStorage.removeItem('taverneAchatFermer');
+  const seul = !!(fermer && window.opener);
+  window.__achatSeul = seul;
+  quitterLobby();
+  if (seul) { $('tm-accueil').style.display = 'flex'; }
+  await lancerJeu();
+  if (seul) { $('tm-parch').classList.remove('tm-large'); $('tm-lobby').style.display = 'none'; $('tm-google').style.display = 'none'; msg('🛒 Achat en cours…'); }
+  const res = await acheterDansJeu(cmd);
+  if (seul) {
+    try { canalAchat.postMessage({ t: 'resultat', id: fermer, login: TM.login, ok: res.ok, txt: res.txt }); } catch (e) {}
+    msg((res.ok ? '✔ ' : '✖ ') + res.txt + ' Retour à la boutique…');
+    try { await updateDoc(doc(db, 'sessions', uid), { rendu: true }); } catch (e) {}
+    setTimeout(() => { window.close();
+      setTimeout(() => { window.__achatSeul = false; $('tm-accueil').style.display = 'none'; info(res.txt, 12000); }, 500); }, 1800);   // le navigateur refuse de fermer : on montre le jeu
+    return res;
+  }
+  info(res.txt, 12000);
+  return res;
+}
+// 🛒 (site 2.14) un achat envoyé par la boutique (index.html) au jeu déjà ouvert dans ce navigateur : il est fait sans
+// ouvrir d'onglet, la partie continue.
+const canalAchat = (() => { try { return new BroadcastChannel('taverne-achat'); } catch (e) { return { postMessage() {} }; } })();
+canalAchat.onmessage = async e => {
+  const m = e.data || {};
+  const prete = jeuLance && peutSauver && !I.actif && !window.__achatSeul && m.login === TM.login;
+  if (m.t === 'ping' && prete) canalAchat.postMessage({ t: 'pong', id: m.id, login: TM.login, page: PAGE_ID });
+  else if (m.t === 'achat' && prete && m.cible === PAGE_ID && typeof m.cmd === 'string' && /^!(acheter|entrainer|entraîner|oublier) [\p{L}\p{N} _-]{1,80}$/u.test(m.cmd)) {
+    await jeuLance;
+    const res = await acheterDansJeu(m.cmd);
+    canalAchat.postMessage({ t: 'resultat', id: m.id, login: TM.login, ok: res.ok, txt: res.txt });
+    info(res.txt, 9000);
+  }
+};
 // 🔒 (site 1.7) UNE SEULE PAGE DE JEU PAR COMPTE
 // sessions/{uid} = { id, maj, rendu }. La page qui lance le jeu (ou rejoint une partie) y met son id. Une autre page
 // de jeu du même compte le voit : elle ferme sa partie, sauvegarde, écrit « rendu » puis revient à l'accueil.
