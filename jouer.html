@@ -305,6 +305,30 @@
       cx.shadowBlur = 10; cx.shadowColor = '#3ad46a'; cx.fillStyle = '#6aff9a'; cx.fillText(milliers(T['p' + i] || 0), x - 50, y + 16);
       cx.shadowColor = '#ff4a8a'; cx.fillStyle = '#ff6aa8'; cx.fillText(milliers(T['n' + i] || 0), x + 50, y + 16);
       cx.restore(); }; });
+    // 🏅 (site 2.12) hauts faits : fin d'instance, Câlinette, fin de combat d'Arène, fin de Bataille
+    var hfEv = function (type, x) { try { if (haut.__hfEvent) haut.__hfEvent(type, x); } catch (e) {} };
+    var copieJ = function (js) { return (js || []).map(function (p) { return { login: p.login, nom: p.nom, bot: !!p.bot, eq: p.eq, mort: !!p.mort }; }); };
+    if (window.__jeu === 'donjon') {
+      suivre('finInstance', function (o) { return function (victoire) {
+        var E = lireS(), avant = E && E.phase === 'combat', js = avant ? copieJ(E.joueurs) : null, idx = E ? E.bossIdx : -1, hero = E ? !!E.heroique : false;
+        var r = o.apply(this, arguments);
+        if (avant) hfEv('donjon-fin', { joueurs: js, victoire: !!victoire, idx: idx, heroique: hero, sansko: !!victoire && js.every(function (p) { return !p.mort; }) });
+        return r; }; });
+    }
+    if (window.__jeu === 'arene') {
+      suivre('finir', function (o) { return function (eqG) {
+        var E = lireS(), js = E ? copieJ(E.joueurs) : [];
+        var r = o.apply(this, arguments);
+        hfEv('arene-fin', { joueurs: js, gagnant: eqG });
+        return r; }; });
+    }
+    if (window.__jeu === 'bataille') {
+      var lireJB = lire('joueurs');
+      suivre('ajouterVictoire', function (o) { return function (pseudo) {
+        var r = o.apply(this, arguments);
+        try { var L = lireJB() || []; hfEv('bataille-fin', { nb: L.length, joueurs: L.filter(function (j) { return j.pseudo && j.pseudo.indexOf('Bot_') !== 0; }).map(function (j) { return { login: String(j.pseudo).toLowerCase(), nom: j.pseudo, gagnant: j.pseudo === pseudo }; }) }); } catch (e) {}
+        return r; }; });
+    }
     var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {}
       try { if (haut.__predCalinette) haut.__predCalinette(k === 'p' ? 'oui' : 'non'); } catch (e) {} };   // 🔮 (site 2.8)
     suivre('preparerEnnemis', function (o) { return function (etape) {   // 🔮 (site 2.8) l'équipe entre en héroïque : prédiction Câlinette
@@ -312,7 +336,9 @@
       try { var E = lireS(); if (etape === 0 && E && E.heroique && haut.__predCalinette) haut.__predCalinette('debut'); } catch (e) {}
       return r; }; });
     suivre('equipeRenvoyee', function (o) { return function () { var r = o.apply(this, arguments); compter('n'); return r; }; });   // un groupe renvoyé
-    suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p'); return r; }; });   // un groupe passé
+    suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p');
+      try { var E = lireS(); hfEv('calinette', { joueurs: copieJ(E.joueurs), idx: E.bossIdx, tours: (E.combat && E.combat.tours) || 0 }); } catch (e) {}
+      return r; }; });   // un groupe passé
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -332,6 +358,38 @@
     // (site 1.8) les boutons que le jeu déclare lui-même (PRÊT, « pas prêt », cartes d'instance, mode héroïque…)
     window.__zoneCliquable = function (x, y, w, h, cmd, qui) { zone(x, y, w, h, cmd, qui); };   // (jeu 1.75 : le jeu appelle ce crochet)
     suivre('dessinerGrilleClasses', function (o) { return cartes(o, true); });
+    // 🎯 (site 2.10) un sort préparé à l'avance sans cible prend la cible choisie ENSUITE (clic sur un perso après le sort)
+    var lireArgV = lire('argViseur'), lireSorts = lire('sortsDe');
+    suivre('recevoirAction', function (o) { return function (p, idx, arg) {
+      var r = o.apply(this, arguments);
+      try { if (p && p.enAttente && !arg) p.enAttente.__libre = true; } catch (e) {}
+      return r; }; });
+    suivre('choisirViseur', function (o) { return function (p) {
+      var r = o.apply(this, arguments);
+      try { var a = p && p.enAttente, f = lireArgV(), sd = lireSorts();
+        if (a && a.__libre && typeof f === 'function' && typeof sd === 'function') { var n = f(p, sd(p)[a.idx]); if (n) a.arg = n; } } catch (e) {}
+      return r; }; });
+    // ⏱ (site 2.10) Arène : les bots complètent les équipes après 30 s d'attente (au lieu d'une minute)
+    if (window.__jeu === 'arene') { try { var CF = (0, eval)('CONFIG'); if (CF && CF.REMPLIR_SECONDES > 30) CF.REMPLIR_SECONDES = 30; } catch (e) {} }
+    // 📊 (site 2.10) Donjon : le panneau « Qui les monstres visent » montre les dégâts PAR SECONDE de combat (DPS)
+    if (window.__jeu === 'donjon') {
+      var tcT = 0;
+      suivre('panneauMenace', function (o) { return function () {
+        var E = lireS(), js = (E && E.joueurs) || [], now = performance.now();
+        if (E && E.phase === 'combat' && tcT) { var dt = Math.min(0.25, (now - tcT) / 1000); for (var i = 0; i < js.length; i++) if (js[i]) js[i].__tc = (js[i].__tc || 0) + dt; }
+        tcT = now;
+        var sauve = js.map(function (q) { return q ? q.cptDeg : 0; });
+        js.forEach(function (q) { if (q) q.cptDeg = q.__tc > 1 ? (q.cptDeg || 0) / q.__tc : 0; });
+        window.__dps = true;
+        try { return o.apply(this, arguments); }
+        finally { window.__dps = false; js.forEach(function (q, k) { if (q) q.cptDeg = sauve[k]; }); } }; });
+      suivre('texte', function (o) { return function (str) {
+        if (window.__dps && typeof str === 'string') {
+          if (/^⚔ [\d\s\u202f\u00a0.,]+k?$/.test(str)) { arguments[0] = str + '/s'; }
+          else if (str === 'dégâts/soins/reçus') arguments[0] = 'dps/soins/reçus';
+        }
+        return o.apply(this, arguments); }; });
+    }
     suivre('dessinerGalerieClasses', function (o) { return function (x0, y0, W, H, cmd, compact) {
       if (!compact && H >= 360) return o.apply(this, arguments);     // passe par dessinerGrilleClasses
       return cartes(o, false).apply(this, arguments); }; });
@@ -11090,6 +11148,30 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       cx.shadowBlur = 10; cx.shadowColor = '#3ad46a'; cx.fillStyle = '#6aff9a'; cx.fillText(milliers(T['p' + i] || 0), x - 50, y + 16);
       cx.shadowColor = '#ff4a8a'; cx.fillStyle = '#ff6aa8'; cx.fillText(milliers(T['n' + i] || 0), x + 50, y + 16);
       cx.restore(); }; });
+    // 🏅 (site 2.12) hauts faits : fin d'instance, Câlinette, fin de combat d'Arène, fin de Bataille
+    var hfEv = function (type, x) { try { if (haut.__hfEvent) haut.__hfEvent(type, x); } catch (e) {} };
+    var copieJ = function (js) { return (js || []).map(function (p) { return { login: p.login, nom: p.nom, bot: !!p.bot, eq: p.eq, mort: !!p.mort }; }); };
+    if (window.__jeu === 'donjon') {
+      suivre('finInstance', function (o) { return function (victoire) {
+        var E = lireS(), avant = E && E.phase === 'combat', js = avant ? copieJ(E.joueurs) : null, idx = E ? E.bossIdx : -1, hero = E ? !!E.heroique : false;
+        var r = o.apply(this, arguments);
+        if (avant) hfEv('donjon-fin', { joueurs: js, victoire: !!victoire, idx: idx, heroique: hero, sansko: !!victoire && js.every(function (p) { return !p.mort; }) });
+        return r; }; });
+    }
+    if (window.__jeu === 'arene') {
+      suivre('finir', function (o) { return function (eqG) {
+        var E = lireS(), js = E ? copieJ(E.joueurs) : [];
+        var r = o.apply(this, arguments);
+        hfEv('arene-fin', { joueurs: js, gagnant: eqG });
+        return r; }; });
+    }
+    if (window.__jeu === 'bataille') {
+      var lireJB = lire('joueurs');
+      suivre('ajouterVictoire', function (o) { return function (pseudo) {
+        var r = o.apply(this, arguments);
+        try { var L = lireJB() || []; hfEv('bataille-fin', { nb: L.length, joueurs: L.filter(function (j) { return j.pseudo && j.pseudo.indexOf('Bot_') !== 0; }).map(function (j) { return { login: String(j.pseudo).toLowerCase(), nom: j.pseudo, gagnant: j.pseudo === pseudo }; }) }); } catch (e) {}
+        return r; }; });
+    }
     var compter = function (k) { try { var i = numDonjon(); if (i >= 0 && haut.__tentativeCalinette) haut.__tentativeCalinette(k, i); } catch (e) {}
       try { if (haut.__predCalinette) haut.__predCalinette(k === 'p' ? 'oui' : 'non'); } catch (e) {} };   // 🔮 (site 2.8)
     suivre('preparerEnnemis', function (o) { return function (etape) {   // 🔮 (site 2.8) l'équipe entre en héroïque : prédiction Câlinette
@@ -11097,7 +11179,9 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
       try { var E = lireS(); if (etape === 0 && E && E.heroique && haut.__predCalinette) haut.__predCalinette('debut'); } catch (e) {}
       return r; }; });
     suivre('equipeRenvoyee', function (o) { return function () { var r = o.apply(this, arguments); compter('n'); return r; }; });   // un groupe renvoyé
-    suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p'); return r; }; });   // un groupe passé
+    suivre('vaincreGardienne', function (o) { return function () { var r = o.apply(this, arguments); compter('p');
+      try { var E = lireS(); hfEv('calinette', { joueurs: copieJ(E.joueurs), idx: E.bossIdx, tours: (E.combat && E.combat.tours) || 0 }); } catch (e) {}
+      return r; }; });   // un groupe passé
     suivre('dessinerPlaquePos', function (o) { return function (n, x, y) {         // plaques des places au sol (Donjon)
       var res = o.apply(this, arguments);
       if (n >= 1 && n <= 3 && typeof x === 'number') zone(x - 130, y - 22, 260, 44, '!pos ' + n);
@@ -11117,6 +11201,38 @@ window.armureRelique = { mainSort: ({ sang: [-470, -53], givre: [-410, -41], imp
     // (site 1.8) les boutons que le jeu déclare lui-même (PRÊT, « pas prêt », cartes d'instance, mode héroïque…)
     window.__zoneCliquable = function (x, y, w, h, cmd, qui) { zone(x, y, w, h, cmd, qui); };   // (jeu 1.75 : le jeu appelle ce crochet)
     suivre('dessinerGrilleClasses', function (o) { return cartes(o, true); });
+    // 🎯 (site 2.10) un sort préparé à l'avance sans cible prend la cible choisie ENSUITE (clic sur un perso après le sort)
+    var lireArgV = lire('argViseur'), lireSorts = lire('sortsDe');
+    suivre('recevoirAction', function (o) { return function (p, idx, arg) {
+      var r = o.apply(this, arguments);
+      try { if (p && p.enAttente && !arg) p.enAttente.__libre = true; } catch (e) {}
+      return r; }; });
+    suivre('choisirViseur', function (o) { return function (p) {
+      var r = o.apply(this, arguments);
+      try { var a = p && p.enAttente, f = lireArgV(), sd = lireSorts();
+        if (a && a.__libre && typeof f === 'function' && typeof sd === 'function') { var n = f(p, sd(p)[a.idx]); if (n) a.arg = n; } } catch (e) {}
+      return r; }; });
+    // ⏱ (site 2.10) Arène : les bots complètent les équipes après 30 s d'attente (au lieu d'une minute)
+    if (window.__jeu === 'arene') { try { var CF = (0, eval)('CONFIG'); if (CF && CF.REMPLIR_SECONDES > 30) CF.REMPLIR_SECONDES = 30; } catch (e) {} }
+    // 📊 (site 2.10) Donjon : le panneau « Qui les monstres visent » montre les dégâts PAR SECONDE de combat (DPS)
+    if (window.__jeu === 'donjon') {
+      var tcT = 0;
+      suivre('panneauMenace', function (o) { return function () {
+        var E = lireS(), js = (E && E.joueurs) || [], now = performance.now();
+        if (E && E.phase === 'combat' && tcT) { var dt = Math.min(0.25, (now - tcT) / 1000); for (var i = 0; i < js.length; i++) if (js[i]) js[i].__tc = (js[i].__tc || 0) + dt; }
+        tcT = now;
+        var sauve = js.map(function (q) { return q ? q.cptDeg : 0; });
+        js.forEach(function (q) { if (q) q.cptDeg = q.__tc > 1 ? (q.cptDeg || 0) / q.__tc : 0; });
+        window.__dps = true;
+        try { return o.apply(this, arguments); }
+        finally { window.__dps = false; js.forEach(function (q, k) { if (q) q.cptDeg = sauve[k]; }); } }; });
+      suivre('texte', function (o) { return function (str) {
+        if (window.__dps && typeof str === 'string') {
+          if (/^⚔ [\\d\\s\\u202f\\u00a0.,]+k?$/.test(str)) { arguments[0] = str + '/s'; }
+          else if (str === 'dégâts/soins/reçus') arguments[0] = 'dps/soins/reçus';
+        }
+        return o.apply(this, arguments); }; });
+    }
     suivre('dessinerGalerieClasses', function (o) { return function (x0, y0, W, H, cmd, compact) {
       if (!compact && H >= 360) return o.apply(this, arguments);     // passe par dessinerGrilleClasses
       return cartes(o, false).apply(this, arguments); }; });
@@ -14430,6 +14546,21 @@ setInterval(charger, 15000);   // se met à jour toute seule toutes les 15 secon
   .st-mecene { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: #6a48c0; color: #fff; font: 700 11px Georgia, serif; vertical-align: 2px; text-shadow: none; }
   .st-titre { margin: 2px 0 4px; font: italic 16px Georgia, serif; color: #ffd27a; }
   .st-bonus { display: inline-block; margin: 6px 0 10px; padding: 5px 12px; border-radius: 8px; background: rgba(255,200,80,.12); border: 1px solid rgba(255,200,80,.5); color: #ffe3a0; font-size: 14px; }
+
+  /* 🏅 (site 2.12) hauts faits */
+  .hf-fiche { margin: 4px 0 10px; font-size: 15px; color: #ffd27a; }
+  .hf-barre { height: 8px; margin: 5px 0 8px; max-width: 360px; border-radius: 5px; background: #2a2330; overflow: hidden; } .hf-barre i { display: block; height: 100%; background: linear-gradient(90deg, #e0b55a, #ffdf9a); }
+  .hf-der { display: flex; gap: 6px; } .hf-ic { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 18px; background: radial-gradient(circle at 35% 30%, #5b4a2a, #2a2014); box-shadow: 0 0 0 2px #e0b55a; }
+  .hf-cats { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; } .hf-cats button { padding: 6px 14px; border-radius: 999px; border: 1px solid #4a4356; background: rgba(0,0,0,.35); color: #d6cbb8; font: 14px Georgia, serif; cursor: pointer; }
+  .hf-cats button.actif { background: #e0b55a; color: #23150a; border-color: #e0b55a; font-weight: 700; }
+  .hf-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .hf-c { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 9px; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.24)); border: 1px solid #0a0710; }
+  .hf-c .hf-ic { flex: none; width: 50px; height: 50px; font-size: 25px; box-shadow: 0 0 0 2px #e0b55a, 0 0 12px rgba(224,181,90,.4); }
+  .hf-c.non .hf-ic { filter: grayscale(1) brightness(.6); box-shadow: 0 0 0 2px #4a4356; }
+  .hf-c b { display: block; font-size: 15.5px; color: #ffdf9a; } .hf-c.non b { color: #bdb3a3; } .hf-c .d { font-size: 12.5px; color: #a99f93; }
+  .hf-c .r { font-size: 12px; color: #8dff9c; margin-top: 2px; } .hf-c .r i { color: #ffd27a; font-style: normal; } .hf-c .pts { margin-left: auto; font: 700 13px Georgia, serif; color: #ffd27a; white-space: nowrap; }
+  .hf-top h3 { margin: 18px 0 8px; } .hf-top .l { display: flex; justify-content: space-between; padding: 6px 12px; margin: 4px 0; border-radius: 7px; background: rgba(0,0,0,.3); font-size: 15px; cursor: pointer; } .hf-top .l b { color: #7fd4ff; }
+  @media (max-width: 900px) { .hf-grille { grid-template-columns: 1fr; } }
 </style>
 <script>
 // ⭐ (site 2.7, validé par ganollum) STATUT SUR LA CHAÎNE : abonné (★, pseudo en couleur, titre, +25 % d'XP et d'honneur),
@@ -14453,6 +14584,57 @@ window.titreStatutHTML = function (login) {
   var m = Math.floor(s.mois), dep = m >= 1 ? 'abonné depuis ' + m + ' mois' : 'abonné ce mois-ci';
   var l = [s.titre ? s.titre + ' · ' + dep : '', s.mecene ? 'Mécène de la Taverne' : ''].filter(Boolean).join(' · ');
   return '<div class="st-titre">' + l + '</div>' + (s.sub ? '<div class="st-bonus">✨ Bonus abonné : +25 % d\'XP et d\'honneur</div>' : '');
+};
+
+// 🏅 (site 2.12, validé par ganollum) HAUTS FAITS : la liste (partagée par le jeu et le classement). Gardés dans Firebase :
+// hautsfaits/{login} = { nom, ids: { id: date }, c: { compteurs }, j: { jeux joués } }.
+window.HF_CATS = [['prog', 'Progression'], ['donjon', 'Donjon'], ['hero', 'Héroïque'], ['arene', 'Arène'], ['bataille', 'Bataille'], ['equip', 'Équipement'], ['taverne', 'Taverne']];
+window.HF_DEFS = (function () {
+  var L = [], a = function (id, cat, ic, nom, desc, pts, secret) { L.push({ id: id, cat: cat, ic: ic, nom: nom, desc: desc, pts: pts, secret: !!secret }); };
+  [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].forEach(function (n) { a('niv' + n, 'prog', n >= 100 ? '👑' : n >= 50 ? '🏆' : '🎖', 'Niveau ' + n, 'Une classe au niveau ' + n, n >= 100 ? 50 : n >= 50 ? 25 : 10); });
+  a('poly', 'prog', '🎭', 'Touche-à-tout', 'Trois classes au niveau 50', 40);
+  a('toutes', 'prog', '🌟', 'Maître de la Taverne', 'Les 10 classes au niveau 100', 100);
+  var B = [['🐗', 'Gorgath', 'Collines Brise-Crâne'], ['⛏', 'Krikzag', 'Fosse aux Lingots'], ['❄', 'Frimas', 'Sanctuaire du Givre'], ['💀', 'Nécrovax', 'Crypte des Âmes Pourpres'], ['🔥', 'Ignar', 'Forge des Braises']];
+  B.forEach(function (b, i) { a('boss' + i, 'donjon', b[0], 'Tombeur ' + (/^[AEIOUÉ]/.test(b[1]) ? 'd\'' : 'de ') + b[1], 'Vaincre ' + b[1] + ' (' + b[2] + ')', 10 + 4 * i); });
+  a('boss100', 'donjon', '⚔', 'Cent têtes', '100 boss vaincus', 40);
+  a('sansko', 'donjon', '✨', 'Sans une égratignure', 'Vaincre un boss sans aucun héros K.O.', 25);
+  var HB = [['🌳', 'le Vieux Roncier'], ['🪙', 'le Phénix d\'or fondu'], ['🐉', 'le Dragon de glace'], ['🦇', 'Azraëlle'], ['🌋', 'Brazakh']];
+  HB.forEach(function (b, i) { a('hboss' + i, 'hero', b[0], ['Héros des Collines', 'Héros de la Fosse', 'Héros du Givre', 'Héros de la Crypte', 'Héros de la Forge'][i], 'Vaincre ' + b[1] + ' (' + B[i][2] + ', héroïque)', 30 + 5 * i); });
+  B.forEach(function (b, i) { a('cal' + i, 'hero', '🩹', 'Guéri : ' + b[2], 'Faire tomber Câlinette dans ' + b[2] + ' (héroïque)', 25); });
+  a('calrapide', 'hero', '⏱', 'Consultation express', 'Faire tomber Câlinette en moins de 6 rounds', 50);
+  a('are1', 'arene', '⚔', 'Premier sang', 'Gagner un combat d\'Arène', 10);
+  a('are10', 'arene', '🗡', 'Habitué de l\'Arène', '10 victoires en Arène', 20);
+  a('are50', 'arene', '🛡', 'Vétéran de l\'Arène', '50 victoires en Arène', 35);
+  a('are100', 'arene', '🏟', 'Légende de l\'Arène', '100 victoires en Arène', 60);
+  a('cote1500', 'arene', '📈', 'Challenger', 'Atteindre une cote d\'Arène de 1 500', 20);
+  a('cote1800', 'arene', '🥈', 'Gladiateur', 'Atteindre une cote d\'Arène de 1 800', 40);
+  a('cote2000', 'arene', '🥇', 'Duelliste', 'Atteindre une cote d\'Arène de 2 000', 60);
+  a('champion', 'arene', '👑', 'Champion de saison', 'Finir une saison premier en Arène ou en Bataille', 80);
+  a('bat1', 'bataille', '🪓', 'Dernier debout', 'Gagner une Bataille', 10);
+  a('bat10', 'bataille', '⚒', 'Bagarreur', '10 Batailles gagnées', 20);
+  a('bat50', 'bataille', '🏰', 'Seigneur de guerre', '50 Batailles gagnées', 45);
+  a('batsurv', 'bataille', '🦅', 'Survivant', 'Gagner une Bataille d\'au moins 10 combattants', 30);
+  a('rare', 'equip', '🔷', 'Bien équipé', 'Porter une pièce Rare', 10);
+  a('epique', 'equip', '💎', 'Épique !', 'Porter une pièce Épique', 15);
+  a('legend', 'equip', '🟧', 'Légendaire', 'Porter une pièce Légendaire', 30);
+  a('setleg', 'equip', '🛡', 'Panoplie de légende', 'Les 16 pièces Légendaires d\'une même classe', 60);
+  a('maitre6', 'equip', '🎓', 'Élève du maître', '6 points placés chez le maître d\'armes', 30);
+  a('relique', 'equip', '🟥', 'Relique', 'Obtenir une pièce Relique', 100, true);
+  a('multi10', 'taverne', '🍻', 'Entre amis', 'Finir 10 parties à plusieurs', 20);
+  a('troisjeux', 'taverne', '🎲', 'Habitué de la Taverne', 'Jouer à la Bataille, à l\'Arène et au Donjon', 10);
+  a('nuit', 'taverne', '🌙', 'Nuit blanche', 'Jouer entre 3 h et 5 h du matin', 15, true);
+  return L;
+})();
+window.__HF = window.__HF || {};
+window.hfDe = function (login) { return window.__HF[String(login || '').toLowerCase()] || null; };
+window.hfFicheHTML = function (login) {   // sur la fiche du héros
+  var d = window.hfDe(login), ids = (d && d.ids) || {}, D = window.HF_DEFS, n = 0, pts = 0;
+  D.forEach(function (h) { if (ids[h.id]) { n++; pts += h.pts; } });
+  if (!n) return '';
+  var tot = D.reduce(function (s, h) { return s + h.pts; }, 0);
+  var der = D.filter(function (h) { return ids[h.id]; }).sort(function (a, b) { return ids[b.id] - ids[a.id]; }).slice(0, 5);
+  return '<div class="hf-fiche"><span>🏅 ' + n + ' / ' + D.length + ' hauts faits · ' + pts.toLocaleString('fr-FR') + ' points</span><div class="hf-barre"><i style="width:' + Math.round(100 * pts / tot) + '%"></i></div>'
+    + '<div class="hf-der">' + der.map(function (h) { return '<span class="hf-ic" title="' + h.nom + ' : ' + h.desc + '">' + h.ic + '</span>'; }).join('') + '</div></div>';
 };
 </script>
 
@@ -14660,7 +14842,7 @@ window.titreStatutHTML = function (login) {
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.9</div>
+  <div id="tm-version">Jeu : bêta 1.75.1 · Site : 2.13</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14728,6 +14910,69 @@ const app = initializeApp({
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
+// 🏅 (site 2.12) HAUTS FAITS : écoute de tous (petits documents), attribution par la page qui fait tourner la partie
+onSnapshot(collection(db, 'hautsfaits'), snap => { const S2 = {}; snap.forEach(d => { S2[d.id] = d.data(); }); const avant = window.__HF; window.__HF = S2;
+  try { const moi = TM.login, a = (avant && avant[moi] && avant[moi].ids) || null, n = (S2[moi] && S2[moi].ids) || {};
+    if (a) for (const id in n) if (!a[id]) { const h = window.HF_DEFS.find(x => x.id === id); if (h) info('🏅 Haut fait : ' + h.nom + ' ! (' + h.desc + ')', 8000); }
+    evaluerHF(moi); } catch (e) {} }, () => {});
+const hfDeja = (login, id) => !!((window.__HF[login] || {}).ids || {})[id];
+function hfDonner(login, nom, ids) {   // ids : liste d'identifiants obtenus
+  if (!uid || !ID_OK(login)) return;
+  const neufs = ids.filter(id => !hfDeja(login, id)); if (!neufs.length) return;
+  const d = { nom: String(nom || login).slice(0, 40), ids: {} }; neufs.forEach(id => { d.ids[id] = Date.now(); });
+  const x = window.__HF[login] = window.__HF[login] || { ids: {} }; x.ids = Object.assign({}, x.ids, d.ids);   // pas deux fois le même
+  setDoc(doc(db, 'hautsfaits', login), d, { merge: true }).catch(e => console.warn('[Taverne] haut fait', e));
+}
+function hfCompter(login, nom, c, j) {   // compteurs (c : { boss: 1 }) et jeux joués (j : 'arene')
+  if (!uid || !ID_OK(login)) return;
+  const d = { nom: String(nom || login).slice(0, 40) };
+  if (c) { d.c = {}; for (const k in c) d.c[k] = increment(c[k]); }
+  if (j) d.j = { [j]: 1 };
+  setDoc(doc(db, 'hautsfaits', login), d, { merge: true }).catch(e => console.warn('[Taverne] haut fait', e));
+}
+// ce qu'on peut lire sur le héros lui-même (niveaux, équipement, victoires…) + les compteurs
+function evaluerHF(login) {
+  if (!login || !ID_OK(login) || !(login === TM.login || ADMIN())) return;
+  const h = herosLocal(login); if (!h || !h.profil) return;
+  const pr = h.profil, D = window.__HF[login] || {}, c = D.c || {}, j = D.j || {}, ok = [];
+  const nivs = Object.values(pr.xp || {}).map(x => nivTaverne(x));
+  [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].forEach(n => { if (nivs.some(v => v >= n)) ok.push('niv' + n); });
+  if (nivs.filter(v => v >= 50).length >= 3) ok.push('poly');
+  if (nivs.filter(v => v >= 100).length >= 10) ok.push('toutes');
+  const boss = Object.values(h.bossVictoires || {}).reduce((s, v) => s + (+v || 0), 0); if (boss >= 100 || (c.boss || 0) >= 100) ok.push('boss100');
+  const are = c.are || 0; [[1, 'are1'], [10, 'are10'], [50, 'are50'], [100, 'are100']].forEach(([n, id]) => { if (are >= n) ok.push(id); });
+  const pic = Math.max(+pr.cotePic || 0, +pr.cote || 0); [[1500, 'cote1500'], [1800, 'cote1800'], [2000, 'cote2000']].forEach(([n, id]) => { if (pic >= n) ok.push(id); });
+  const bat = Math.max(Object.values(h.bataille_victoires_ganollum || {}).reduce((s, v) => s + (+v || 0), 0), c.bat || 0);
+  [[1, 'bat1'], [10, 'bat10'], [50, 'bat50']].forEach(([n, id]) => { if (bat >= n) ok.push(id); });
+  let qmax = 0, setLeg = false;
+  for (const E of [pr.equip || {}, pr.equipArene || {}]) for (const k in E) { const v = Object.values(E[k] || {}).map(x => +x || 0); qmax = Math.max(qmax, ...v, 0); if (v.filter(x => x >= 5).length >= 16) setLeg = true; }
+  if (qmax >= 3) ok.push('rare'); if (qmax >= 4) ok.push('epique'); if (qmax >= 5) ok.push('legend'); if (qmax >= 6) ok.push('relique'); if (setLeg) ok.push('setleg');
+  if (Object.values(pr.maitre || {}).some(m => m && (+m.achetes || 0) >= 6)) ok.push('maitre6');
+  if ((c.multi || 0) >= 10) ok.push('multi10');
+  if (j.donjon && j.arene && j.bataille) ok.push('troisjeux');
+  try { const P = JSON.parse(B.get('taverneSaisonsPassees') || '[]'), nom = String(pr.nom || login).toLowerCase();
+    if (P.some(s => s && s.champions && ['arene', 'bataille'].some(k => s.champions[k] && String(s.champions[k][0]).toLowerCase() === nom))) ok.push('champion'); } catch (e) {}
+  hfDonner(login, pr.nom || login, ok);
+}
+// les événements des parties (envoyés par les jeux, chez celui qui fait tourner la partie)
+window.__hfEvent = (type, x) => {
+  try {
+    const hum = (x.joueurs || []).filter(p => p && !p.bot && p.login && ID_OK(p.login));
+    const multi = hum.length >= 2;
+    if (type === 'donjon-fin') hum.forEach(p => {
+      hfCompter(p.login, p.nom, multi ? { multi: 1 } : null, 'donjon');
+      if (x.victoire) { hfDonner(p.login, p.nom, [(x.heroique ? 'hboss' : 'boss') + x.idx].concat(x.sansko ? ['sansko'] : [])); hfCompter(p.login, p.nom, { boss: 1 }); }
+    });
+    else if (type === 'calinette') hum.forEach(p => hfDonner(p.login, p.nom, ['cal' + x.idx].concat(x.tours < 6 ? ['calrapide'] : [])));
+    else if (type === 'arene-fin') hum.forEach(p => hfCompter(p.login, p.nom, Object.assign(p.eq === x.gagnant ? { are: 1 } : {}, multi ? { multi: 1 } : {}), 'arene'));
+    else if (type === 'bataille-fin') hum.forEach(p => {
+      hfCompter(p.login, p.nom, multi ? { multi: 1 } : null, 'bataille');
+      if (p.gagnant) { hfCompter(p.login, p.nom, { bat: 1 }); if (x.nb >= 10) hfDonner(p.login, p.nom, ['batsurv']); }
+    });
+    setTimeout(() => hum.forEach(p => evaluerHF(p.login)), 2500);
+  } catch (e) { console.warn('[Taverne] haut fait', e); }
+};
+setInterval(() => { const h = new Date().getHours(); if (jeuLance && (h === 3 || h === 4) && TM.login) hfDonner(TM.login, TM.nom, ['nuit']); }, 60000);   // 🌙 secret
 onSnapshot(collection(db, 'statuts'), snap => { const S2 = {}; snap.forEach(d => { S2[d.id] = d.data(); }); window.__statuts = S2; try { if (TWITCH) majTwitch(); } catch (e) {} }, () => {});   // ⭐ (site 2.7)
 // 🩹 (site 2.6) le compteur commun des tentatives sur Câlinette (affiché sur son panneau dans les 5 héroïques)
 // (site 2.6.1) deux compteurs par donjon héroïque : p0…p4 (groupes passés) et n0…n4 (groupes renvoyés)
@@ -14918,8 +15163,10 @@ function cibleSous(liste, x, y) {   // la cible la plus proche du clic parmi cel
 const envoyerCmd = x => { if (I.connecte) envoyerHote({ t: 'cmd', c: x }); else TM.dire(x); };
 function choisirCible(c) {
   if (!c) return false;
-  if (cible && cible.arg === c.arg && cible.nom === c.nom) { cible = null; envoyerCmd('!cible'); info('Cible retirée.'); }
-  else { cible = { arg: c.arg, nom: c.nom }; envoyerCmd('!cible ' + c.arg); info('🎯 Cible : ' + c.nom + ' — tes sorts partent sur elle (clic à nouveau pour la retirer).'); }
+  // 🎯 (site 2.13) recliquer sur sa cible la garde (avant : ça la retirait, et les sorts partaient au hasard) ; Échap la retire
+  const deja = cible && cible.arg === c.arg && cible.nom === c.nom;
+  cible = { arg: c.arg, nom: c.nom }; envoyerCmd('!cible ' + c.arg);
+  if (!deja) info('🎯 Cible : ' + c.nom + ' — tes sorts partent sur elle (Échap pour la retirer).');
   return true;
 }
 function avecCible(cmd) { return cmd; }   // le jeu ajoute lui-même la cible gardée
@@ -14999,7 +15246,11 @@ function brancherTwitch() {
     const m = /^(@\S+ )?:([a-z0-9_]{1,25})!\S+ PRIVMSG #ganollum :(.*)$/.exec(l);
     if (!m) return;
     const txt = m[3].trim();
-    if (!txt.startsWith('!') || txt.length > 60) return;   // seulement les commandes
+    // 👥 (site 2.11) tous les messages : leurs auteurs s'assoient dans les gradins de l'Arène, avec une bulle (comme à l'origine)
+    const tg = {}; String(m[1] || '').trim().replace(/^@/, '').split(';').forEach(kv => { const i = kv.indexOf('='); if (i > 0) tg[kv.slice(0, i)] = kv.slice(i + 1); });
+    if (I.obs) { if (txt.length <= 200) envoyerHote({ t: 'spect', l: m[2], n: tg['display-name'] || m[2], c: tg.color || '', m: txt }); return; }   // en observateur : vers la partie regardée
+    if (!txt.startsWith('!')) { if (txt.length <= 200) noterSpectateurArene(m[2], tg['display-name'] || m[2], tg.color || '', txt); return; }
+    if (txt.length > 60) return;   // les commandes
     window.__depuisTwitch[m[2]] = 1;
     window.__tchat.brut((m[1] || '') + ':' + m[2] + '!' + m[2] + '@' + m[2] + '.tmi.twitch.tv PRIVMSG #ganollum :' + txt + '\r\n');
     TT.nb++; majBoutonTwitch();
@@ -15012,6 +15263,9 @@ function brancherTwitch() {
     majBoutonTwitch('reconnexion…');
     setTimeout(() => { if (TT.actif && !TT.ws) brancherTwitch(); }, attente);
   };
+}
+function noterSpectateurArene(login, nom, couleur, msg) {   // 👥 (site 2.11) un viewer du tchat Twitch dans les gradins de l'Arène
+  const w = cadreJeu('arene'); try { if (w && typeof w.noterSpectateur === 'function') w.noterSpectateur(String(login).slice(0, 25), String(nom || login).slice(0, 25), /^#[0-9a-f]{6}$/i.test(couleur) ? couleur : '', String(msg).slice(0, 200)); } catch (e) {}
 }
 function lireTchatTwitch(oui) {
   TT.actif = !!oui && estAdmin();
@@ -15325,6 +15579,7 @@ async function envoyer() {
     await ecrireParLots(ops);
     for (const [t, l, j] of faits) { if (t === 'h') envoyeH[l] = j; else envoyeC = j; }
     if (faits.some(f => f[0] === 'h' && f[1] === TM.login)) setTimeout(majPortrait, 1500);   // (site 2.1) le portrait du podium
+    faits.forEach(f => { if (f[0] === 'h') try { evaluerHF(f[1]); } catch (e) {} });   // 🏅 (site 2.12)
   } catch (e) { console.warn('[Taverne] envoi impossible', e); }
 }
 function plusTard() { if (uid && !minuterie) minuterie = setTimeout(envoyer, 5000); }
@@ -15540,43 +15795,88 @@ addEventListener('pagehide', () => { if (uid) deleteDoc(doc(db, 'presence', uid)
 // Seule l'XP repart à zéro : l'équipement, l'or, l'honneur et les victoires restent.
 const nivTaverne = xp => { let n = 1; while (n < 100 && (n) * (45 + 5 * n) <= (+xp || 0)) n++; return n; };   // (n)(45+5n) = XP du niveau n+1
 const NOMS_CLASSES = { guerrier: 'Guerrier', paladin: 'Paladin', chasseur: 'Chasseur', voleur: 'Voleur', pretre: 'Prêtre', dk: 'Chevalier de la mort', chaman: 'Chaman', mage: 'Mage', demoniste: 'Démoniste', druide: 'Druide' };
-function ouvrirGerer() {
+// ⚙ (site 2.13, maquette validée) plusieurs remises à zéro, chacune avec « RESET » ; une copie du héros est gardée 7 jours
+// (secours/{login}) pour annuler. Les hauts faits ne sont jamais touchés.
+const SECOURS_JOURS = 7;
+let secoursHeros = null;
+async function lireSecours() {
+  secoursHeros = null;
+  try { const d = await getDoc(doc(db, 'secours', TM.login)); if (d.exists()) { const x = d.data(); if (Date.now() - (+x.t || 0) < SECOURS_JOURS * 864e5) secoursHeros = x; } } catch (e) {}
+}
+function ligneGerer(z, texte, bouton, action) {
+  const l = document.createElement('div'); l.className = 'tm-classe';
+  const n = document.createElement('span'); n.textContent = texte;
+  const b = document.createElement('button'); b.className = 'tm-raz'; b.textContent = bouton; b.onclick = action;
+  l.append(n, b); z.appendChild(l);
+}
+function titreGerer(z, texte) { const t = document.createElement('div'); t.style.cssText = 'margin:12px 0 4px;font-weight:bold;color:#ffcf6a'; t.textContent = texte; z.appendChild(t); }
+const clesDeClasse = (o, c) => Object.keys(o || {}).filter(k => k.split('/')[0] === c && Object.keys(o[k] || {}).length);
+async function ouvrirGerer() {
   const z = $('tm-gerer');
   if (z.style.display !== 'none' && z.dataset.ouvert) { z.style.display = 'none'; z.dataset.ouvert = ''; return; }
   z.dataset.ouvert = '1'; z.style.display = ''; z.textContent = '';
   const t = document.createElement('div'); t.className = 'tm-titre2'; t.style.marginTop = '0'; t.textContent = '⚙ Gérer mon héros'; z.appendChild(t);
   if (!TWITCH || !peutSauver) { z.append('Ton héros ne peut pas être modifié depuis ce compte.'); return; }
-  const h = herosLocal(TM.login), xp = (h && h.profil && h.profil.xp) || {};
-  const classes = Object.keys(xp).filter(c => (+xp[c] || 0) > 0);
-  if (!classes.length) { z.append('Ton héros n\'a pas encore d\'XP.'); return; }
+  await lireSecours();
+  if (secoursHeros) {
+    const jours = Math.max(1, Math.ceil((SECOURS_JOURS * 864e5 - (Date.now() - secoursHeros.t)) / 864e5));
+    titreGerer(z, '↩ Annuler la dernière remise à zéro');
+    ligneGerer(z, (secoursHeros.quoi || 'Remise à zéro') + ' (encore ' + jours + ' jour' + (jours > 1 ? 's' : '') + ')', 'Restaurer', restaurerHeros);
+  }
+  const h = herosLocal(TM.login) || {}, pr = h.profil || {}, xp = pr.xp || {};
   const note = document.createElement('p'); note.style.cssText = 'margin:0 0 6px;font-size:13px';
-  note.textContent = 'Remettre l\'XP d\'une classe à zéro : elle repart niveau 1. Ton équipement, ton or, ton honneur et tes victoires sont gardés.';
+  note.textContent = 'Chaque remise à zéro demande de taper RESET. Une copie de ton héros est gardée ' + SECOURS_JOURS + ' jours pour pouvoir l\'annuler. Tes hauts faits sont toujours gardés.';
   z.appendChild(note);
-  for (const c of classes) {
-    const l = document.createElement('div'); l.className = 'tm-classe';
-    const n = document.createElement('span'); n.textContent = (NOMS_CLASSES[c] || c) + ' · niv ' + nivTaverne(xp[c]);
-    const b = document.createElement('button'); b.className = 'tm-raz'; b.textContent = 'Remettre à zéro'; b.onclick = () => remettreXp([c]);
-    l.append(n, b); z.appendChild(l);
+  const classes = Object.keys(xp).filter(c => (+xp[c] || 0) > 0);
+  if (classes.length) {
+    titreGerer(z, '📈 Expérience (la classe repart niveau 1)');
+    for (const c of classes) ligneGerer(z, (NOMS_CLASSES[c] || c) + ' · niv ' + nivTaverne(xp[c]), 'Remettre à zéro', () => remise('l\'XP de ' + (NOMS_CLASSES[c] || c), H2 => { H2.profil.xp[c] = 0; }));
+    if (classes.length > 1) ligneGerer(z, 'Toutes les classes', 'Tout remettre à zéro', () => remise('l\'XP de toutes les classes', H2 => { classes.forEach(c => { H2.profil.xp[c] = 0; }); }));
   }
-  if (classes.length > 1) {
-    const l = document.createElement('div'); l.className = 'tm-classe';
-    const n = document.createElement('span'); n.textContent = 'Toutes les classes';
-    const b = document.createElement('button'); b.className = 'tm-raz'; b.textContent = 'Tout remettre à zéro'; b.onclick = () => remettreXp(classes);
-    l.append(n, b); z.appendChild(l);
+  const avecEquip = Object.keys(NOMS_CLASSES).filter(c => clesDeClasse(pr.equip, c).length || clesDeClasse(pr.equipArene, c).length);
+  if (avecEquip.length) {
+    titreGerer(z, '🛡 Équipement d\'une classe (Donjon et Arène)');
+    for (const c of avecEquip) ligneGerer(z, NOMS_CLASSES[c] || c, 'Retirer l\'équipement', () => remise('l\'équipement de ' + (NOMS_CLASSES[c] || c), H2 => {
+      ['equip', 'equipArene'].forEach(k => { const E = H2.profil[k]; if (E) clesDeClasse(E, c).forEach(x => { delete E[x]; }); }); }));
   }
+  const avecMaitre = Object.keys(NOMS_CLASSES).filter(c => Object.keys(pr.maitre || {}).some(k => k.split('/')[0] === c && pr.maitre[k] && (pr.maitre[k].achetes || Object.keys(pr.maitre[k].rangs || {}).length)));
+  if (avecMaitre.length) {
+    titreGerer(z, '🎓 Maître d\'armes (les points achetés sont perdus)');
+    for (const c of avecMaitre) ligneGerer(z, NOMS_CLASSES[c] || c, 'Remettre à zéro', () => remise('les points du maître d\'armes de ' + (NOMS_CLASSES[c] || c), H2 => {
+      const M = H2.profil.maitre || {}; Object.keys(M).forEach(k => { if (k.split('/')[0] === c) delete M[k]; }); }));
+  }
+  titreGerer(z, '💰 Le reste');
+  if (+pr.or > 0) ligneGerer(z, 'Or · ' + Math.floor(+pr.or).toLocaleString('fr-FR'), 'Remettre à zéro', () => remise('ton or', H2 => { H2.profil.or = 0; }));
+  if (+pr.honneur > 0) ligneGerer(z, 'Honneur · ' + Math.floor(+pr.honneur).toLocaleString('fr-FR'), 'Remettre à zéro', () => remise('ton honneur', H2 => { H2.profil.honneur = 0; }));
+  ligneGerer(z, 'Victoires (boss, Bataille, Arène)', 'Remettre à zéro', () => remise('tes victoires', H2 => { delete H2.bossVictoires; delete H2.bataille_victoires_ganollum; delete H2.battleVictoires; }));
+  titreGerer(z, '⚠ Tout le héros');
+  ligneGerer(z, 'Repartir de zéro (hauts faits gardés)', 'Tout effacer', () => remise('TOUT ton héros (XP, équipement, or, honneur, maître d\'armes, victoires, points de saison)', H2 => {
+    const nom = H2.profil.nom; Object.keys(H2).forEach(k => { delete H2[k]; }); H2.profil = { nom }; }));
 }
-async function remettreXp(classes) {
-  const noms = classes.map(c => NOMS_CLASSES[c] || c).join(', ');
-  if (!confirm('Remettre à zéro l\'XP de : ' + noms + ' ?\n\nCette classe repartira niveau 1. Ton équipement, ton or, ton honneur et tes victoires sont gardés.\n\nC\'est définitif.')) return;
+async function remise(quoi, faire) {
+  if (!confirm('Remettre à zéro ' + quoi + ' ?\n\nUne copie de ton héros est gardée ' + SECOURS_JOURS + ' jours : tu pourras annuler depuis « Gérer mon héros ».')) return;
   const mot = prompt('Pour confirmer, tape : RESET');
   if (String(mot || '').trim().toUpperCase() !== 'RESET') { msgL('Remise à zéro annulée.'); return; }
   const T = decouper(lireLocal), h = T.heros[TM.login];
-  if (!h || !h.profil || !h.profil.xp) return;
-  for (const c of classes) h.profil.xp[c] = 0;
+  if (!h) return;
+  try { await setDoc(doc(db, 'secours', TM.login), { json: JSON.stringify(h), t: Date.now(), quoi: ('Remise à zéro de ' + quoi).slice(0, 160) }); }
+  catch (e) { console.warn('[Taverne] copie de secours', e); msgL('✖ La copie de secours n\'a pas pu être faite : rien n\'a été changé.'); return; }
+  h.profil = h.profil || {};
+  faire(h);
   recomposer(T, ecrireLocal);
   await envoyer();
-  $('tm-gerer').dataset.ouvert = ''; ouvrirGerer();
-  msgL('✔ XP remise à zéro : ' + noms + '.');
+  $('tm-gerer').dataset.ouvert = ''; await ouvrirGerer();
+  msgL('✔ Remise à zéro faite : ' + quoi + '.');
+}
+async function restaurerHeros() {
+  if (!secoursHeros) return;
+  if (!confirm('Restaurer ton héros tel qu\'il était avant la dernière remise à zéro ?\n\nCe que tu as gagné depuis sera perdu.')) return;
+  let x; try { x = JSON.parse(secoursHeros.json); } catch (e) { return; }
+  poserHeros(TM.login, x);
+  await envoyer();
+  try { await deleteDoc(doc(db, 'secours', TM.login)); } catch (e) {}
+  $('tm-gerer').dataset.ouvert = ''; await ouvrirGerer();
+  msgL('✔ Ton héros est restauré.');
 }
 $('tm-gerer-lien').onclick = () => ouvrirGerer();
 $('tm-achat-ok').onclick = () => { const a = achatEnAttente(); if (a && peutSauver) faireAchat(a); };
@@ -15600,6 +15900,7 @@ function afficherLobby(texte) {
   msgL(texte || (TWITCH && !peutSauver ? 'Le pseudo ' + TM.nom + ' est déjà rattaché à un autre compte : ta progression ne sera pas enregistrée. Préviens ganollum.' : ''));
   majAchat();
   if (TWITCH) demarrerPresence();
+  if (TWITCH && peutSauver) setTimeout(() => { try { evaluerHF(TM.login); if (ADMIN()) Object.keys(decouper(lireLocal).heros).forEach(l => evaluerHF(l)); } catch (e) {} }, 1500);   // 🏅 (site 2.12) ce que le héros a déjà fait
   if (sessionStorage.getItem('taverneGerer') && TWITCH) { sessionStorage.removeItem('taverneGerer'); ouvrirGerer(); }
   if (!TWITCH) return;
   demarrerTchat();
@@ -15841,6 +16142,10 @@ function recuDeInvite(j, txt) {
   if (j.obs) {   // 👁 un observateur ne joue pas : seulement « je pars » et « je peux lancer les prédictions » (ganollum)
     if (m.t === 'bye') setTimeout(() => retirer(j, null), 300);
     else if (m.t === 'predObs') j.pred = !!m.actif && j.uid === ADMIN_UID;
+    else if (m.t === 'spect' && j.uid === ADMIN_UID && typeof m.l === 'string' && /^[a-z0-9_]{1,25}$/.test(m.l)) {   // 👥 le tchat Twitch de ganollum dans les gradins
+      const now = Date.now(); j.spect = (j.spect || []).filter(x => now - x < 1000); if (j.spect.length >= 5) return; j.spect.push(now);
+      noterSpectateurArene(m.l, propreNom(m.n) || m.l, String(m.c || ''), String(m.m || ''));
+    }
     return;
   }
   if (m.t === 'cmd' && typeof m.c === 'string') {
@@ -15881,9 +16186,28 @@ function retirer(j, texte) {
   deleteDoc(j.ref).catch(() => {});
   // son héros ne reste pas chez l'hôte (sauf chez ganollum : c'est sa copie de toute la Taverne) ; un observateur n'en a pas apporté
   if (!ADMIN() && !j.obs) poserHeros(j.login, null);
+  if (!j.obs) retirerDesJeux(j.login, j.nom);   // (site 2.10) il ne reste pas dans le groupe en préparation
   rafraichirJeux();
   majBouton(); majSalon(true);
   if (texte) info(texte);
+}
+// 🚪 (site 2.10) un joueur parti : retiré du groupe en préparation (Donjon, Arène, Bataille) ; en plein combat, un bot prend sa place
+function retirerDesJeux(login, nom) {
+  document.querySelectorAll('iframe').forEach(f => {
+    const w = f.contentWindow; if (!w) return;
+    try {
+      if (w.__jeu === 'donjon' || w.__jeu === 'arene') {
+        const S = w.eval('S'); if (!S) return;
+        const garder = p => !p || p.login !== login;
+        if (Array.isArray(S.inscrits)) S.inscrits = S.inscrits.filter(garder);
+        if (w.__jeu === 'donjon' && (S.phase === 'lobby' || S.phase === 'fin')) S.joueurs = (S.joueurs || []).filter(garder);
+        else (S.joueurs || []).forEach(p => { if (p && p.login === login) p.bot = true; });
+        if (w.__jeu === 'arene' && S.phase === 'lobby') { try { w.eval('placerLobby')(); } catch (e) {} }
+      } else if (w.__jeu === 'bataille') {
+        w.eval("(n => { if (etat !== 'inscriptions') return; for (let i = joueurs.length - 1; i >= 0; i--) if (joueurs[i].pseudo === n) joueurs.splice(i, 1); })")(nom);
+      }
+    } catch (e) { console.warn('[Taverne] retrait du joueur', e); }
+  });
 }
 // les invités suivent l'hôte : quand il entre dans un jeu, ils y sont inscrits
 function suivreJeu(force) {
@@ -15998,6 +16322,7 @@ function afficherVue() {
   $('tm-quitter').onclick = () => { envoyerHote({ t: 'bye' }); $('tm-quitter').disabled = true; setTimeout(() => finInvite(''), 1500); };
   const v = $('tm-video');
   v.onplaying = () => { $('tm-attente').style.display = 'none'; };
+  if (I.obs && estAdmin() && !TT.actif) { TT.pourObs = true; TT.actif = true; brancherTwitch(); }   // 👥 (site 2.11) ton tchat Twitch dans les gradins de la partie regardée
   info(I.obs ? '👁 Tu regardes la partie de ' + (I.hoteNom || '?') + ' : tu ne joues pas.' : 'Tu as rejoint le salon ' + I.code + '.' + (I.nomSalon && I.nomSalon !== TM.nom ? ' Ton pseudo ici : ' + I.nomSalon + '.' : ''));
 }
 // clic sur l'image : on retrouve le point du jeu (1920 x 1080) et la zone dessinée à cet endroit
@@ -16065,7 +16390,8 @@ function finInvite(texte) {
   $('tm-vue').style.display = 'none'; $('tm-attente').style.display = 'flex';
   $('tm-barre').style.display = 'none'; $('tm-quitter').disabled = false;
   Object.assign(I, { actif: false, connecte: false, ferme: false, code: null, ref: null, pc: null, canal: null, etat: null, obs: false });
-  if (PR.genre && PR.distante) annulerPredictionEnCours();   // 🔮 on quitte la partie regardée : la prédiction est annulée
+  if (PR.genre && PR.distante) annulerPredictionEnCours();
+  if (TT.pourObs) { TT.pourObs = false; TT.actif = false; const ws = TT.ws; TT.ws = null; try { ws && ws.close(); } catch (e) {} }   // 🔮 on quitte la partie regardée : la prédiction est annulée
   afficherLobby(texte);
 }
 
