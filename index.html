@@ -100,7 +100,7 @@ window.titreStatutHTML = function (login) {
 </script>
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 2.14 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.14.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1139,7 +1139,7 @@ window.titreStatutHTML = function (login) {
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.1 · Site : 2.14</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.3 · Site : 2.14.1</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2388,7 +2388,7 @@ const medaille = i => '<span class="medaillon m' + (i < 3 ? i + 1 : 0) + '">' + 
 
 
 // 🏰 (site 2.0) le podium de l'accueil : les trois meilleures cotes d'Arène du mois, dessinés par le jeu (images heros/)
-const TETES_HEROS = {"guerrier": [0.4329, 0.4928, 0.1868], "paladin": [0.5, 0.4941, 0.1868], "chasseur": [0.5, 0.4809, 0.1868], "voleur": [0.3947, 0.4862, 0.1868], "pretre": [0.5, 0.4816, 0.1868], "dk": [0.5, 0.4901, 0.1868], "chaman": [0.5, 0.4882, 0.1868], "mage": [0.5, 0.4849, 0.1868], "demoniste": [0.5, 0.4796, 0.1868], "druide": [0.5, 0.4671, 0.1868]};
+const TETES_HEROS = {"guerrier": [0.5, 0.4941, 0.1868], "paladin": [0.5, 0.4941, 0.1868], "chasseur": [0.5, 0.4809, 0.1868], "voleur": [0.5, 0.4809, 0.1868], "pretre": [0.5, 0.4816, 0.1868], "dk": [0.5, 0.4901, 0.1868], "chaman": [0.5, 0.4882, 0.1868], "mage": [0.5, 0.4849, 0.1868], "demoniste": [0.5, 0.4796, 0.1868], "druide": [0.5, 0.4671, 0.1868]};
 function qualiteHeros(h, c) {   // la qualité la plus portée par la classe (0-1 : tenue de départ)
   const eq = (equipParRole(h) || {})[c + '/' + roleDefaut(h, c)] || {}, n = {};
   Object.values(eq).forEach(q => { if (q > 0) n[q] = (n[q] || 0) + 1; });
