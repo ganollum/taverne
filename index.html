@@ -100,7 +100,7 @@ window.titreStatutHTML = function (login) {
 </script>
 <script>window.lireFirebase = (() => { const p = new Promise(ok => { window.__fbPret = ok; }); return () => p.then(f => f()); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- taverne-page v30, site 2.14.1 : fabriquée par construire_site.py, lit les héros dans Firebase -->
+<!-- taverne-page v30, site 2.16 : fabriquée par construire_site.py, lit les héros dans Firebase -->
 <title>Taverne des Héros · Classement</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1026,6 +1026,23 @@ window.titreStatutHTML = function (login) {
   @media (min-width: 761px) { body.refonte nav#menu button:not(.actif) { background: linear-gradient(180deg, rgba(44,38,51,.85), rgba(26,21,31,.85)); } }
   body.refonte .quoi-neuf { background: rgba(12,9,17,.75); }
   .marche-p { background: linear-gradient(180deg, rgba(58,51,64,.85), rgba(28,23,34,.85)); }
+  /* ⚡ (site 2.16, maquette validée) cadre « Derniers exploits » sous le tchat ; l'ancien bandeau « Quoi de neuf » est retiré */
+  body.refonte #quoiNeuf { display: none !important; }
+  #exploitsSite { display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; border: 3px solid; border-color: #8a8496 #2c2733 #1b1720 #5c566a;
+    background: radial-gradient(ellipse at 50% 0%, rgba(42,34,51,.88), rgba(23,18,28,.88) 60%, rgba(16,12,21,.88)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    box-shadow: 0 0 0 2px #07050b, 0 24px 50px rgba(0,0,0,.6); font-family: "Alegreya Sans", sans-serif; }
+  #exploitsSite h3 { flex: none; margin: 0; padding: 10px 16px; font: 700 16px "Cinzel", Georgia, serif; color: #fff1cf; border-bottom: 2px solid #07050b;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 40%, rgba(0,0,0,.35)), linear-gradient(90deg, #7a3f0a, #c5701a 45%, #7a3f0a); }
+  #exploitsSite .ex-liste { flex: 1; overflow-y: auto; }
+  #exploitsSite .ex-l { display: flex; gap: 10px; align-items: flex-start; padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 14.5px; line-height: 1.35; color: #e8dfcf; }
+  #exploitsSite .ex-l b { color: #ffdf9a; } #exploitsSite .ex-l b.h { cursor: pointer; } #exploitsSite .ex-l b.h:hover { text-decoration: underline; }
+  #exploitsSite .ex-l small { display: block; color: #8a8090; font-size: 12px; }
+  #exploitsSite .ex-vide { padding: 14px; color: #a99f93; font-size: 14px; text-align: center; }
+  @media (min-width: 1001px) {
+    body.refonte .tchat { bottom: calc(40% + 8px); }
+    #exploitsSite { position: fixed; right: 12px; bottom: 16px; width: var(--tchat); height: calc(40% - 16px); z-index: 6; box-sizing: border-box; }
+  }
+  @media (max-width: 1000px) { #exploitsSite { margin: 0 12px 30px; max-height: 420px; } }
   /* téléphone : l'accueil passe en colonne, le podium dessous */
   @media (max-width: 900px) {
     body.refonte header.salle { grid-template-columns: 1fr; min-height: 0; }
@@ -1139,7 +1156,7 @@ window.titreStatutHTML = function (login) {
   <footer>
     <span class="maj" id="maj">Chargement…</span><br>
     <a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a> · <a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a> · <a href="jouer.html#gerer" class="gris" target="_blank" rel="noopener">⚙ Gérer mon héros</a><br>
-    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.3 · Site : 2.14.1</span><br>
+    <span class="gris" id="versionSite" style="font-size:12px;opacity:.7">Jeu : bêta 1.75.3 · Site : 2.16</span><br>
     Un bug, un sort bizarre ? <a class="lien-bug" href="https://docs.google.com/forms/d/e/1FAIpQLSfrg1Y0vbRAHH4dPr8iYex2XZFfeRSv_r712pgehuCccsxvsQ/viewform?usp=header" target="_blank" rel="noopener">🐞 Signale-le ici</a>.
   </footer>
 </div>
@@ -2395,6 +2412,22 @@ function qualiteHeros(h, c) {   // la qualité la plus portée par la classe (0-
   const best = Object.entries(n).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
   return Math.max(1, Math.min(6, best ? +best[0] : 1));
 }
+// ⚡ (site 2.16) le cadre « Derniers exploits » : les 15 derniers, en direct ; un pseudo de héros ouvre sa fiche
+function majExploitsSite() {
+  let z = document.getElementById('exploitsSite');
+  if (!z) { z = document.createElement('section'); z.id = 'exploitsSite'; z.innerHTML = '<h3>⚡ Derniers exploits</h3><div class="ex-liste"></div>';
+    const pg = document.querySelector('.page'); (pg || document.body).appendChild(z);
+    z.addEventListener('click', e => { const b = e.target.closest('b.h'); if (b && b.dataset.login) { try { ouvrirFiche(b.dataset.login); } catch (er) {} } }); }
+  const L = (D && D.exploits) || [], noms = {};
+  ((D && D.heros) || []).forEach(h => { if (h && h.nom) noms[String(h.nom).toLowerCase()] = h.login; });
+  const html = L.length ? L.slice(0, 15).map(e => {
+    let s = echap(String(e.txt || '')).replace(/\*\*(.+?)\*\*/g, (m, x) => { const l = noms[x.toLowerCase()]; return l ? '<b class="h" data-login="' + echap(l) + '">' + x + '</b>' : '<b>' + x + '</b>'; });
+    const m = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(s), ic = m ? m[1] : '⚡'; if (m) s = s.slice(m[0].length);
+    return '<div class="ex-l"><span style="font-size:18px;line-height:1.2">' + ic + '</span><span>' + s + '<small>' + quand(e.t) + '</small></span></div>';
+  }).join('') : '<div class="ex-vide">Aucun exploit pour le moment : à toi d\'écrire le premier !</div>';
+  const li = z.querySelector('.ex-liste'); if (li.dataset.h !== html) { li.dataset.h = html; li.innerHTML = html; }
+}
+setInterval(() => { try { if (D) majExploitsSite(); } catch (e) {} }, 60000);   // « il y a … » avance
 function majPodium() {
   const P = document.getElementById('podiumSite'); if (!P || !D) return;
   const S = toutesSaisons().find(s => s.enCours), G = (S && S.heros) || [];
@@ -2434,6 +2467,7 @@ window.__decorerStatuts = function () {
 };
 function afficher() {
   try { majPodium(); } catch (e) {}
+  try { majExploitsSite(); } catch (e) {}
   const C = document.getElementById('contenu');
   rangerReserve();
   if (rubrique === 'decouvrir') return afficherDecouvrir(C);
@@ -3730,7 +3764,9 @@ function donnees() {
   const C = CALCUL(ls, { CHAINE: 'ganollum' });
   const debut = J('taverneSaisonDebut', null), points = J('taverneSaisonPoints', null) || { parLogin: {} };
   points.parLogin = points.parLogin || {};
-  let exploits = J('taverneExploits', []);
+  // ⚡ (site 2.15) les exploits de toutes les parties (exploits/) + ceux du document commun (saisons, anciens), sans doublon
+  const vus = [], exploits = EXPL.concat(J('taverneExploits', [])).filter(e => e && e.txt).sort((a, b) => (b.t || 0) - (a.t || 0))
+    .filter(e => { if (vus.some(v => v.txt === e.txt && Math.abs((v.t || 0) - (e.t || 0)) < 30 * 60000)) return false; vus.push(e); return true; });
   return { v: 2, chaine: 'ganollum', heros: C.totauxHeros(), exploits: exploits.slice(0, 15),
            twitchClientId: '7crzstl0kc97rrj2kt7wtg2tlwp2ow', marchand: { prix: [0, 0, 5, 15, 40, 0] },
            saison: debut ? { mois: debut.mois, debut: debut.t, heros: C.gainsSaison(debut, points) } : { mois: '', debut: 0, heros: [] },
@@ -3743,7 +3779,8 @@ const pret = () => {
   else if (typeof charger === 'function') charger();   // une partie vient de finir : la page se met à jour tout de suite
 };
 const erreur = e => { console.warn('[Taverne] classement', e); if (window.__fbPret) { window.__fbPret(() => Promise.resolve({ ok: false })); window.__fbPret = null; } };
-let h1 = false, c1 = false;
+let h1 = false, c1 = false, EXPL = [];
+onSnapshot(query(collection(db, 'exploits'), orderBy('t', 'desc'), limit(30)), snap => { EXPL = snap.docs.map(d => d.data()); if (recus >= 2) pret(); }, e => console.warn('[Taverne] exploits', e));
 onSnapshot(collection(db, 'heros'), snap => {
   T.heros = {}; maj.h = 0;
   snap.forEach(d => { try { T.heros[d.id] = JSON.parse(d.data().json || '{}'); } catch (e) {} maj.h = Math.max(maj.h, ms(d.data().maj)); });

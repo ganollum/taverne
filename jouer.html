@@ -14806,7 +14806,7 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.3 · Site : 2.14.1</div>
+  <div id="tm-version">Jeu : bêta 1.75.3 · Site : 2.16</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -14982,6 +14982,7 @@ function demarrerJeu() {
   source.remove();
   document.body.appendChild(sc);
   brancherPredictions();   // 🔮 (site 2.8)
+  brancherExploits();      // ⚡ (site 2.15)
   // ⭐ (site 2.7) abonné du site : +25 % d'XP et d'honneur (comme le badge abonné du tchat Twitch), statut sur la fiche du jeu
   { const mb = window.MULT_XP, sb = window.STATUT_DE;
     window.MULT_XP = l => { const b = mb ? mb(l) : 1, s = window.statutTaverne(l); return s && s.sub ? Math.max(b, 1.25) : b; };
@@ -15322,6 +15323,25 @@ addEventListener('pagehide', () => {   // la page se ferme pendant une prédicti
   try { fetch('https://api.twitch.tv/helix/predictions', { method: 'PATCH', keepalive: true, headers: { 'Client-Id': TWITCH_ID, Authorization: 'Bearer ' + jetonPred(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ broadcaster_id: PR.idChaine, id: PR.id, status: 'CANCELED' }) }); } catch (e) {}
 });
+// ⚡ (site 2.15) LES EXPLOITS DE TOUS LES JOUEURS : avant, ils n'allaient que dans le document commun (que seul ganollum
+// écrit) et ceux des autres parties étaient perdus. Chaque exploit va maintenant aussi dans exploits/{id}. L'identifiant vient
+// du texte et du quart d'heure : la même annonce vue par plusieurs pages n'est enregistrée qu'une fois.
+function idExploit(txt, ms) {
+  let h = 2166136261; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36) + '_' + Math.floor(ms / 900000);
+}
+function enregistrerExploit(texte) {
+  if (!uid || !TWITCH) return;
+  const txt = String(texte || '').slice(0, 300), ms = Date.now(); if (!txt) return;
+  setDoc(doc(db, 'exploits', idExploit(txt, ms)), { txt, t: ms, par: uid }).catch(() => {});   // déjà là : refusé, sans conséquence
+}
+function brancherExploits() {
+  const ne = window.noterExploit;
+  window.noterExploit = texte => { try { if (ne) ne(texte); } finally { enregistrerExploit(texte); } };
+  if (ADMIN()) setTimeout(async () => {   // ganollum fait le ménage : plus de 60 jours
+    try { const v = await getDocs(query(collection(db, 'exploits'), where('t', '<', Date.now() - 60 * 864e5), limit(300))), ops = []; v.forEach(d => ops.push([d.ref, null])); if (ops.length) await ecrireParLots(ops); } catch (e) {}
+  }, 20000);
+}
 function brancherPredictions() {   // remplace les fonctions du lanceur (qui utilisaient la clé de taverne-cle.js, absente du site)
   window.predictionArene = equipes => {
     const humains = equipes.flat().filter(p => !p.bot).length;
