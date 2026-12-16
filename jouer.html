@@ -14633,8 +14633,15 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
   #tm-google:disabled { opacity: .55; cursor: default; }
   #tm-google .tm-g { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #4285f4; font: bold 14px Arial, sans-serif;
     display: inline-flex; align-items: center; justify-content: center; }
+  #tm-pourquoi { margin: 14px 0 0; text-align: left; font-size: 13.5px; line-height: 1.45; color: #d8cbb2; }
+  #tm-pourquoi summary { cursor: pointer; text-align: center; color: #ffcf6a; font-size: 14px; list-style: none; }
+  #tm-pourquoi summary::-webkit-details-marker { display: none; }
+  #tm-pourquoi summary:hover { text-decoration: underline; }
+  #tm-pourquoi p { margin: 8px 0 0; } #tm-pourquoi b { color: #ffe3a0; }
   #tm-msg { min-height: 20px; margin: 14px 0 0; font-size: 15px; color: #ffcf6a; }
   #tm-msg:empty { display: none; }
+  #tm-legal { position: fixed; left: 14px; bottom: 10px; z-index: 2; font-size: 12px; color: #c9a982; opacity: .75; }
+  #tm-legal a { color: #c9a982; } #tm-legal a:hover { color: #ffcf6a; }
   #tm-version { position: fixed; right: 14px; bottom: 10px; font-size: 12px; color: #c9a982; opacity: .6; }
   /* accueil après connexion : jouer seul, créer ou rejoindre un salon */
   #tm-lobby { display: none; margin-top: 18px; }
@@ -14766,6 +14773,13 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
     <div class="tm-cadre" id="tm-cadre-co"><h2>🍺 Entrer dans la Taverne</h2><div class="tm-contenu">
       <button id="tm-google" disabled><span class="tm-g">G</span>Se connecter avec Google</button>
       <p id="tm-msg">Chargement…</p>
+      <details id="tm-pourquoi"><summary>🔒 Pourquoi se connecter avec Google ?</summary>
+        <p><b>À quoi ça sert :</b> ton compte Google sert seulement de clé pour retrouver ton héros. Ta progression (niveaux, équipement, or, hauts faits) est sauvegardée en ligne et tu la retrouves sur n'importe quel ordinateur. Personne d'autre ne peut modifier ton héros.</p>
+        <p><b>Ce que le site reçoit :</b> un identifiant technique (une suite de lettres et de chiffres), le nom et l'adresse e-mail de ton compte Google. Ils restent privés : jamais affichés ni partagés. En public, seul ton pseudo Twitch apparaît.</p>
+        <p><b>Ce que le site ne voit jamais :</b> ton mot de passe, le contenu de ta boîte mail, tes contacts, ton Drive ou tout autre contenu de ton compte. Pas de publicité, pas de revente, pas de suivi.</p>
+        <p><b>Côté Google :</b> comme pour tout bouton « Se connecter avec Google », Google sait simplement que tu t'es connecté à ce site. Tu peux retirer l'accès quand tu veux depuis ton compte Google (Sécurité › Connexions à des applications tierces).</p>
+        <p>Tous les détails : <a href="confidentialite.html" target="_blank" rel="noopener" style="color:#ffcf6a">Confidentialité</a>.</p>
+      </details>
     </div></div>
     <div id="tm-lobby">
       <div class="tm-salle">
@@ -14793,6 +14807,13 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
             <button class="tm-bouton tm-petit" id="tm-importer">📥 Importer la sauvegarde du stream</button>
             <button class="tm-bouton tm-petit" id="tm-mecenes" title="Lit la liste de tes abonnés sur Twitch : statuts et mécènes">🎁 Actualiser abonnés et mécènes</button>
             <input type="file" id="tm-fichier" accept=".txt,.json,text/plain,application/json" style="display:none">
+            <div id="tm-sup" style="text-align:left;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)">
+              <div class="tm-titre2" style="margin-top:0">🗑 Supprimer ou bannir un joueur</div>
+              <p style="margin:0 0 8px;font-size:13px;color:#c9a982">Pour une demande d'effacement ou un compte qui triche. Définitif : une copie est d'abord téléchargée sur ton PC.</p>
+              <div class="tm-ligne" style="justify-content:flex-start"><input id="tm-sup-login" class="tm-saisie" maxlength="25" placeholder="pseudo Twitch du joueur" autocomplete="off"><button class="tm-bouton" id="tm-sup-chercher">Chercher</button></div>
+              <div id="tm-sup-res"></div>
+              <a id="tm-bannis-lien" class="tm-discret" style="display:inline-block;margin-top:8px">⛔ Voir les comptes bannis</a><div id="tm-bannis"></div>
+            </div>
           </div>
           <p id="tm-lmsg"></p>
           <div id="tm-gerer" class="tm-bloc" style="display:none"></div>
@@ -14806,7 +14827,8 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
       <div class="tm-pied"><a id="tm-gerer-lien" class="tm-discret">⚙ Gérer mon héros</a>·<a href="index.html" target="_blank" rel="noopener">🏆 Classement</a>·<a href="https://www.twitch.tv/ganollum" target="_blank" rel="noopener">📺 ganollum sur Twitch</a>·<a href="https://ko-fi.com/ganollum" target="_blank" rel="noopener">💛 Soutenir</a>·<a id="tm-deco">Se déconnecter</a></div>
     </div>
   </div>
-  <div id="tm-version">Jeu : bêta 1.75.4 · Site : 2.17</div>
+  <div id="tm-legal"><a href="mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="regles.html" target="_blank" rel="noopener">Règles du jeu</a> · © 2026 ganollum</div>
+  <div id="tm-version">Jeu : bêta 1.75.4 · Site : 2.19</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
@@ -15653,7 +15675,7 @@ function ecouterTaverne() {
     if (premierH) { premierH = false; return; }   // déjà chargé par chargerTaverne
     let change = false;
     snap.docChanges().forEach(c => {
-      if (c.type === 'removed') return;
+      if (c.type === 'removed') { const l = c.doc.id; if (herosLocal(l)) { poserHeros(l, null); delete envoyeH[l]; change = true; } return; }   // (site 2.19) joueur supprimé : on ne le renverra pas
       const d = c.doc.data(), l = c.doc.id;
       if (!d || d.json === envoyeH[l] || (d.page ? d.page === PAGE_ID : d.par === uid)) return;   // rien de neuf, ou c'est l'envoi de cette page
       let x; try { x = JSON.parse(d.json || '{}'); } catch (e) { return; }
@@ -15915,6 +15937,85 @@ async function restaurerHeros() {
   msgL('✔ Ton héros est restauré.');
 }
 $('tm-gerer-lien').onclick = () => ouvrirGerer();
+// 🗑 (site 2.19, maquette validée) SUPPRIMER OU BANNIR UN JOUEUR (compte de ganollum seulement). Une copie de tout ce qui est
+// effacé est d'abord téléchargée. Bannir : son compte Google ne peut plus rien écrire (règles Firestore, bannis/{uid}) et son
+// pseudo Twitch reste réservé à ce compte banni. Le compte Google lui-même reste dans Firebase (c'est lui qui est banni).
+const CONSOLE_AUTH = 'https://console.firebase.google.com/project/taverne-des-heros-e014c/authentication/users';
+let supCible = null;
+async function chercherJoueur() {
+  const z = $('tm-sup-res'), login = String($('tm-sup-login').value || '').trim().toLowerCase();
+  supCible = null; z.textContent = '';
+  if (!ADMIN() || !ID_OK(login)) { z.textContent = 'Pseudo invalide.'; return; }
+  if (login === 'ganollum') { z.textContent = 'C\'est ton propre compte.'; return; }
+  z.textContent = 'Recherche…';
+  try {
+    const [c, h, hf, po, st] = await Promise.all(['comptes', 'heros', 'hautsfaits', 'portraits', 'statuts'].map(k => getDoc(doc(db, k, login))));
+    const uidJ = c.exists() ? c.data().uid : (h.exists() ? h.data().par : null);
+    if (!c.exists() && !h.exists()) { z.textContent = 'Aucun joueur « ' + login + ' ».'; return; }
+    let hj = {}; try { hj = JSON.parse((h.exists() && h.data().json) || '{}'); } catch (e) {}
+    const pr = hj.profil || {}, nom = (h.exists() && h.data().nom) || pr.nom || login;
+    const classes = Object.keys(pr.xp || {}).filter(k => (+pr.xp[k] || 0) > 0).map(k => (NOMS_CLASSES[k] || k) + ' niv ' + nivTaverne(pr.xp[k]));
+    const msgs = uidJ && uidJ !== ADMIN_UID ? await getDocs(query(collection(db, 'tchat'), where('uid', '==', uidJ))) : null;
+    const exps = uidJ && uidJ !== ADMIN_UID ? await getDocs(query(collection(db, 'exploits'), where('par', '==', uidJ))) : null;
+    const ban = uidJ ? await getDoc(doc(db, 'bannis', uidJ)) : null;
+    supCible = { login, nom, uid: uidJ, c, h, hf, po, st, msgs, exps };
+    const nHf = hf.exists() ? Object.keys(hf.data().ids || {}).length : 0;
+    const esc = s => String(s).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+    z.innerHTML = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.35);font-size:13.5px;line-height:1.6">'
+      + '<b style="color:#ffcf6a;font-size:15px">' + esc(nom) + '</b> <span style="color:#c9a982">· ' + (uidJ ? 'compte Google lié' : 'pas de compte lié (héros du stream)') + (ban && ban.exists() ? ' · <b style="color:#ff8a6a">déjà banni</b>' : '') + '</span><br>'
+      + 'Sera effacé :<br>✔ son héros' + (classes.length ? ' (' + esc(classes.join(', ')) + ' · ' + Math.floor(+pr.or || 0) + ' po · ' + Math.floor(+pr.honneur || 0) + ' honneur)' : '') + '<br>'
+      + '✔ ses hauts faits (' + nHf + '), son portrait, son statut Twitch, sa copie de secours<br>✔ la réservation du pseudo et sa fiche de compte<br>'
+      + '✔ ses messages du tchat (' + (msgs ? msgs.size : 0) + ') et ses exploits (' + (exps ? exps.size : 0) + ')<br>'
+      + '<span style="color:#ffb08a">⚠ Le compte Google reste dans la liste Authentication de Firebase. Supprimer seulement : tu peux l\'y effacer (<a href="' + CONSOLE_AUTH + '" target="_blank" rel="noopener" style="color:#ffcf6a">ouvrir la console</a>). Bannir : laisse-le, c\'est lui qui est banni.</span></div>'
+      + '<button class="tm-bouton" id="tm-sup-go" style="margin-top:10px;width:100%">🗑 Supprimer ' + esc(nom) + '</button>'
+      + (uidJ ? '<button class="tm-bouton" id="tm-ban-go" style="margin-top:8px;width:100%;border-color:#ff8a6a!important;background:#5a160c!important;color:#fff!important">⛔ Bannir et supprimer ' + esc(nom) + '</button>' : '');
+    $('tm-sup-go').onclick = () => supprimerJoueur(false);
+    if ($('tm-ban-go')) $('tm-ban-go').onclick = () => supprimerJoueur(true);
+  } catch (e) { console.warn('[Taverne] recherche joueur', e); z.textContent = 'Recherche impossible (' + (e.code || e.message || 'erreur') + ').'; }
+}
+async function supprimerJoueur(bannir) {
+  const S = supCible; if (!S || !ADMIN()) return;
+  const mot = prompt((bannir ? 'BANNIR et supprimer ' : 'Supprimer ') + S.nom + ' ?\n\nC\'est définitif. Une copie sera téléchargée avant.\n\nPour confirmer, tape son pseudo : ' + S.login);
+  if (String(mot || '').trim().toLowerCase() !== S.login) { msgL('Suppression annulée.'); return; }
+  // 1) la copie
+  const copie = { date: new Date().toISOString(), login: S.login, uid: S.uid, banni: bannir, docs: {} };
+  for (const k of ['c', 'h', 'hf', 'po', 'st']) if (S[k].exists()) copie.docs[S[k].ref.path] = S[k].data();
+  if (S.uid) { try { const j = await getDoc(doc(db, 'joueurs', S.uid)); if (j.exists()) copie.docs['joueurs/' + S.uid] = j.data(); } catch (e) {} }
+  [S.msgs, S.exps].forEach(q => q && q.forEach(d => { copie.docs[d.ref.path] = d.data(); }));
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(copie, (k, v) => (v && v.toMillis ? v.toMillis() : v), 2)], { type: 'application/json' }));
+    a.download = 'copie-joueur-' + S.login + '-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { if (!confirm('La copie n\'a pas pu être téléchargée. Continuer quand même ?')) return; }
+  // 2) l'effacement
+  try {
+    const ops = ['heros', 'hautsfaits', 'portraits', 'statuts', 'secours'].map(k => [doc(db, k, S.login), null]);
+    if (S.uid) ['joueurs', 'sessions', 'presence'].forEach(k => ops.push([doc(db, k, S.uid), null]));
+    [S.msgs, S.exps].forEach(q => q && q.forEach(d => ops.push([d.ref, null])));
+    if (bannir && S.uid) { ops.push([doc(db, 'bannis', S.uid), { login: S.login, nom: String(S.nom).slice(0, 40), t: serverTimestamp() }]); ops.push([doc(db, 'comptes', S.login), { uid: S.uid, banni: true }]); }
+    else ops.push([doc(db, 'comptes', S.login), null]);
+    await ecrireParLots(ops);
+    poserHeros(S.login, null); delete envoyeH[S.login]; rafraichirJeux();   // pas renvoyé par ta propre page
+    $('tm-sup-res').textContent = ''; $('tm-sup-login').value = ''; supCible = null;
+    msgL('✔ ' + S.nom + (bannir ? ' est banni et supprimé.' : ' est supprimé.') + ' Copie téléchargée.');
+  } catch (e) { console.warn('[Taverne] suppression', e); msgL('✖ Suppression incomplète (' + (e.code || e.message || 'erreur') + '). Les règles Firestore 2.19 sont-elles publiées ?'); }
+}
+async function voirBannis() {
+  const z = $('tm-bannis'); if (z.dataset.ouvert) { z.textContent = ''; z.dataset.ouvert = ''; return; }
+  z.dataset.ouvert = '1'; z.textContent = 'Chargement…';
+  try {
+    const v = await getDocs(collection(db, 'bannis')); z.textContent = '';
+    if (!v.size) { z.textContent = 'Aucun compte banni.'; return; }
+    v.forEach(d => { const x = d.data(), l = document.createElement('div'); l.className = 'tm-classe';
+      const n = document.createElement('span'); n.textContent = (x.nom || x.login || '?') + ' (' + (x.login || '') + ')';
+      const b = document.createElement('button'); b.className = 'tm-raz'; b.textContent = 'Débannir';
+      b.onclick = async () => { if (!confirm('Débannir ' + (x.nom || x.login) + ' ? Il pourra se reconnecter et recommencer à zéro.')) return;
+        try { await ecrireParLots([[doc(db, 'bannis', d.id), null], [doc(db, 'comptes', x.login), null]]); l.remove(); msgL('✔ ' + (x.nom || x.login) + ' est débanni.'); } catch (e) { msgL('✖ Impossible de débannir.'); } };
+      l.append(n, b); z.appendChild(l); });
+  } catch (e) { z.textContent = 'Liste indisponible.'; }
+}
+$('tm-sup-chercher').onclick = chercherJoueur;
+$('tm-sup-login').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') chercherJoueur(); });
+$('tm-bannis-lien').onclick = voirBannis;
 $('tm-achat-ok').onclick = () => { const a = achatEnAttente(); if (a && peutSauver) faireAchat(a); };
 $('tm-achat-non').onclick = () => { sessionStorage.removeItem('taverneAchatEnAttente'); majAchat(); };
 
@@ -16627,6 +16728,7 @@ async function entrer(u) {
   if (jeuLance || dansLobby || I.actif) return;
   $('tm-google').disabled = true;
   try {
+    try { const bn = await getDoc(doc(db, 'bannis', u.uid)); if (bn.exists()) { msg('⛔ Ce compte a été banni de la Taverne des Héros.'); $('tm-google').style.display = 'none'; return; } } catch (e) {}   // 🗑 (site 2.19)
     await chargerSauvegarde(u); uid = u.uid; identite(u);
     await reserverPseudo();
     const texte = jetonTwitch ? await finirLienTwitch(u) : '';
