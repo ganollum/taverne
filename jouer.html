@@ -14005,7 +14005,7 @@ function majRelative() {
   if (!D || !D.maj) return;
   const d = new Date(D.maj), s = Math.max(0, Math.round((Date.now() - d) / 1000));
   const il = s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : null;
-  document.getElementById('maj').textContent = D.heros.length + ' héros · ' + (s < 600 ? '🟢 en direct · ' : '') + 'mis à jour ' +
+  document.getElementById('maj').textContent = D.heros.length + ' héros · ' + (s < 600 ? '🟢 classement à jour · ' : '') + 'mis à jour ' +
     (il ? 'il y a ' + il : 'le ' + d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
 }
 setInterval(majRelative, 1000);
@@ -14872,7 +14872,7 @@ window.hfFicheHTML = function (login) {   // sur la fiche du héros
     </div>
   </div>
   <div id="tm-legal"><a href="nouveautes.html" target="_blank" rel="noopener">📜 Nouveautés</a> · <a href="mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="regles.html" target="_blank" rel="noopener">Règles du jeu</a> · © 2026 ganollum</div>
-  <div id="tm-version">Jeu : bêta 1.75.13 · Site : 2.22</div>
+  <div id="tm-version">Jeu : bêta 1.75.13 · Site : 2.23</div>
 </div>
 <div id="tm-barre">
   <button id="tm-menu">☰ Menu</button>
